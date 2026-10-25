@@ -1,6 +1,8 @@
 // Vercel env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+import { guard } from './_lib/bot.js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
+  if (!guard(req, res, { name: 'tg', limit: 20 })) return;
   const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
   if (!token || !chat) return res.status(503).json({ ok: false, error: 'Telegram env missing' });
   let b = req.body;

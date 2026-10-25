@@ -1,7 +1,9 @@
 // Vercel env: IMGBB_API_KEY  (max ~4 MB through Vercel)
+import { guard } from './_lib/bot.js';
 export const config = { api: { bodyParser: false } };
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (!guard(req, res, { name: 'upload', limit: 15 })) return;
   const key = process.env.IMGBB_API_KEY;
   if (!key) return res.status(503).json({ ok: false, error: 'IMGBB_API_KEY not set' });
   try {
