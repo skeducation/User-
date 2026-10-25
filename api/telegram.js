@@ -1,21 +1,24 @@
-// Chat / rating alerts. Env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID. Needs a valid login session.
-import { send, readJson, tg } from './_lib/core.js';
-import { checkSession } from './_lib/user.js';
-const hits = new Map();
+// Vercel env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return send(res, 405, { ok: false });
-  if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT_ID) return send(res, 503, { ok: false, error: 'Telegram env missing' });
+  if (req.method !== 'POST') return res.status(405).json({ ok: false });
+  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chat) return res.status(503).json({ ok: false, error: 'Telegram env missing' });
+  let b = req.body;
+  try { if (typeof b === 'string') b = JSON.parse(b || '{}'); } catch (e) { b = {}; }
+  b = b || {};
+  const who = String(b.userName || 'User').slice(0, 100), head = '📱 HIM APP\n\n';
   try {
-    const c = await checkSession(req, false);
-    if (!c.ok) return send(res, 401, { ok: false });
-    const now = Date.now(), arr = (hits.get(c.h) || []).filter((t) => now - t < 60000);
-    if (arr.length >= 15) return send(res, 429, { ok: false });
-    arr.push(now); hits.set(c.h, arr);
-    const b = await readJson(req), who = String(c.s.name || 'User').slice(0, 100), head = '📱 HIM APP\n\n';
+    if (b.type === 'photo' && b.photoUrl) {
+      const f = new URLSearchParams({ chat_id: chat, photo: String(b.photoUrl), caption: head + '💬 New Photo\n👤 ' + who });
+      await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: f });
+      return res.status(200).json({ ok: true });
+    }
     let text;
-    if (b.type === 'photo' && b.photoUrl) text = head + '💬 New Photo\n👤 ' + who + '\n' + String(b.photoUrl).slice(0, 300);
-    else if (b.type === 'rating') text = head + '⭐ New rating: ' + String(b.stars || '').slice(0, 2) + '/5\n👤 ' + who + (b.review ? '\n\n' + String(b.review).slice(0, 500) : '');
+    if (b.type === 'signup') text = head + '🆕 New signup\n👤 ' + who + (b.loginId ? '\n🆔 ' + String(b.loginId).slice(0, 80) : '');
+    else if (b.type === 'rating') text = head + '⭐ New rating: ' + (b.stars || '') + '/5\n👤 ' + who + (b.review ? '\n\n' + String(b.review).slice(0, 500) : '');
     else text = head + '💬 New Message\n👤 ' + who + '\n\n' + String(b.messageText || '').slice(0, 3500);
-    return send(res, (await tg(text)) ? 200 : 502, { ok: true });
-  } catch (e) { return send(res, 502, { ok: false }); }
+    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text }) });
+    const j = await r.json();
+    return res.status(r.ok && j.ok ? 200 : 502).json({ ok: !!(r.ok && j.ok) });
+  } catch (e) { return res.status(502).json({ ok: false }); }
 }
