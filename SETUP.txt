@@ -1,5 +1,0 @@
-USER SITE (Vercel project #1) — me koi security feature nahi hai, sirf env se config.
-1. Is folder ka content naye Vercel project me upload karo (index.html root me hai).
-2. Settings > Environment Variables > "Import .env" > .env file ka content paste karo > Redeploy.
-   Env: FIREBASE_* (7), TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, IMGBB_API_KEY.
-3. .env ko GitHub par upload MAT karo (.gitignore me hai).
