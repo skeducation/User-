@@ -19,8 +19,10 @@
     Object.keys(raw).forEach(function (k) { var v = raw[k]; if (v && typeof v === "object") o[k] = v; });
     return o;
   }
+  var PROTECTED = { apks: 1, banners: 1 }; // served by /api/data (bot shield), not readable directly from Firebase
   function sdk(path) { // fallback: Firebase SDK (websocket) if plain HTTPS fetch fails
     return new Promise(function (resolve, reject) {
+      if (PROTECTED[path]) return reject(new Error("protected path"));
       var h = null;
       try { h = testDb; } catch (e) {}
       if (!h) return reject(new Error("SDK not ready"));
@@ -30,12 +32,13 @@
   }
   function rest(path, ms) {
     var base = dbUrl();
-    if (!base || /PASTE_/.test(base)) return Promise.reject(new Error("Database not set in him.js"));
+    if (!base || /PASTE_/.test(base)) return Promise.reject(new Error("Database not set (FIREBASE_* env in Vercel)"));
     var key = base + path;
     if (inflight[key]) return inflight[key];
     var ctl = window.AbortController ? new AbortController() : null;
     var to = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 9000);
-    var p = fetch(base + "/" + path + ".json", ctl ? { signal: ctl.signal } : {})
+    var url = PROTECTED[path] ? "/api/data?p=" + path : base + "/" + path + ".json";
+    var p = fetch(url, ctl ? { signal: ctl.signal } : {})
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) { clearTimeout(to); delete inflight[key]; return j; }, function (e) { clearTimeout(to); delete inflight[key]; throw e; });
     return (inflight[key] = p);
