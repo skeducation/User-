@@ -29,27 +29,49 @@ syncTheme();themeBtn.onclick=()=>{toggleTheme();syncTheme()};
 if(isLoggedIn()) location.replace("index.html");
 const eye=document.getElementById("pwEye"),pi=document.getElementById("loginPassword");
 eye.innerHTML=icon("eye",18);eye.onclick=()=>{const h=pi.type==="password";pi.type=h?"text":"password";eye.innerHTML=icon(h?"eyeoff":"eye",18)};
+let lockT=null;
+function showLock(){
+  const n=document.getElementById("lockNote"),names=["id:"+accountKey(document.getElementById("loginId").value),"dev"];
+  clearInterval(lockT);
+  const tick=()=>{const l=lockLeft(names);if(l<=0){n.classList.remove("show");clearInterval(lockT);return}n.textContent="🔒 Too many wrong attempts. "+fmtWait(l)+" then try again.";n.classList.add("show")};
+  tick();lockT=setInterval(tick,1000);
+}
 document.getElementById("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const id=document.getElementById("loginId").value.trim(),pw=document.getElementById("loginPassword").value;
  if(!id||!pw)return;
- const btn=document.getElementById("loginBtn"),note=document.getElementById("lockNote");
- btn.disabled=true;btn.textContent="Checking...";note.classList.remove("show");
+ const names=["id:"+accountKey(id),"dev"];
+ if(lockLeft(names)>0){showLock();return}
+ const btn=document.getElementById("loginBtn");btn.disabled=true;btn.textContent="Checking...";
+ let stage="read-account";
  try{
-   // Password is checked on the SERVER (it also records the IP of every wrong attempt)
-   const r=await apiPost("/api/login",{loginId:id,password:pw});
-   if(r.ok&&r.sid){
-     setSession(id,r.name,r.sid);
-     try{await registerUser(true)}catch(x){}
-     location.replace("index.html");return;
+   const snap=await withTimeout(accountsRef(id).once("value"),8000);
+   const acc=snap.val();
+   if(!acc){await pbkdf2(pw,"AAAAAAAAAAAAAAAAAAAAAA==",PW_ITER);throw new Error("BAD")} // same delay whether or not the ID exists
+   stage="check-password";
+   const chk=await checkPassword(pw,acc);
+   if(!chk.ok) throw new Error("BAD");
+   names.forEach(lockClear);
+   if(chk.legacy){try{await withTimeout(accountsRef(id).update(await makePasswordRecord(pw)))}catch(e){}} // silently upgrade old SHA-256 hash
+   setSession(id,acc.name);
+   stage="block-check";
+   try{if(await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(e){if(e.message==="BLOCKED")throw e}
+   stage="register-user";
+   try{await registerUser(true)}catch(e){}
+   notifyTelegram("login",{userName:acc.name,loginId:id}).catch(()=>{});
+   location.replace("index.html");
+ }catch(err){
+   logoutSession();
+   if(err.message==="BAD"){lockFail(names[0],5);lockFail("dev",12)}
+   else if(err.message!=="BLOCKED"){
+     const ex=new Error("Login failed at "+stage+": "+(err&&err.message||err));ex.code=err&&err.code;
+     try{saveWebsiteError(ex,"login","login.html")}catch(e2){}
    }
-   if(r.error==="bad")toast(r.wait?"🔒 Too many wrong attempts. Try again after "+fmtWait(r.wait)+".":"❌ Wrong User ID or Password.","error");
-   else if(r.error==="locked"){note.textContent="🔒 Too many wrong attempts. "+fmtWait(r.wait)+" then try again.";note.classList.add("show")}
-   else if(r.error==="blocked")toast("🚫 Your account is blocked.","error");
-   else if(r.error==="ip_blocked")toast("🚫 Access from your network is blocked.","error");
-   else toast("❌ Could not log in. Please try again.","error");
- }catch(err){toast("❌ Could not log in. Please try again.","error")}
- btn.disabled=false;btn.textContent="Login";
+   if(lockLeft(names)>0)showLock();
+   else toast(err.message==="BLOCKED"?"🚫 Your account is blocked.":err.message==="BAD"?"❌ Wrong User ID or Password.":((await authFailMsgAsync(err))||"❌ Could not log in."),"error");
+   btn.disabled=false;btn.textContent="Login";
+ }
 });
+
 });
 </script></body></html>

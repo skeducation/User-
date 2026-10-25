@@ -1,7 +1,5 @@
 /* HIM APP — configuration (him.js)  BY HIMANSHU
-   NO secrets live in this file any more.
-   Firebase config, Telegram, ImgBB, passwords ... everything comes from Vercel Environment
-   Variables (see SETUP.txt). The Firebase web config is served by /api/config. */
+   No secrets in this file. Firebase config comes from Vercel Environment Variables via /api/config. */
 const firebaseConfig = window.__HIM_CONFIG || {};
 const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey);
 
@@ -16,8 +14,7 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey);
     document.body.appendChild(b);
   }
   window.addEventListener("load", function () {
-    if (window.__HIM_BLOCKED) return banner("🚫 Access from your network has been blocked by the admin.", false);
-    if (!HIM_READY) return banner("⚙️ Database not set yet. The site owner must add the FIREBASE_* environment variables in Vercel.", false);
+    if (!HIM_READY) return banner("⚙️ Database not set yet. Add the FIREBASE_* environment variables in Vercel.", false);
     setTimeout(function () {
       if (typeof firebase === "undefined") banner("⚠️ The app could not connect. Check your internet connection, or turn off any VPN / ad-blocker and try again.", true);
     }, 6000);
@@ -65,45 +62,24 @@ function getUserId(){
 }
 function getUserName(){ return localStorage.getItem("him_user_name")||""; }
 function getUserLoginId(){ return localStorage.getItem("him_login_id")||""; }
-function getSid(){ return localStorage.getItem("him_sid")||""; }
 const SESSION_DAYS=30;
-function setSession(loginId,name,sid){
+function setSession(loginId,name){
   localStorage.setItem("him_login_id",loginId);
   localStorage.setItem("him_user_name",name||loginId);
-  localStorage.setItem("him_sid",sid||"");
   localStorage.setItem("him_logged_in","1");
   localStorage.setItem("him_login_at",String(Date.now()));
 }
 function logoutSession(){
-  const sid=getSid();
-  if(sid){try{fetch("/api/session",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","x-sid":sid},body:JSON.stringify({action:"logout"})}).catch(function(){})}catch(e){}}
-  ["him_logged_in","him_login_id","him_user_name","him_password_hash","him_login_at","him_sid"].forEach(k=>localStorage.removeItem(k));
+  ["him_logged_in","him_login_id","him_user_name","him_password_hash","him_login_at"].forEach(k=>localStorage.removeItem(k));
+  sessionStorage.removeItem("him_admin");sessionStorage.removeItem("him_admin_token");sessionStorage.removeItem("him_admin_exp");
 }
-// A session id issued by the server is required. Old (pre-security-update) logins have none -> they log in once again.
 function isLoggedIn(){
-  if(localStorage.getItem("him_logged_in")!=="1"||!getUserName()||!getSid())return false;
+  if(localStorage.getItem("him_logged_in")!=="1"||!getUserName())return false;
   const at=+localStorage.getItem("him_login_at")||0;
-  if(at&&Date.now()-at>SESSION_DAYS*864e5){logoutSession();return false}
+  if(!at){localStorage.setItem("him_login_at",String(Date.now()));return true} // old sessions: start the 30-day clock now
+  if(Date.now()-at>SESSION_DAYS*864e5){logoutSession();return false}
   return true;
 }
-// Asks the server if this session is still allowed (admin may have blocked / deleted it, or blocked the IP).
-let _sgT=null;
-function sessionGuard(){
-  if(/(login|signup)\.html$/.test(location.pathname)||!getSid())return;
-  const check=async function(){
-    const r=await apiPost("/api/session",{action:"verify"});
-    if(r&&r.status===200&&r.ok===false){
-      clearInterval(_sgT);
-      const m={blocked:"🚫 The admin has blocked this login.",ip_blocked:"🚫 Access from your network is blocked.",revoked:"Your session has ended. Please log in again.",expired:"Session expired. Please log in again.",nosession:"Please log in again."};
-      const msg=m[r.reason]||m.revoked;
-      ["him_logged_in","him_login_id","him_user_name","him_login_at","him_sid"].forEach(k=>localStorage.removeItem(k));
-      try{alert(msg)}catch(e){}
-      location.replace("signup.html");
-    }
-  };
-  idle(check,2500);_sgT=setInterval(check,120000);
-}
-document.addEventListener("DOMContentLoaded",sessionGuard);
 
 /* ---------- password security ---------- */
 // New accounts: salted PBKDF2-SHA256 (per-user random salt). Old SHA-256 accounts still log in and are upgraded automatically.
@@ -135,7 +111,7 @@ function idIssue(id){
   return"";
 }
 function passwordIssue(pw,id,name){
-  if(pw.length<6)return"Password must be at least 6 characters.";
+  if(pw.length<4)return"Password must be at least 4 characters.";
   return"";
 }
 function passwordStrength(pw){let n=0;if(pw.length>=6)n++;if(pw.length>=10)n++;if(/[A-Z]/.test(pw)&&/[a-z]/.test(pw))n++;if(/\d/.test(pw))n++;if(/[^A-Za-z0-9]/.test(pw))n++;return Math.min(4,Math.max(pw?1:0,n-1))}
@@ -174,7 +150,7 @@ function toast(msg,type="ok",ms){
 }
 async function apiPost(url,body){
   try{
-    const r=await fetch(url,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","x-sid":getSid()},body:JSON.stringify(body)});
+    const r=await fetch(url,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));
     return Object.assign({status:r.status},j);
   }catch(e){return {ok:false,status:0}}
@@ -188,13 +164,13 @@ function authFailMsg(err){
   return "";
 }
 async function notifyTelegram(type,p){
-  // Telegram token / chat id live ONLY on the server (Vercel env). Nothing is sent from the browser directly.
+  // Telegram token / chat id live ONLY on the server (Vercel env).
   try{return await apiPost("/api/telegram",Object.assign({type},p||{}))}catch(e){return {ok:false}}
 }
 /* Image upload goes through the server (/api/upload-image, key = IMGBB_API_KEY env) */
 async function uploadImageFile(file){
   if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
-  const r=await fetch("/api/upload-image",{method:"POST",headers:{"Content-Type":file.type||"application/octet-stream","x-sid":getSid()},body:file});
+  const r=await fetch("/api/upload-image",{method:"POST",headers:{"Content-Type":file.type||"application/octet-stream"},body:file});
   const j=await r.json().catch(()=>({}));
   if(r.ok&&j.ok&&j.url)return j.url;
   throw new Error(j.error||"Image upload failed. Paste an image LINK instead.");
@@ -210,7 +186,7 @@ async function dbPing(base){
 async function dbDiagnose(){
   const pid=firebaseConfig.projectId,cur=String(firebaseConfig.databaseURL).replace(/\/$/,"");
   const st=await dbPing(cur);
-  if(st===401||st===403)return "🔒 Database rules are blocking this. Publish the rules from firebase-rules.json (Firebase console > Realtime Database > Rules).";
+  if(st===401||st===403)return "🔒 Database rules are blocking this. Firebase console > Realtime Database > Rules: set {\".read\":true,\".write\":true} and click Publish.";
   if(st===200)return "⏳ Database is reachable but slow. Please try again.";
   // configured URL does not answer: try the other URLs Firebase uses (default US, Singapore, Europe)
   const alt=["https://"+pid+"-default-rtdb.asia-southeast1.firebasedatabase.app","https://"+pid+"-default-rtdb.europe-west1.firebasedatabase.app","https://"+pid+"-default-rtdb.firebaseio.com","https://"+pid+".firebaseio.com"].filter(u=>u!==cur);

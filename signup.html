@@ -51,19 +51,41 @@ document.getElementById("signupForm").addEventListener("submit",async e=>{
  if(pw!==confirm){toast("❌ Passwords do not match.","error");return}
  const idErr=idIssue(id);if(idErr){toast("❌ "+idErr,"error");return}
  const issue=passwordIssue(pw,id,name);if(issue){toast("❌ "+issue,"error");return}
+ if(lockLeft(["signup"])>0){toast("⏳ Please try again after some time.","error");return}
  const btn=document.getElementById("signupBtn");btn.disabled=true;btn.textContent="Creating...";
+ let stage="check-id",created=false;
  try{
-   // The account is created on the SERVER (password hashed there, IP recorded, per-IP limit)
-   const r=await apiPost("/api/signup",{name,loginId:id,contact,password:pw});
-   if(r.ok&&r.sid){
-     setSession(id,r.name,r.sid);
-     try{await registerUser(true)}catch(x){}
-     location.replace("index.html");return;
+   const ref=accountsRef(id);
+   btn.textContent="Checking ID...";
+   const snap=await withTimeout(ref.once("value"),8000);
+   if(snap.val()) throw new Error("EXISTS");
+   stage="write-account";
+   btn.textContent="Saving account...";
+   const rec=await makePasswordRecord(pw);
+   await withTimeout(ref.set({name,userId:id,contact,...rec,createdAt:new Date().toISOString()}),10000);
+   created=true;
+   lockFail("signup",4); // max ~4 new accounts per device per hour
+   setSession(id,name);
+   // Account ban chuka hai: ab block-check / activity-log slow ho to bhi signup fail nahi karna
+   stage="block-check";
+   try{if(await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(e){if(e.message==="BLOCKED")throw e}
+   stage="register-user";
+   try{await registerUser(true)}catch(e){}
+   notifyTelegram("signup",{userName:name,loginId:id}).catch(()=>{});
+   location.replace("index.html");
+ }catch(err){
+   logoutSession();
+   const known=err.message==="EXISTS"||err.message==="BLOCKED";
+   if(!known){ // Admin ko Telegram alert: kis step par aur kyun fail hua
+     const ex=new Error("Signup failed at "+stage+": "+(err&&err.message||err));ex.code=err&&err.code;
+     try{saveWebsiteError(ex,"signup","signup.html")}catch(e2){}
    }
-   const m={exists:"❌ This User ID is already taken. Try another one.",ip_blocked:"🚫 Access from your network is blocked.",locked:"⏳ Too many new accounts from this network. Please try again after some time.",bad_id:"❌ Invalid User ID (4-24 characters, no spaces).",bad_password:"❌ Password must be at least 6 characters."};
-   toast(m[r.error]||"❌ Could not create the account. Please try again or ask the admin for an ID and password.","error");
- }catch(err){toast("❌ Could not create the account. Please try again.","error")}
- btn.disabled=false;btn.textContent="Create Account";
+   const msg=err.message==="EXISTS"?"❌ This User ID is already taken. Try another one.":
+     err.message==="BLOCKED"?"🚫 Your account is blocked.":
+     ((await authFailMsgAsync(err))||"❌ Could not create the account. Please try again or ask the admin for an ID and password.");
+   toast(msg,"error");
+   btn.disabled=false;btn.textContent="Create Account";
+ }
 });
 
 });
