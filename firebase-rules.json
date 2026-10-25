@@ -1,0 +1,144 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "accounts": {
+      ".read": false,
+      ".write": false
+    },
+    "sessions": {
+      ".read": false,
+      ".write": false
+    },
+    "admin_sessions": {
+      ".read": false,
+      ".write": false
+    },
+    "blocked_ips": {
+      ".read": false,
+      ".write": false
+    },
+    "login_attempts": {
+      ".read": false,
+      ".write": false
+    },
+    "ip_fail": {
+      ".read": false,
+      ".write": false
+    },
+    "apks": {
+      ".read": true,
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)"
+    },
+    "banners": {
+      ".read": true,
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)"
+    },
+    "settings": {
+      ".read": true,
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)"
+    },
+    "ratings": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      "$r": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['stars','timestamp']) && newData.child('stars').isNumber() && newData.child('stars').val() >= 1 && newData.child('stars').val() <= 5 && (!newData.child('review').exists() || (newData.child('review').isString() && newData.child('review').val().length <= 1000))"
+      }
+    },
+    "blocked_users": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      "$uid": {
+        ".read": true
+      }
+    },
+    "favorites": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      "$uid": {
+        ".read": true,
+        "$apk": {
+          ".write": true,
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "users": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      "$uid": {
+        ".read": true,
+        "name": {
+          ".write": true,
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "loginId": {
+          ".write": true,
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "userId": {
+          ".write": true,
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "lastSeen": {
+          ".write": true,
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "firstSeen": {
+          ".write": true,
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "days": {
+          "$d": {
+            ".write": true,
+            ".validate": "newData.val() === 1"
+          }
+        },
+        "blocked": {
+          ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)"
+        }
+      }
+    },
+    "chats": {
+      ".read": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      ".write": "(auth != null && auth.token.admin === true && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now)",
+      "$uid": {
+        ".read": true,
+        "user_name": {
+          ".write": true,
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "online": {
+          ".write": true,
+          ".validate": "newData.isBoolean()"
+        },
+        "last_seen": {
+          ".write": true
+        },
+        "user_typing": {
+          ".write": true
+        },
+        "user_read_until": {
+          ".write": true
+        },
+        "last_message": {
+          ".write": true,
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 4000)"
+        },
+        "last_timestamp": {
+          ".write": true
+        },
+        "last_sender": {
+          ".write": "!newData.exists() || newData.val() === 'user' || newData.val() === 'admin'"
+        },
+        "messages": {
+          "$m": {
+            ".write": "(!data.exists() && newData.child('sender').val() === 'user') || (data.exists() && !newData.exists() && data.child('sender').val() === 'user')",
+            ".validate": "newData.hasChildren(['sender','timestamp']) && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 4000))"
+          }
+        }
+      }
+    }
+  }
+}

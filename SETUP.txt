@@ -1,0 +1,33 @@
+HIM APP  —  USER WEBSITE  (Vercel project #1)
+=============================================
+Is project me SIRF user app hai. Admin panel (him.html) yahan NAHI hai — wo alag project (him-admin) me hai.
+
+STEP 1  Vercel > naya project > is folder ka CONTENT upload karo (index.html, api/, him.js ... project root me).
+
+STEP 2  Vercel > Project > Settings > Environment Variables  (sab add karke REDEPLOY karo)
+
+  FIREBASE_API_KEY                 Firebase > Project settings > General > Web app config: apiKey
+  FIREBASE_AUTH_DOMAIN             authDomain
+  FIREBASE_DATABASE_URL            Realtime Database URL (https://xxxx-default-rtdb.firebaseio.com)
+  FIREBASE_PROJECT_ID              projectId
+  FIREBASE_STORAGE_BUCKET          storageBucket
+  FIREBASE_MESSAGING_SENDER_ID     messagingSenderId
+  FIREBASE_APP_ID                  appId
+  FIREBASE_SERVICE_ACCOUNT         Firebase > Project settings > Service accounts > "Generate new private key"
+                                   -> poori JSON file ka text paste karo  (ya base64 karke: base64 -w0 key.json)
+  TELEGRAM_BOT_TOKEN               (optional) alerts: signup, chat, rating, wrong-login lock
+  TELEGRAM_CHAT_ID                 (optional)
+  IMGBB_API_KEY                    (optional) chat photo upload
+  --- optional tuning ---
+  MAX_LOGIN_FAILS=5                galat password kitni baar ke baad IP lock (default 5, lock 15 min, phir double)
+  MAX_SIGNUPS_PER_HOUR=5           ek IP se 1 ghante me kitne naye account
+  SESSION_DAYS=30                  login kitne din chale
+  BLOCKED_IPS=                     comma separated IPs jo hamesha block rahein
+
+STEP 3  Firebase rules publish karo  (STEP 2 + admin project deploy hone ke BAAD):
+        Firebase console > Realtime Database > Rules > firebase-rules.json ka content paste > Publish.
+
+IMPORTANT
+- Jo user pehle se logged-in the unhe ek baar dobara login karna padega (naya secure session).
+- Is project me koi secret code me nahi hai. Sab env variable me hai.
+- Wrong password par IP + tried ID save hota hai (password nahi). Admin site ke Security tab me dikhta hai.

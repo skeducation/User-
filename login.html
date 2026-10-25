@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Login - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
+<script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+.login-theme{position:fixed;right:15px;top:15px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(127,127,127,.35);background:var(--surface,#111827);color:var(--text,#fff);font-size:18px}
+.switch-link{display:block;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.switch-link a{color:var(--brand1,#5b55e8);font-weight:700;text-decoration:none}
+</style></head>
+<body><button class="login-theme" id="themeBtn" type="button">☀️</button>
+<div class="login-page"><div class="login-card">
+<img src="icons/icon-192.png" width="96" height="96" alt="HIM APP">
+<h1>HIM APP</h1><p class="by">BY HIMANSHU</p>
+<form id="loginForm">
+<div class="field"><label>User ID</label><input id="loginId" required autocomplete="username" placeholder="User ID"></div>
+<div class="field"><label>Password</label><div class="pw-wrap"><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Password" maxlength="128"><button type="button" class="pw-eye" id="pwEye" aria-label="Show password"></button></div></div>
+<div class="lock-note" id="lockNote" role="alert"></div>
+<button class="primary" type="submit" id="loginBtn">Login</button>
+</form>
+<span class="switch-link">New user? <a href="signup.html">Create an account</a></span>
+</div></div><div id="toast"></div>
+<script src="nav.js" defer></script><script>
+document.addEventListener("DOMContentLoaded",function(){
+
+themeInit();
+const themeBtn=document.getElementById("themeBtn");
+function syncTheme(){themeBtn.textContent=document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}
+syncTheme();themeBtn.onclick=()=>{toggleTheme();syncTheme()};
+if(isLoggedIn()) location.replace("index.html");
+const eye=document.getElementById("pwEye"),pi=document.getElementById("loginPassword");
+eye.innerHTML=icon("eye",18);eye.onclick=()=>{const h=pi.type==="password";pi.type=h?"text":"password";eye.innerHTML=icon(h?"eyeoff":"eye",18)};
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const id=document.getElementById("loginId").value.trim(),pw=document.getElementById("loginPassword").value;
+ if(!id||!pw)return;
+ const btn=document.getElementById("loginBtn"),note=document.getElementById("lockNote");
+ btn.disabled=true;btn.textContent="Checking...";note.classList.remove("show");
+ try{
+   // Password is checked on the SERVER (it also records the IP of every wrong attempt)
+   const r=await apiPost("/api/login",{loginId:id,password:pw});
+   if(r.ok&&r.sid){
+     setSession(id,r.name,r.sid);
+     try{await registerUser(true)}catch(x){}
+     location.replace("index.html");return;
+   }
+   if(r.error==="bad")toast(r.wait?"🔒 Too many wrong attempts. Try again after "+fmtWait(r.wait)+".":"❌ Wrong User ID or Password.","error");
+   else if(r.error==="locked"){note.textContent="🔒 Too many wrong attempts. "+fmtWait(r.wait)+" then try again.";note.classList.add("show")}
+   else if(r.error==="blocked")toast("🚫 Your account is blocked.","error");
+   else if(r.error==="ip_blocked")toast("🚫 Access from your network is blocked.","error");
+   else toast("❌ Could not log in. Please try again.","error");
+ }catch(err){toast("❌ Could not log in. Please try again.","error")}
+ btn.disabled=false;btn.textContent="Login";
+});
+});
+</script></body></html>
