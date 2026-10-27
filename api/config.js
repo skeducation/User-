@@ -10,7 +10,9 @@ export default function handler(req, res) {
   const host = req.headers.host || '';
   
   // Agar request website ke domain se match nahi karti, toh access deny kar dein
-  if (!referer.includes(host)) {
+  let refHost = '';
+  try { refHost = new URL(referer).host; } catch (e) {}
+  if (refHost !== host) {
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
     return res.status(403).send('// Access Denied');
   }
