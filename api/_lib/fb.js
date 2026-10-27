@@ -1,0 +1,63 @@
+// Shared server helpers (user site): Firebase service-account access + ID-token check.
+// Env: FIREBASE_SERVICE_ACCOUNT, FIREBASE_DATABASE_URL, FIREBASE_API_KEY
+import crypto from 'node:crypto';
+
+const b64u = (b) => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+let tok = { v: '', exp: 0 };
+export async function accessToken() {
+  if (tok.v && Date.now() < tok.exp - 60000) return tok.v;
+  let raw = String(process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+  if (!raw) throw new Error('no service account');
+  if (raw[0] !== '{') raw = Buffer.from(raw, 'base64').toString('utf8');
+  const sa = JSON.parse(raw), now = Math.floor(Date.now() / 1000);
+  const head = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const body = b64u(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
+  const sig = b64u(crypto.createSign('RSA-SHA256').update(head + '.' + body).sign(String(sa.private_key).replace(/\\n/g, '\n')));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: head + '.' + body + '.' + sig }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error('google auth failed');
+  tok = { v: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+  return tok.v;
+}
+const base = () => String(process.env.FIREBASE_DATABASE_URL || '').replace(/\/$/, '');
+async function call(method, path, body) {
+  const r = await fetch(base() + '/' + path + '.json', { method, headers: { Authorization: 'Bearer ' + await accessToken(), 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (!r.ok) throw new Error('db ' + r.status);
+  return r.json();
+}
+export const dbGet = (p) => call('GET', p);
+export const dbSet = (p, v) => call('PUT', p, v);
+export const dbPatch = (p, v) => call('PATCH', p, v);
+
+// Verifies "Authorization: Bearer <Firebase ID token>" with Google. Returns {uid,email,emailVerified,providers} or null.
+const seen = new Map();
+export async function verifyIdToken(req) {
+  const h = String((req.headers && req.headers.authorization) || '');
+  const t = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+  if (!t || t.length > 4000) return null;
+  const k = crypto.createHash('sha256').update(t).digest('hex'), now = Date.now();
+  const c = seen.get(k);
+  if (c && c.exp > now) return c.u;
+  try {
+    const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + encodeURIComponent(process.env.FIREBASE_API_KEY || ''), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: t }) });
+    if (!r.ok) return null;
+    const j = await r.json(), u = j.users && j.users[0];
+    if (!u || u.disabled) return null;
+    const out = { uid: u.localId, email: String(u.email || '').toLowerCase(), emailVerified: !!u.emailVerified, providers: (u.providerUserInfo || []).map((p) => p.providerId) };
+    if (seen.size > 2000) seen.clear();
+    seen.set(k, { u: out, exp: now + 120000 });
+    return out;
+  } catch (e) { return null; }
+}
+
+// Registered (accounts/<uid> exists) and not blocked? cached 60 s
+const okc = new Map();
+export async function allowedUid(uid) {
+  const c = okc.get(uid), now = Date.now();
+  if (c && c.exp > now) return c.v;
+  const [acc, b1, b2] = await Promise.all([dbGet('accounts/' + uid + '/email'), dbGet('blocked_users/' + uid), dbGet('users/' + uid + '/blocked')]);
+  const v = !!acc && b1 !== true && b2 !== true;
+  if (okc.size > 2000) okc.clear();
+  okc.set(uid, { v, exp: now + 60000 });
+  return v;
+}
