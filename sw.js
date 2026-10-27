@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v3";
+const CACHE = "him-app-v4";
 const CORE = [
   "./", "index.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html",
   "style.css", "data.js", "him.js", "nav.js", "manifest.json",

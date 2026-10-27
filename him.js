@@ -23,15 +23,33 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey);
 
 // Firebase starts on DOMContentLoaded (before every page script, because this file is loaded first).
 // testDb is kept as an alias of db so chat/admin code works with the single new database.
-let db = null, testDb = null;
+let db = null, testDb = null, himAuth = null;
+// himAuthReady resolves once Firebase Auth has restored the saved login (or after 7s if Firebase cannot load)
+let _authRes; window.himAuthReady = new Promise(function (r) { _authRes = r; });
+setTimeout(function () { _authRes(); }, 7000);
 function initFirebase() {
   try {
     if (!HIM_READY || typeof firebase === "undefined") return;
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    himAuth = firebase.auth();
+    himAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
     db = firebase.database();
     testDb = db;
+    himAuth.onAuthStateChanged(function (u) {
+      if (u) { try { localStorage.setItem("him_user_id", u.uid); } catch (e) {} }
+      else if (localStorage.getItem("him_logged_in") === "1" && !/(login|signup)\.html$/.test(location.pathname)) {
+        // saved session no longer valid (signed out / old-style login) -> back to sign up
+        logoutSession(); location.replace("signup.html");
+      }
+      _authRes();
+    });
   } catch (e) { console.warn("Firebase init failed:", e); }
 }
+// Fresh Firebase ID token for /api/* calls ("" if nobody is signed in)
+window.himToken = async function () {
+  await window.himAuthReady;
+  try { return himAuth && himAuth.currentUser ? await himAuth.currentUser.getIdToken() : ""; } catch (e) { return ""; }
+};
 document.addEventListener("DOMContentLoaded", initFirebase);
 
 const APP_NAME = "HIM APP";
@@ -53,6 +71,7 @@ function withTimeout(promise, ms=8000){
 }
 
 function getUserId(){
+  try{ if(himAuth&&himAuth.currentUser)return himAuth.currentUser.uid }catch(e){}
   let id=localStorage.getItem("him_user_id");
   if(!id){
     id=(crypto.randomUUID?crypto.randomUUID():"uid_"+Date.now()+"_"+Math.random().toString(36).slice(2));
@@ -72,6 +91,9 @@ function setSession(loginId,name){
 function logoutSession(){
   ["him_logged_in","him_login_id","him_user_name","him_password_hash","him_login_at"].forEach(k=>localStorage.removeItem(k));
   sessionStorage.removeItem("him_admin");sessionStorage.removeItem("him_admin_token");sessionStorage.removeItem("him_admin_exp");
+  try{localStorage.removeItem("him_user_id")}catch(e){}
+  try{Object.keys(localStorage).filter(k=>/^himc/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  try{if(himAuth)himAuth.signOut()}catch(e){}
 }
 function isLoggedIn(){
   if(localStorage.getItem("him_logged_in")!=="1"||!getUserName())return false;
@@ -111,7 +133,7 @@ function idIssue(id){
   return"";
 }
 function passwordIssue(pw,id,name){
-  if(pw.length<4)return"Password must be at least 4 characters.";
+  if(pw.length<6)return"Password must be at least 6 characters.";
   return"";
 }
 function passwordStrength(pw){let n=0;if(pw.length>=6)n++;if(pw.length>=10)n++;if(/[A-Z]/.test(pw)&&/[a-z]/.test(pw))n++;if(/\d/.test(pw))n++;if(/[^A-Za-z0-9]/.test(pw))n++;return Math.min(4,Math.max(pw?1:0,n-1))}
@@ -186,7 +208,7 @@ async function dbPing(base){
 async function dbDiagnose(){
   const pid=firebaseConfig.projectId,cur=String(firebaseConfig.databaseURL).replace(/\/$/,"");
   const st=await dbPing(cur);
-  if(st===401||st===403)return "🔒 Database rules are blocking this. Firebase console > Realtime Database > Rules: set {\".read\":true,\".write\":true} and click Publish.";
+  if(st===401||st===403)return "🔒 Database rules are blocking this. Publish the rules from firebase-rules.json (Firebase console > Realtime Database > Rules).";
   if(st===200)return "⏳ Database is reachable but slow. Please try again.";
   // configured URL does not answer: try the other URLs Firebase uses (default US, Singapore, Europe)
   const alt=["https://"+pid+"-default-rtdb.asia-southeast1.firebasedatabase.app","https://"+pid+"-default-rtdb.europe-west1.firebasedatabase.app","https://"+pid+"-default-rtdb.firebaseio.com","https://"+pid+".firebaseio.com"].filter(u=>u!==cur);
@@ -206,21 +228,15 @@ function isImageUrl(url){return /\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i.test(url||
 
 function himYmd(d){const z=n=>String(n).padStart(2,"0");d=d||new Date();return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
 async function registerUser(force){
-  // Marks the user as "seen". Throttled: at most once per 10 min per device (and always once per new day).
+  // Marks the user as "seen" (lastSeen + daily activity). Name / email / firstSeen are saved by the server at registration.
   const today=himYmd(),last=+localStorage.getItem("him_reg_t")||0,dayDone=localStorage.getItem("him_day")===today;
   if(!force&&dayDone&&Date.now()-last<600000)return;
   if(!testDb)return;
   localStorage.setItem("him_reg_t",String(Date.now())); // set first so parallel calls don't double write
   try{
-    const uid=getUserId(),name=getUserName(),loginId=getUserLoginId(),now=new Date().toISOString();
-    const ref=testDb.ref("users/"+uid),upd={name,loginId,lastSeen:now};
+    const uid=getUserId(),upd={lastSeen:new Date().toISOString()};
     upd["days/"+today]=1; // daily activity log used by Admin > Daily Activity
-    if(localStorage.getItem("him_first_done")!=="1"){
-      const old=(await withTimeout(ref.once("value"))).val()||{};
-      upd.userId=uid;upd.firstSeen=old.firstSeen||now;
-      await withTimeout(ref.update(upd));
-      localStorage.setItem("him_first_done","1");
-    }else await withTimeout(ref.update(upd));
+    await withTimeout(testDb.ref("users/"+uid).update(upd));
     localStorage.setItem("him_day",today);
   }catch(e){localStorage.removeItem("him_reg_t");throw e}
 }

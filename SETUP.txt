@@ -1,0 +1,16 @@
+USER SITE (Vercel project #1)
+1. Is folder ka content upload karo (index.html root me). api/ folder ki files "Create new file" se bhi bana sakte ho.
+   api/ me files: config.js, data.js, telegram.js, upload-image.js, _lib/core.js, _lib/bot.js
+2. Vercel > Settings > Environment Variables > Import .env  (FIREBASE_*, TELEGRAM_*, IMGBB, FIREBASE_SERVICE_ACCOUNT) > Redeploy.
+3. Pehle site test karo (apps dikhte hain?), PHIR firebase-rules.json publish karo.
+
+BOT PROTECTION (is site me)
+- Apps aur banners ab Firebase se seedhe nahi padhe ja sakte (rules: sirf admin). Site unhe /api/data se leti hai.
+- /api/* par: curl/python/postman/scraper jaise tools block, sirf aapki apni site se aayi request chalti hai,
+  ek IP se zyada requests par 429 aur 3 baar zyada karne par 10 minute ka ban.
+- RATE_DATA env se limit badal sakte ho (default 120 per minute per IP).
+- Sach: koi bhi tool 100% nahi rokta (real browser wale bots nikal sakte hain). Bahut zyada traffic ho to Cloudflare (free) lagao.
+
+--- GOOGLE SIGN-UP (naya) ---
+Env me ye 2 aur chahiye: MAIL_USER, MAIL_APP_PASSWORD (README.txt dekho). Firebase Authentication me Google + Email/Password enable karna zaroori hai.
+api/ me naye files: register.js, _lib/fb.js, _lib/mail.js

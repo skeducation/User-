@@ -38,7 +38,13 @@
     var ctl = window.AbortController ? new AbortController() : null;
     var to = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 9000);
     var url = PROTECTED[path] ? "/api/data?p=" + path : base + "/" + path + ".json";
-    var p = fetch(url, ctl ? { signal: ctl.signal } : {})
+    // /api/data needs the signed-in user's Firebase token; everything else is plain public REST
+    var tokenP = PROTECTED[path] && window.himToken ? window.himToken() : Promise.resolve("");
+    var p = tokenP.then(function (tok) {
+      var opt = ctl ? { signal: ctl.signal } : {};
+      if (tok) opt.headers = { Authorization: "Bearer " + tok };
+      return fetch(url, opt);
+    })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) { clearTimeout(to); delete inflight[key]; return j; }, function (e) { clearTimeout(to); delete inflight[key]; throw e; });
     return (inflight[key] = p);
