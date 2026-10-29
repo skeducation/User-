@@ -1,5 +1,130 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js"></script></head>
-<body><div class="app"><header class="topbar"><div class="brand"><img src="icons/logo-96.png" width="36" height="36" alt="HIM APP"><div><span>HIM APP</span><small>BY HIMANSHU</small></div></div><button class="icon-btn menu-btn" type="button" aria-label="Menu" onclick="openDrawer()">☰</button></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js"></script>
+<style>
+/* --- EXACT GLASS & GLOW SPLASH SCREEN --- */
+#splashScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #07090f;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 99999;
+    transition: opacity 0.6s ease;
+}
+
+.splash-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.ring-container {
+    position: relative;
+    width: 150px;
+    height: 150px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.outer-glass-ring {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 0 35px rgba(0, 140, 255, 0.15), inset 0 0 15px rgba(0, 140, 255, 0.1);
+}
+
+.spinning-neon-ring {
+    position: absolute;
+    width: 115px;
+    height: 115px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: #00d2ff;
+    border-left-color: #0066ff;
+    animation: spinRing 1.4s linear infinite;
+}
+
+@keyframes spinRing {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.splash-app-icon {
+    position: relative;
+    width: 75px;
+    height: 75px;
+    background: rgba(13, 19, 34, 0.8);
+    border-radius: 18px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 0 20px rgba(0, 150, 255, 0.3);
+    z-index: 2;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.splash-app-icon img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    border-radius: 10px;
+}
+
+.splash-app-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: #ffffff;
+    margin-bottom: 15px;
+    text-transform: uppercase;
+    font-family: sans-serif;
+    text-shadow: 0 0 10px rgba(0, 150, 255, 0.5);
+}
+
+.splash-system-status {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #6c7f99;
+    text-transform: uppercase;
+    font-family: sans-serif;
+}
+
+.splash-system-status span {
+    color: #00d2ff;
+    font-weight: 700;
+}
+</style>
+</head>
+<body>
+
+<!-- Glass & Glow Splash Screen -->
+<div id="splashScreen">
+    <div class="splash-center">
+        <div class="ring-container">
+            <div class="outer-glass-ring"></div>
+            <div class="spinning-neon-ring"></div>
+            <div class="splash-app-icon">
+                <img src="icons/logo-96.png" alt="HIM APP">
+            </div>
+        </div>
+        <div class="splash-app-title">HIM APP</div>
+        <div class="splash-system-status">SYSTEM ONLINE <span id="splashProgress">0%</span></div>
+    </div>
+</div>
+
+<div class="app"><header class="topbar"><div class="brand"><img src="icons/logo-96.png" width="36" height="36" alt="HIM APP"><div><span>HIM APP</span><small>BY HIMANSHU</small></div></div><button class="icon-btn menu-btn" type="button" aria-label="Menu" onclick="openDrawer()">☰</button></header>
 <main class="content"><div class="hello" id="hello"></div>
 <section class="banner"><div class="banner-track" id="bannerTrack"><div class="banner-slide skel"></div></div><div class="dots" id="bannerDots"></div></section>
 <div class="section-head"><h2>Quick Access</h2></div><div class="six-grid" id="quickGrid"></div>
@@ -12,6 +137,23 @@
 <button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
 <div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 <script>
+// Splash Progress and Fadeout Handler
+let pCount = 0;
+const pEl = document.getElementById('splashProgress');
+const pInterval = setInterval(() => {
+    pCount += Math.floor(Math.random() * 10) + 4;
+    if (pCount >= 100) {
+        pCount = 100;
+        clearInterval(pInterval);
+        setTimeout(() => {
+            const splash = document.getElementById('splashScreen');
+            splash.style.opacity = '0';
+            setTimeout(() => splash.remove(), 600);
+        }, 300);
+    }
+    if(pEl) pEl.textContent = pCount + '%';
+}, 70);
+
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
 document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋<br>Start your preparation here`;
