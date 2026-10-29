@@ -1,4 +1,4 @@
- <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js"></script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js"></script>
 <style>
 /* --- PERFECT FIXED SPLASH SCREEN --- */
 #splashScreen {
@@ -215,8 +215,6 @@
 <div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 <script>
 let pCount = 0;
-const pEl = document.getElementById('splashProgress');
-const pBarFill = document.getElementById('progressBarFill');
 const totalDuration = 5000; 
 const intervalTime = 50; 
 const incrementPerStep = 100 / (totalDuration / intervalTime);
@@ -228,18 +226,23 @@ const pInterval = setInterval(() => {
         clearInterval(pInterval);
         setTimeout(() => {
             const splash = document.getElementById('splashScreen');
-            splash.style.opacity = '0';
-            setTimeout(() => splash.remove(), 600);
+            if(splash) {
+                splash.style.opacity = '0';
+                setTimeout(() => splash.remove(), 600);
+            }
         }, 200);
     }
     const currentPercent = Math.floor(pCount);
+    const pEl = document.getElementById('splashProgress');
+    const pBarFill = document.getElementById('progressBarFill');
+    
     if(pEl) pEl.textContent = currentPercent + '%';
     if(pBarFill) pBarFill.style.width = currentPercent + '%';
 }, intervalTime);
 
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
-document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋<br>
+document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋<br> तो कैसे हो आपलोग `;
 setupInstall();
 idle(function(){registerUser().catch(()=>{});watchBlocked()},2000);
 (function renderQuickGrid(){
