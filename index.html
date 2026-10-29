@@ -239,7 +239,7 @@ const pInterval = setInterval(() => {
 
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
-document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋<br
+document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋<br>
 setupInstall();
 idle(function(){registerUser().catch(()=>{});watchBlocked()},2000);
 (function renderQuickGrid(){
