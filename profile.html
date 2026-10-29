@@ -1,8 +1,60 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Profile - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Profile - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js"></script>
+<style>
+/* --- LIVE DATE, TIME & HINDI DAY BOX STYLING --- */
+.live-datetime-card {
+    display: flex;
+    align-items: center;
+    background: linear-gradient(135deg, rgba(19, 27, 46, 0.8), rgba(11, 15, 25, 0.95));
+    border: 1px solid rgba(0, 242, 254, 0.3);
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin: 15px 0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(0, 242, 254, 0.05);
+}
+
+.datetime-icon {
+    font-size: 26px;
+    margin-right: 14px;
+    filter: drop-shadow(0 0 8px rgba(0, 242, 254, 0.5));
+}
+
+.datetime-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.date-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.5px;
+    font-family: sans-serif;
+}
+
+.time-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #00f2fe;
+    margin-top: 3px;
+    letter-spacing: 1px;
+    font-family: monospace;
+}
+</style>
+</head>
 <body><div class="app"><header class="topbar"><div class="brand"><img src="icons/logo-96.png" width="36" height="36" alt="HIM APP"><div><span>Profile</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" aria-label="Back" onclick="nav('index.html')">←</button></header>
 <main class="content pf">
 <section class="pf-hero"><div class="pf-av" id="pfAv">U</div><div class="pf-who"><h2 id="pName"></h2><small id="pLoginId"></small><span class="pf-chip">HIM APP member</span></div></section>
 <section class="pf-stats two"><div><b id="stTotal">0</b><small>Total app</small></div><div><b id="stFav">0</b><small>Favorite app</small></div></section>
+
+<!-- LIVE HINDI DAY, DATE & TIME BOX -->
+<div class="live-datetime-card">
+    <div class="datetime-icon">📅</div>
+    <div class="datetime-info">
+        <div id="hindiDayDate" class="date-text">लोड हो रहा है...</div>
+        <div id="liveTime" class="time-text">00:00:00 AM</div>
+    </div>
+</div>
+
 <div class="pf-tiles" id="pfTiles"></div>
 <section class="pf-card"><h3 class="pf-h">Settings</h3>
   <div class="pf-row"><div class="pf-ic" id="icTheme"></div><div class="pf-t"><b>Dark mode</b><small>Switch between light and dark theme</small></div><button type="button" class="pf-switch" id="themeToggleBtn" role="switch" aria-checked="true" aria-label="Dark mode"><i></i></button></div>
@@ -24,7 +76,38 @@
 </main>
 <nav class="bottom-nav"><button type="button" class="nav-item" onclick="nav('index.html')"><span>⌂</span>HOME</button><button type="button" class="nav-item" onclick="nav('apks.html')"><span>▣</span>ALL APKS</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button><button type="button" class="nav-item active"><span>●</span>PROFILE</button></nav></div><div id="toast"></div>
 <script>
+/* --- LIVE HINDI DAY, DATE & TIME FUNCTION --- */
+function updateDateTime() {
+    const daysHindi = ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
+    const monthsHindi = ["जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"];
+
+    const now = new Date();
+    const dayName = daysHindi[now.getDay()];
+    const date = now.getDate();
+    const month = monthsHindi[now.getMonth()];
+    const year = now.getFullYear();
+
+    let hours = now.getHours();
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    const strHours = String(hours).padStart(2, '0');
+
+    const dateString = `${dayName}, ${date} ${month} ${year}`;
+    const timeString = `${strHours}:${minutes}:${seconds} ${ampm}`;
+
+    const dayDateEl = document.getElementById('hindiDayDate');
+    const timeEl = document.getElementById('liveTime');
+
+    if(dayDateEl) dayDateEl.textContent = dateString;
+    if(timeEl) timeEl.textContent = timeString;
+}
+setInterval(updateDateTime, 1000);
+
 document.addEventListener("DOMContentLoaded",function(){
+updateDateTime();
 if(requireApp()){
  idle(watchBlocked,2000);
  const $=i=>document.getElementById(i),name=getUserName()||"User";
