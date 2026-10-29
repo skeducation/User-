@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js"></script>
 <style>
-/* --- EXACT GLASS & GLOW SPLASH SCREEN --- */
+/* --- EXACT 5-SECOND COLORFUL SPLASH SCREEN --- */
 #splashScreen {
     position: fixed;
     top: 0;
@@ -41,8 +41,8 @@
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.03);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 0 35px rgba(0, 140, 255, 0.15), inset 0 0 15px rgba(0, 140, 255, 0.1);
+    border: 1px solid rgba(0, 242, 254, 0.3);
+    box-shadow: 0 0 35px rgba(0, 140, 255, 0.3), inset 0 0 15px rgba(0, 242, 254, 0.2);
 }
 
 .spinning-neon-ring {
@@ -51,8 +51,9 @@
     height: 115px;
     border-radius: 50%;
     border: 3px solid transparent;
-    border-top-color: #00d2ff;
-    border-left-color: #0066ff;
+    border-top-color: #00f2fe;
+    border-left-color: #7f00ff;
+    border-right-color: #00ffcc;
     animation: spinRing 1.4s linear infinite;
 }
 
@@ -70,9 +71,9 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    box-shadow: 0 0 20px rgba(0, 150, 255, 0.3);
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.4);
     z-index: 2;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .splash-app-icon img {
@@ -90,26 +91,42 @@
     margin-bottom: 15px;
     text-transform: uppercase;
     font-family: sans-serif;
-    text-shadow: 0 0 10px rgba(0, 150, 255, 0.5);
+    text-shadow: 0 0 12px rgba(0, 242, 254, 0.6);
 }
 
 .splash-system-status {
     font-size: 11px;
     letter-spacing: 2px;
-    color: #6c7f99;
+    color: #8b9bb4;
     text-transform: uppercase;
     font-family: sans-serif;
 }
 
 .splash-system-status span {
-    color: #00d2ff;
+    color: #00f2fe;
     font-weight: 700;
+}
+
+/* --- COLORFUL THEME OVERRIDES --- */
+:root {
+    --card-border: rgba(0, 242, 254, 0.25) !important;
+    --card-bg: linear-gradient(135deg, rgba(19, 27, 46, 0.7), rgba(11, 15, 25, 0.9)) !important;
+}
+
+.six-grid .feature, .app-card, .banner, header.topbar, .bottom-nav, .drawer {
+    border: 1px solid rgba(0, 242, 254, 0.2) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(0, 242, 254, 0.05) !important;
+}
+
+.six-grid .feature:hover {
+    border-color: #00f2fe !important;
+    box-shadow: 0 0 15px rgba(0, 242, 254, 0.4) !important;
 }
 </style>
 </head>
 <body>
 
-<!-- Glass & Glow Splash Screen -->
+<!-- Colorful 5-Second Splash Screen -->
 <div id="splashScreen">
     <div class="splash-center">
         <div class="ring-container">
@@ -137,11 +154,15 @@
 <button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
 <div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 <script>
-// Splash Progress and Fadeout Handler
+/* --- EXACT 5-SECOND PROGRESS TIMELINE LOGIC --- */
 let pCount = 0;
 const pEl = document.getElementById('splashProgress');
+const totalDuration = 5000; // 5 Seconds
+const intervalTime = 50; // Update every 50ms
+const incrementPerStep = 100 / (totalDuration / intervalTime);
+
 const pInterval = setInterval(() => {
-    pCount += Math.floor(Math.random() * 10) + 4;
+    pCount += incrementPerStep;
     if (pCount >= 100) {
         pCount = 100;
         clearInterval(pInterval);
@@ -149,10 +170,10 @@ const pInterval = setInterval(() => {
             const splash = document.getElementById('splashScreen');
             splash.style.opacity = '0';
             setTimeout(() => splash.remove(), 600);
-        }, 300);
+        }, 200);
     }
-    if(pEl) pEl.textContent = pCount + '%';
-}, 70);
+    if(pEl) pEl.textContent = Math.floor(pCount) + '%';
+}, intervalTime);
 
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
