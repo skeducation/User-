@@ -3,7 +3,6 @@
 const firebaseConfig = window.__HIM_CONFIG || {};
 const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey);
 
-// Watchdog: Firebase SDK (gstatic.com) load na ho / config set na ho to user ko saaf message dikhao.
 (function () {
   function banner(msg, reload) {
     if (document.getElementById("himWarn") || !document.body) return;
@@ -21,10 +20,7 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey);
   });
 })();
 
-// Firebase starts on DOMContentLoaded (before every page script, because this file is loaded first).
-// testDb is kept as an alias of db so chat/admin code works with the single new database.
 let db = null, testDb = null, himAuth = null;
-// himAuthReady resolves once Firebase Auth has restored the saved login (or after 7s if Firebase cannot load)
 let _authRes; window.himAuthReady = new Promise(function (r) { _authRes = r; });
 setTimeout(function () { _authRes(); }, 7000);
 function initFirebase() {
@@ -44,7 +40,7 @@ function initFirebase() {
     });
   } catch (e) { console.warn("Firebase init failed:", e); }
 }
-// Fresh Firebase ID token for /api/* calls ("" if nobody is signed in)
+
 window.himToken = async function () {
   await window.himAuthReady;
   try { return himAuth && himAuth.currentUser ? await himAuth.currentUser.getIdToken() : ""; } catch (e) { return ""; }
@@ -58,7 +54,6 @@ const LOGO_SM = "icons/logo-96.png";
 const TELEGRAM_URL = "https://t.me/skgnots";
 const TELEGRAM_GROUP = TELEGRAM_URL;
 
-/* Links: open in Chrome / the phone browser (never inside the app) */
 window.openExternal = function (url) { window.open(url, "_blank", "noopener"); };
 window.haptic = function (k) { try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [20, 40, 20] : 8); } catch (e) {} };
 
@@ -102,85 +97,6 @@ function isLoggedIn(){
   return true;
 }
 
-/* ---------- GOOGLE & PHONE OTP LOGIN FUNCTIONS ---------- */
-window.loginWithGoogle = async function() {
-  if (!himAuth) { toast("⚠️ Firebase not ready yet.", "error"); return; }
-  try {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    const result = await himAuth.signInWithPopup(provider);
-    const u = result.user;
-    const accRef = testDb.ref("accounts/" + u.uid);
-    const snap = await accRef.once("value");
-    if (!snap.exists()) {
-      await accRef.set({ email: u.email, name: u.displayName || "User", createdAt: Date.now() });
-    }
-    setSession(u.email, u.displayName || "User");
-    localStorage.setItem("him_user_id", u.uid);
-    location.replace("index.html");
-  } catch(err) {
-    toast("❌ Google Login Failed: " + err.message, "error");
-  }
-};
-
-window.initRecaptcha = function() {
-  if (!window.recaptchaVerifier && himAuth) {
-    window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
-      'size': 'invisible',
-      'callback': (response) => {}
-    }, himAuth);
-  }
-};
-
-window.sendOTP = async function() {
-  const phoneInput = document.getElementById('phoneNumber');
-  if(!phoneInput) return;
-  let phone = phoneInput.value.trim();
-  if(!phone) { toast("Please enter phone number","error"); return; }
-  
-  if(!phone.startsWith("+")) {
-    if(phone.length === 10) { phone = "+91" + phone; }
-    else { toast("Please enter a valid 10-digit number with +91","error"); return; }
-  }
-
-  initRecaptcha();
-  const btn = document.getElementById('sendOtpBtn');
-  if(btn) { btn.disabled = true; btn.textContent = "Sending..."; }
-
-  try {
-    const appVerifier = window.recaptchaVerifier;
-    const confirmationResult = await himAuth.signInWithPhoneNumber(phone, appVerifier);
-    window.confirmationResult = confirmationResult;
-    toast("OTP sent successfully!","ok");
-    document.getElementById('phoneField').style.display = "none";
-    document.getElementById('sendOtpBtn').style.display = "none";
-    document.getElementById('otpField').style.display = "block";
-  } catch(error) {
-    console.error("SMS Error:", error);
-    toast("SMS Error: " + error.message, "error");
-    if(btn) { btn.disabled = false; btn.textContent = "Send OTP"; }
-  }
-};
-
-window.verifyOTP = async function() {
-  const otpInput = document.getElementById('otpCode');
-  if(!otpInput) return;
-  const code = otpInput.value.trim();
-  if(!code) { toast("Please enter the OTP","error"); return; }
-
-  try {
-    const result = await window.confirmationResult.confirm(code);
-    const u = result.user;
-    setSession(u.phoneNumber || "Phone User", "Phone User");
-    localStorage.setItem("him_user_id", u.uid);
-    location.replace("index.html");
-  } catch(error) {
-    console.error("Invalid OTP:", error);
-    toast("Invalid OTP. Try again.", "error");
-  }
-};
-/* -------------------------------------------------------------------- */
-
-/* ---------- password security ---------- */
 const PW_ITER=120000;
 const b64e=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
 async function pbkdf2(pw,saltB64,iter){
@@ -212,12 +128,6 @@ function passwordIssue(pw,id,name){
   return"";
 }
 function passwordStrength(pw){let n=0;if(pw.length>=6)n++;if(pw.length>=10)n++;if(/[A-Z]/.test(pw)&&/[a-z]/.test(pw))n++;if(/\d/.test(pw))n++;if(/[^A-Za-z0-9]/.test(pw))n++;return Math.min(4,Math.max(pw?1:0,n-1))}
-
-function lockGet(n){try{return JSON.parse(localStorage.getItem("him_lk_"+n)||"{}")}catch(e){return{}}}
-function lockLeft(names){return 0}
-function lockFail(n,limit){}
-function lockClear(n){}
-function fmtWait(sec){return sec>=60?Math.ceil(sec/60)+" minute":sec+" second"}
 
 function safeUrl(u){
   try{u=String(u||"").trim();if(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u))u="https://"+u;const x=new URL(u);return(x.protocol==="https:"||x.protocol==="http:")?x.href:""}catch(e){return""}
@@ -266,32 +176,6 @@ async function uploadImageFile(file){
   if(r.ok&&j.ok&&j.url)return j.url;
   throw new Error(j.error||"Image upload failed. Paste an image LINK instead.");
 }
-async function dbPing(base){
-  try{
-    const c=window.AbortController?new AbortController():null,t=setTimeout(()=>c&&c.abort(),5000);
-    const r=await fetch(String(base).replace(/\/$/,"")+"/.json?shallow=true",c?{signal:c.signal}:{});clearTimeout(t);
-    return r.status;
-  }catch(e){return 0}
-}
-async function dbDiagnose(){
-  const pid=firebaseConfig.projectId,cur=String(firebaseConfig.databaseURL).replace(/\/$/,"");
-  const st=await dbPing(cur);
-  if(st===401||st===403)return "🔒 Database rules are blocking this. Publish the rules from firebase-rules.json (Firebase console > Realtime Database > Rules).";
-  if(st===200)return "⏳ Database is reachable but slow. Please try again.";
-  const alt=["https://"+pid+"-default-rtdb.asia-southeast1.firebasedatabase.app","https://"+pid+"-default-rtdb.europe-west1.firebasedatabase.app","https://"+pid+"-default-rtdb.firebaseio.com","https://"+pid+".firebaseio.com"].filter(u=>u!==cur);
-  const res=await Promise.all(alt.map(async u=>[u,await dbPing(u)]));
-  const hit=res.find(x=>x[1]===200||x[1]===401||x[1]===403);
-  if(hit)return "🛠 Wrong FIREBASE_DATABASE_URL. Your database is at: "+hit[0]+" — set this as FIREBASE_DATABASE_URL in Vercel and redeploy."+((hit[1]===401||hit[1]===403)?" (Also set Rules to read/write true.)":"");
-  if(st===404)return "❌ Realtime Database not created. Firebase console > Build > Realtime Database > Create Database (not Firestore!), then put its URL in FIREBASE_DATABASE_URL (Vercel env).";
-  if(st===0)return "❌ Cannot reach the database. Create a Realtime Database in Firebase (not Firestore), put its URL in FIREBASE_DATABASE_URL (Vercel env), and check your internet.";
-  return "❌ Database error ("+st+"). Check FIREBASE_DATABASE_URL in Vercel.";
-}
-async function authFailMsgAsync(err){
-  const m=String(err&&err.message||err||"");
-  if(/timed out/i.test(m))return await dbDiagnose();
-  return authFailMsg(err);
-}
-function isImageUrl(url){return /\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i.test(url||"")||/ibb\.co|imgbb\.com/i.test(url||"");}
 
 function himYmd(d){const z=n=>String(n).padStart(2,"0");d=d||new Date();return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
 async function registerUser(force){
@@ -364,18 +248,6 @@ function timeAgoShort(iso){
   if(sec<172800)return "Yesterday";
   return d.toLocaleDateString([],{day:"numeric",month:"short"});
 }
-
-function idle(fn,timeout){ if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:timeout||2500}); else setTimeout(fn,600); }
-function stateHtml(title,text,btn){ return `<div class="state"><b>${esc(title)}</b>${esc(text||"")}${btn||""}</div>`; }
-function retryBtn(){
-  const why=(window.HIMData&&HIMData.lastError)?'<br><small style="opacity:.6;font-size:10.5px;word-break:break-all">'+esc(String(HIMData.lastError).slice(0,160))+'</small>':"";
-  return why+'<br><button type="button" class="primary" onclick="try{HIMData.clear()}catch(e){}location.reload()">Try again</button>';
-}
-const SKELS={
-  list:n=>'<div class="skel-list">'+'<div class="skel"></div>'.repeat(n||4)+'</div>',
-  grid:n=>'<div class="skel-grid">'+'<div class="skel"></div>'.repeat(n||6)+'</div>',
-  row:()=>'<div class="skel-row"><div class="skel"></div><div class="skel"></div></div>'
-};
 
 function favKey(){ return "him_fav_"+getUserId(); }
 function getFavs(){ try{ return JSON.parse(localStorage.getItem(favKey())||"[]"); }catch(e){ return []; } }
