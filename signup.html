@@ -44,7 +44,6 @@ let gUser=null;
 function showForm(u){gUser=u;$("suMail").value=u.email||"";if(u.displayName&&!$("suName").value)$("suName").value=u.displayName.slice(0,40);$("stepGoogle").style.display="none";$("signupForm").style.display="block"}
 function showGoogle(){gUser=null;$("signupForm").style.display="none";$("stepGoogle").style.display="block"}
 
-// a Google account that already finished registration -> send to login
 async function afterGoogle(u){
   let done=false;
   try{done=(await withTimeout(testDb.ref("accounts/"+u.uid).once("value"),8000)).exists()}catch(e){}
@@ -67,7 +66,6 @@ $("gBtn").onclick=async()=>{
     if(!err||err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request")toast("❌ Google sign-in failed"+(err&&err.code?" ("+err.code.replace("auth/","")+")":"")+". Try again.","error");
   }finally{b.disabled=false}
 };
-// coming back from a redirect-style Google sign-in
 waitAuth().then(async ok=>{if(!ok)return;try{const r=await himAuth.getRedirectResult();if(r&&r.user)await afterGoogle(r.user)}catch(e){}});
 
 $("otherAcc").onclick=async e=>{e.preventDefault();try{await himAuth.signOut()}catch(x){}showGoogle()};
@@ -83,14 +81,12 @@ $("signupForm").addEventListener("submit",async e=>{
   const btn=$("signupBtn");btn.disabled=true;btn.textContent="Creating...";
   let stage="set-password";
   try{
-    // 1) attach Gmail + password to this Google account (so the same Gmail + password works for login later)
     if(!u.providerData.some(p=>p.providerId==="password")){
       await u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));
     }else{
       await u.updatePassword(pw);
     }
     try{await u.updateProfile({displayName:name})}catch(x){}
-    // 2) server saves the account + user record and sends the welcome email
     stage="register";
     const tok=await u.getIdToken(true);
     const r=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({name})});
