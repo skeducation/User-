@@ -9,7 +9,6 @@
 .divider{margin:20px 0;text-align:center;border-bottom:1px solid rgba(255,255,255,0.1);line-height:0.1px}
 .divider span{background:var(--surface,#111827);padding:0 10px;color:var(--muted);font-size:12px}
 .google-btn{width:100%;background:#4285F4;color:#fff;border:none;padding:12px;border-radius:8px;font-weight:bold;cursor:pointer;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:10px;}
-.phone-section{margin-top:15px;border-top:1px dashed rgba(255,255,255,0.15);padding-top:15px;}
 </style></head>
 <body><button class="login-theme" id="themeBtn" type="button">☀️</button>
 <div class="login-page"><div class="login-card">
@@ -31,24 +30,6 @@
 <span class="switch-link"><a href="#" id="forgot">Forgot password?</a></span>
 </form>
 
-<!-- PHONE & OTP LOGIN SECTION -->
-<div class="phone-section">
-  <div class="field" id="phoneField">
-    <label>Phone Number (with Country Code)</label>
-    <input id="phoneNumber" type="tel" placeholder="+919876543210">
-  </div>
-  <button class="primary" type="button" id="sendOtpBtn" style="background:#0f172a; border:1px solid #5b55e8; margin-top:8px;">Send OTP</button>
-  
-  <div class="field" id="otpField" style="display:none; margin-top:10px;">
-    <label>Enter OTP</label>
-    <input id="otpCode" type="text" placeholder="123456">
-    <button class="primary" type="button" id="verifyOtpBtn" style="margin-top:8px;">Verify OTP & Login</button>
-  </div>
-</div>
-
-<!-- Invisible reCAPTCHA container for Phone Auth (Zaroori hai) -->
-<div id="recaptcha-container"></div>
-
 <span class="switch-link">New user? <a href="signup.html">Create an account</a></span>
 </div></div><div id="toast"></div>
 <script src="nav.js" defer></script><script>
@@ -63,7 +44,6 @@ const eye=$("pwEye"),pi=$("loginPassword");
 eye.innerHTML=icon("eye",18);eye.onclick=()=>{const h=pi.type==="password";pi.type=h?"text":"password";eye.innerHTML=icon(h?"eyeoff":"eye",18)};
 const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
 
-// --- 1. GOOGLE LOGIN LOGIC ---
 $("googleLoginBtn").onclick = async () => {
   if(!await waitAuth()){toast("⚠️ Could not connect. Check internet and reload.","error");return;}
   try {
@@ -83,63 +63,6 @@ $("googleLoginBtn").onclick = async () => {
   }
 };
 
-// --- 2. PHONE OTP LOGIN LOGIC ---
-window.recaptchaVerifier = null;
-function initRecaptcha() {
-  if (!window.recaptchaVerifier) {
-    window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
-      'size': 'invisible',
-      'callback': (response) => {}
-    }, himAuth);
-  }
-}
-
-$("sendOtpBtn").onclick = async () => {
-  let phone = $("phoneNumber").value.trim();
-  if(!phone) {toast("Please enter phone number","error"); return;}
-  
-  // Agar user ne +91 nahi lagaya hai toh automatically jodh dein
-  if(!phone.startsWith("+")) {
-    if(phone.length === 10) { phone = "+91" + phone; }
-    else { toast("Please enter a valid 10-digit number with +91","error"); return; }
-  }
-
-  if(!await waitAuth()) return;
-  
-  initRecaptcha();
-  const btn = $("sendOtpBtn");
-  btn.disabled = true; btn.textContent = "Sending...";
-  
-  try {
-    const appVerifier = window.recaptchaVerifier;
-    const confirmationResult = await himAuth.signInWithPhoneNumber(phone, appVerifier);
-    window.confirmationResult = confirmationResult;
-    toast("OTP sent successfully!","ok");
-    $("phoneField").style.display = "none";
-    $("sendOtpBtn").style.display = "none";
-    $("otpField").style.display = "block";
-  } catch(err) {
-    toast("SMS Error: " + err.message, "error");
-    btn.disabled = false; btn.textContent = "Send OTP";
-  }
-};
-
-$("verifyOtpBtn").onclick = async () => {
-  const code = $("otpCode").value.trim();
-  if(!code) {toast("Please enter OTP","error"); return;}
-  
-  try {
-    const result = await window.confirmationResult.confirm(code);
-    const u = result.user;
-    setSession(u.phoneNumber || "Phone User", "Phone User");
-    localStorage.setItem("him_user_id", u.uid);
-    location.replace("index.html");
-  } catch(err) {
-    toast("Invalid OTP. Try again.", "error");
-  }
-};
-
-// --- Existing Password Reset & Login Logic ---
 $("forgot").onclick=async e=>{
   e.preventDefault();
   const mail=$("loginId").value.trim().toLowerCase();
@@ -165,22 +88,18 @@ $("loginForm").addEventListener("submit",async e=>{
     setSession(acc.email||mail,acc.name||u.displayName||mail);
     localStorage.setItem("him_user_id",u.uid);
     stage="block-check";
-    try{if(await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(x){if(x.message==="BLOCKED")throw x}
+    try{if(authFailMsg&&await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(x){if(x.message==="BLOCKED")throw x}
     location.replace("index.html");
   }catch(err){
     const c=err&&err.code||"";
     try{localStorage.removeItem("him_logged_in")}catch(x){}
     const bad=/wrong-password|invalid-credential|user-not-found|invalid-email|invalid-login/.test(c);
-    if(!bad&&err.message!=="BLOCKED"&&err.message!=="NOACC"&&c!=="auth/too-many-requests"){
-      const ex=new Error("Login failed at "+stage+": "+(err&&err.message||err));ex.code=c;
-      try{saveWebsiteError(ex,"login","login.html")}catch(e2){}
-    }
     toast(err.message==="BLOCKED"?"🚫 Your account is blocked.":
       err.message==="NOACC"?"❌ This Gmail is not registered yet. Please sign up first.":
       bad?"❌ Wrong Gmail or Password.":
       c==="auth/too-many-requests"?"⏳ Too many attempts. Please try again after some time.":
       c==="auth/user-disabled"?"🚫 Your account is blocked.":
-      ((await authFailMsgAsync(err))||"❌ Could not log in."),"error");
+      "❌ Could not log in.","error");
     btn.disabled=false;btn.textContent="Login";
   }
 });
