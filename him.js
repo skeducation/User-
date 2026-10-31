@@ -22,9 +22,7 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey);
 })();
 
 // Firebase starts on DOMContentLoaded (before every page script, because this file is loaded first).
-// testDb is kept as an alias of db so chat/admin code works with the single new database.
 let db = null, testDb = null, himAuth = null;
-// himAuthReady resolves once Firebase Auth has restored the saved login (or after 7s if Firebase cannot load)
 let _authRes; window.himAuthReady = new Promise(function (r) { _authRes = r; });
 setTimeout(function () { _authRes(); }, 7000);
 function initFirebase() {
@@ -38,14 +36,12 @@ function initFirebase() {
     himAuth.onAuthStateChanged(function (u) {
       if (u) { try { localStorage.setItem("him_user_id", u.uid); } catch (e) {} }
       else if (localStorage.getItem("him_logged_in") === "1" && !/(login|signup)\.html$/.test(location.pathname)) {
-        // saved session no longer valid (signed out / old-style login) -> back to sign up
         logoutSession(); location.replace("signup.html");
       }
       _authRes();
     });
   } catch (e) { console.warn("Firebase init failed:", e); }
 }
-// Fresh Firebase ID token for /api/* calls ("" if nobody is signed in)
 window.himToken = async function () {
   await window.himAuthReady;
   try { return himAuth && himAuth.currentUser ? await himAuth.currentUser.getIdToken() : ""; } catch (e) { return ""; }
@@ -70,7 +66,12 @@ function withTimeout(promise, ms=8000){
   ]);
 }
 
+/* Updated getUserId to sync seamlessly with admin panel using login ID / Gmail */
 function getUserId(){
+  let loginId = localStorage.getItem("him_login_id");
+  if(loginId) {
+    return String(loginId).trim().toLowerCase().replace(/[.#$/\[\]\s]/g,"_");
+  }
   try{ if(himAuth&&himAuth.currentUser)return himAuth.currentUser.uid }catch(e){}
   let id=localStorage.getItem("him_user_id");
   if(!id){
@@ -98,13 +99,12 @@ function logoutSession(){
 function isLoggedIn(){
   if(localStorage.getItem("him_logged_in")!=="1"||!getUserName())return false;
   const at=+localStorage.getItem("him_login_at")||0;
-  if(!at){localStorage.setItem("him_login_at",String(Date.now()));return true} // old sessions: start the 30-day clock now
+  if(!at){localStorage.setItem("him_login_at",String(Date.now()));return true}
   if(Date.now()-at>SESSION_DAYS*864e5){logoutSession();return false}
   return true;
 }
 
 /* ---------- password security ---------- */
-// New accounts: salted PBKDF2-SHA256 (per-user random salt). Old SHA-256 accounts still log in and are upgraded automatically.
 const PW_ITER=120000;
 const b64e=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
 async function pbkdf2(pw,saltB64,iter){
@@ -122,14 +122,12 @@ async function checkPassword(pw,acc){
   return{ok:safeEq(await hashPassword(pw),acc&&acc.passwordHash),legacy:true};
 }
 const COMMON_PW=["123456","1234567","12345678","123456789","password","qwerty","111111","000000","abc123","iloveyou","123123","password1","skeducation"];
-/* User ID: anything is allowed (letters, digits, symbols, any language) except spaces. 4-24 characters. */
+
 function idIssue(id){
-  id=String(id==null?"":id);
-  if(!id)return"Enter a User ID.";
-  if(/\s/.test(id))return"User ID cannot contain spaces.";
-  if(/[\u0000-\u001f\u007f]/.test(id))return"User ID contains an invalid character.";
-  var n=[...id].length;
-  if(n<4||n>24)return"User ID must be 4-24 characters.";
+  id=String(id==null?"":id).trim();
+  if(!id)return"Enter a Gmail address.";
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!emailRegex.test(id))return"Please enter a valid Gmail address.";
   return"";
 }
 function passwordIssue(pw,id,name){
@@ -138,14 +136,12 @@ function passwordIssue(pw,id,name){
 }
 function passwordStrength(pw){let n=0;if(pw.length>=6)n++;if(pw.length>=10)n++;if(/[A-Z]/.test(pw)&&/[a-z]/.test(pw))n++;if(/\d/.test(pw))n++;if(/[^A-Za-z0-9]/.test(pw))n++;return Math.min(4,Math.max(pw?1:0,n-1))}
 
-/* Login lockout (this device): 5 wrong tries on one ID, or 12 on the device -> wait, doubling each time */
 function lockGet(n){try{return JSON.parse(localStorage.getItem("him_lk_"+n)||"{}")}catch(e){return{}}}
-function lockLeft(names){return 0}            // lockouts switched off
+function lockLeft(names){return 0}
 function lockFail(n,limit){}
 function lockClear(n){}
 function fmtWait(sec){return sec>=60?Math.ceil(sec/60)+" minute":sec+" second"}
 
-/* only http(s) links are ever opened / embedded (blocks javascript:, data:, etc.) */
 function safeUrl(u){
   try{u=String(u||"").trim();if(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u))u="https://"+u;const x=new URL(u);return(x.protocol==="https:"||x.protocol==="http:")?x.href:""}catch(e){return""}
 }
@@ -167,7 +163,6 @@ function toast(msg,type="ok",ms){
   let el=document.getElementById("toast");
   if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el)}
   el.className="toast "+type;el.textContent=msg;el.classList.add("show");
-  // error messages (long, important) stay on screen longer so the user can actually read them
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),ms||(type==="error"?8000:2800));
 }
 async function apiPost(url,body){
@@ -177,19 +172,16 @@ async function apiPost(url,body){
     return Object.assign({status:r.status},j);
   }catch(e){return {ok:false,status:0}}
 }
-// Signup/login fail hone par user ko asli wajah (slow network / permission) batane ke liye
 function authFailMsg(err){
   const m=String(err&&err.message||err||"")+" "+String(err&&err.code||"");
   if(/timed out/i.test(m))return "⏳ The network or server is slow. Please try again in a little while.";
-  if(/permission[_ ]denied/i.test(m))return "🔒 The server did not allow this. Ask the admin to create an ID and password for you.";
+  if(/permission[_ ]denied/i.test(m))return "🔒 The server did not allow this. Ask the admin to create an account for you.";
   if(!navigator.onLine)return "📵 No internet. Check your connection.";
   return "";
 }
 async function notifyTelegram(type,p){
-  // Telegram token / chat id live ONLY on the server (Vercel env).
   try{return await apiPost("/api/telegram",Object.assign({type},p||{}))}catch(e){return {ok:false}}
 }
-/* Image upload goes through the server (/api/upload-image, key = IMGBB_API_KEY env) */
 async function uploadImageFile(file){
   if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
   const r=await fetch("/api/upload-image",{method:"POST",headers:{"Content-Type":file.type||"application/octet-stream"},body:file});
@@ -197,7 +189,6 @@ async function uploadImageFile(file){
   if(r.ok&&j.ok&&j.url)return j.url;
   throw new Error(j.error||"Image upload failed. Paste an image LINK instead.");
 }
-/* Tells the user WHY the database is not answering (and finds the right databaseURL if the configured one is wrong) */
 async function dbPing(base){
   try{
     const c=window.AbortController?new AbortController():null,t=setTimeout(()=>c&&c.abort(),5000);
@@ -208,16 +199,14 @@ async function dbPing(base){
 async function dbDiagnose(){
   const pid=firebaseConfig.projectId,cur=String(firebaseConfig.databaseURL).replace(/\/$/,"");
   const st=await dbPing(cur);
-  if(st===401||st===403)return "🔒 Database rules are blocking this. Publish the rules from firebase-rules.json (Firebase console > Realtime Database > Rules).";
+  if(st===401||st===403)return "🔒 Database rules are blocking this. Publish the rules from firebase-rules.json.";
   if(st===200)return "⏳ Database is reachable but slow. Please try again.";
-  // configured URL does not answer: try the other URLs Firebase uses (default US, Singapore, Europe)
   const alt=["https://"+pid+"-default-rtdb.asia-southeast1.firebasedatabase.app","https://"+pid+"-default-rtdb.europe-west1.firebasedatabase.app","https://"+pid+"-default-rtdb.firebaseio.com","https://"+pid+".firebaseio.com"].filter(u=>u!==cur);
   const res=await Promise.all(alt.map(async u=>[u,await dbPing(u)]));
   const hit=res.find(x=>x[1]===200||x[1]===401||x[1]===403);
-  if(hit)return "🛠 Wrong FIREBASE_DATABASE_URL. Your database is at: "+hit[0]+" — set this as FIREBASE_DATABASE_URL in Vercel and redeploy."+((hit[1]===401||hit[1]===403)?" (Also set Rules to read/write true.)":"");
-  if(st===404)return "❌ Realtime Database not created. Firebase console > Build > Realtime Database > Create Database (not Firestore!), then put its URL in FIREBASE_DATABASE_URL (Vercel env).";
-  if(st===0)return "❌ Cannot reach the database. Create a Realtime Database in Firebase (not Firestore), put its URL in FIREBASE_DATABASE_URL (Vercel env), and check your internet.";
-  return "❌ Database error ("+st+"). Check FIREBASE_DATABASE_URL in Vercel.";
+  if(hit)return "🛠 Wrong FIREBASE_DATABASE_URL. Your database is at: "+hit[0];
+  if(st===404)return "❌ Realtime Database not created in Firebase console.";
+  return "❌ Database error ("+st+").";
 }
 async function authFailMsgAsync(err){
   const m=String(err&&err.message||err||"");
@@ -228,14 +217,13 @@ function isImageUrl(url){return /\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i.test(url||
 
 function himYmd(d){const z=n=>String(n).padStart(2,"0");d=d||new Date();return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
 async function registerUser(force){
-  // Marks the user as "seen" (lastSeen + daily activity). Name / email / firstSeen are saved by the server at registration.
   const today=himYmd(),last=+localStorage.getItem("him_reg_t")||0,dayDone=localStorage.getItem("him_day")===today;
   if(!force&&dayDone&&Date.now()-last<600000)return;
   if(!testDb)return;
-  localStorage.setItem("him_reg_t",String(Date.now())); // set first so parallel calls don't double write
+  localStorage.setItem("him_reg_t",String(Date.now()));
   try{
     const uid=getUserId(),upd={lastSeen:new Date().toISOString()};
-    upd["days/"+today]=1; // daily activity log used by Admin > Daily Activity
+    upd["days/"+today]=1;
     await withTimeout(testDb.ref("users/"+uid).update(upd));
     localStorage.setItem("him_day",today);
   }catch(e){localStorage.removeItem("him_reg_t");throw e}
@@ -263,7 +251,7 @@ function watchBlocked(){
 function shareUrl(){return withTimeout(testDb.ref("settings/domain").once("value")).then(s=>s.val()||location.origin).catch(()=>location.origin);}
 
 function themeInit(){
-  const t=localStorage.getItem("him_theme")||(null)||"dark";
+  const t=localStorage.getItem("him_theme")||"dark";
   document.documentElement.dataset.theme=t;
 }
 function toggleTheme(){
@@ -283,10 +271,8 @@ function updateThemeButtons(){
 }
 document.addEventListener("DOMContentLoaded",themeInit);
 
-/* Chat helpers shared by admin + user pages */
 function isoMax(a,b){return (a||"")>(b||"")?a:b}
 async function refreshChatMeta(chatRef){
-  // After a message is deleted, keep the chat-list preview (last_message etc.) in sync.
   const snap=await chatRef.child("messages").once("value"),ms=Object.values(snap.val()||{});
   if(!ms.length)return chatRef.update({last_message:null,last_sender:null,last_timestamp:null});
   ms.sort((a,b)=>String(a.timestamp).localeCompare(String(b.timestamp)));
@@ -301,8 +287,6 @@ function timeAgoShort(iso){
   return d.toLocaleDateString([],{day:"numeric",month:"short"});
 }
 
-
-// Run non-critical work after the page has painted (keeps first load fast)
 function idle(fn,timeout){ if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:timeout||2500}); else setTimeout(fn,600); }
 function stateHtml(title,text,btn){ return `<div class="state"><b>${esc(title)}</b>${esc(text||"")}${btn||""}</div>`; }
 function retryBtn(){
@@ -315,8 +299,6 @@ const SKELS={
   row:()=>'<div class="skel-row"><div class="skel"></div><div class="skel"></div></div>'
 };
 
-
-/* ---------- Favourite APKs (per user): local first, synced to favorites/<uid>/<apkId> ---------- */
 function favKey(){ return "him_fav_"+getUserId(); }
 function getFavs(){ try{ return JSON.parse(localStorage.getItem(favKey())||"[]"); }catch(e){ return []; } }
 function setFavs(a){ try{ localStorage.setItem(favKey(),JSON.stringify(a)); }catch(e){} }
@@ -328,21 +310,18 @@ function toggleFav(id){
   try{ if(testDb)testDb.ref("favorites/"+getUserId()+"/"+id).set(i>-1?null:true).catch(()=>{}); }catch(e){}
   return i===-1;
 }
-// Merge what the database has (other devices) into this device, once per page open.
 function syncFavs(cb){
   try{
     if(!testDb)return;
     withTimeout(testDb.ref("favorites/"+getUserId()).once("value"),9000).then(s=>{
       const remote=Object.keys(s.val()||{}),local=getFavs(),all=Array.from(new Set(local.concat(remote)));
       if(all.length!==local.length){setFavs(all);if(cb)cb()}
-      // push local-only favourites up
       local.filter(x=>remote.indexOf(x)<0).forEach(x=>testDb.ref("favorites/"+getUserId()+"/"+x).set(true).catch(()=>{}));
     }).catch(()=>{});
   }catch(e){}
 }
 function loadApks(onUpdate){ return HIMData.apks(onUpdate).catch(function(err){console.warn("APKs unavailable:",err);return []}); }
 
-/* ---------- APK card + list helpers (shared by ALL APK and FAVOURITE APK) ---------- */
 function apkCard(x){
   const url=safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id);
   return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3><div class="a-meta"><span class="a-chip">MOD</span>${x.size?`<span class="a-chip g">${esc(x.size)}</span>`:""}${x.pin?'<span class="a-chip y">★ Featured</span>':""}</div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button></div>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${url?`<a class="a-dl" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>'}</article>`;
@@ -359,7 +338,6 @@ function bindApkList(list){
     if(m){const p=m.previousElementSibling;p.classList.toggle("open");m.textContent=p.classList.contains("open")?"Show less":"Read more"}
   });
 }
-/* every external link opens in Chrome / the phone browser, never inside the app */
 document.addEventListener("click",e=>{
   const a=e.target.closest&&e.target.closest("a[target=_blank]");
   if(a&&a.href&&/^https?:/i.test(a.href)){e.preventDefault();openExternal(a.href)}
