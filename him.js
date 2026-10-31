@@ -38,7 +38,6 @@ function initFirebase() {
     himAuth.onAuthStateChanged(function (u) {
       if (u) { try { localStorage.setItem("him_user_id", u.uid); } catch (e) {} }
       else if (localStorage.getItem("him_logged_in") === "1" && !/(login|signup)\.html$/.test(location.pathname)) {
-        // saved session no longer valid (signed out / old-style login) -> back to sign up
         logoutSession(); location.replace("signup.html");
       }
       _authRes();
@@ -98,12 +97,12 @@ function logoutSession(){
 function isLoggedIn(){
   if(localStorage.getItem("him_logged_in")!=="1"||!getUserName())return false;
   const at=+localStorage.getItem("him_login_at")||0;
-  if(!at){localStorage.setItem("him_login_at",String(Date.now()));return true} // old sessions: start the 30-day clock now
+  if(!at){localStorage.setItem("him_login_at",String(Date.now()));return true}
   if(Date.now()-at>SESSION_DAYS*864e5){logoutSession();return false}
   return true;
 }
 
-/* ---------- GOOGLE & PHONE OTP LOGIN FUNCTIONS (NEWLY ADDED) ---------- */
+/* ---------- GOOGLE & PHONE OTP LOGIN FUNCTIONS ---------- */
 window.loginWithGoogle = async function() {
   if (!himAuth) { toast("⚠️ Firebase not ready yet.", "error"); return; }
   try {
@@ -135,9 +134,14 @@ window.initRecaptcha = function() {
 window.sendOTP = async function() {
   const phoneInput = document.getElementById('phoneNumber');
   if(!phoneInput) return;
-  const phone = phoneInput.value.trim();
-  if(!phone) { toast("Please enter phone number with country code (e.g., +91...)","error"); return; }
+  let phone = phoneInput.value.trim();
+  if(!phone) { toast("Please enter phone number","error"); return; }
   
+  if(!phone.startsWith("+")) {
+    if(phone.length === 10) { phone = "+91" + phone; }
+    else { toast("Please enter a valid 10-digit number with +91","error"); return; }
+  }
+
   initRecaptcha();
   const btn = document.getElementById('sendOtpBtn');
   if(btn) { btn.disabled = true; btn.textContent = "Sending..."; }
