@@ -46,7 +46,7 @@
   </div>
 </div>
 
-<!-- Invisible reCAPTCHA container for Phone Auth -->
+<!-- Invisible reCAPTCHA container for Phone Auth (Zaroori hai) -->
 <div id="recaptcha-container"></div>
 
 <span class="switch-link">New user? <a href="signup.html">Create an account</a></span>
@@ -70,8 +70,6 @@ $("googleLoginBtn").onclick = async () => {
     const provider = new firebase.auth.GoogleAuthProvider();
     const result = await himAuth.signInWithPopup(provider);
     const u = result.user;
-    
-    // Check database if account exists, otherwise create basic session
     const accRef = testDb.ref("accounts/"+u.uid);
     const snap = await accRef.once("value");
     if(!snap.exists()){
@@ -97,8 +95,15 @@ function initRecaptcha() {
 }
 
 $("sendOtpBtn").onclick = async () => {
-  const phone = $("phoneNumber").value.trim();
+  let phone = $("phoneNumber").value.trim();
   if(!phone) {toast("Please enter phone number","error"); return;}
+  
+  // Agar user ne +91 nahi lagaya hai toh automatically jodh dein
+  if(!phone.startsWith("+")) {
+    if(phone.length === 10) { phone = "+91" + phone; }
+    else { toast("Please enter a valid 10-digit number with +91","error"); return; }
+  }
+
   if(!await waitAuth()) return;
   
   initRecaptcha();
@@ -126,7 +131,7 @@ $("verifyOtpBtn").onclick = async () => {
   try {
     const result = await window.confirmationResult.confirm(code);
     const u = result.user;
-    setSession(u.phoneNumber, "Phone User");
+    setSession(u.phoneNumber || "Phone User", "Phone User");
     localStorage.setItem("him_user_id", u.uid);
     location.replace("index.html");
   } catch(err) {
