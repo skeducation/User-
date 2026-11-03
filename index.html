@@ -1,429 +1,141 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js"></script>
-<style>
-/* --- PERFECT FIXED SPLASH SCREEN --- */
-#splashScreen {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: #030509;
-    background-image: 
-        radial-gradient(circle at 50% 40%, rgba(0, 242, 254, 0.08) 0%, transparent 60%),
-        linear-gradient(rgba(0, 242, 254, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 242, 254, 0.025) 1px, transparent 1px);
-    background-size: 100% 100%, 30px 30px, 30px 30px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    z-index: 99999;
-    transition: opacity 0.6s ease;
-}
-
-.splash-center {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    width: 280px;
-}
-
-.ring-container {
-    position: relative;
-    width: 170px;
-    height: 170px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-bottom: 25px;
-}
-
-.radar-ring-1 {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    border: 1px solid rgba(0, 242, 254, 0.2);
-    box-shadow: 0 0 30px rgba(0, 242, 254, 0.1), inset 0 0 15px rgba(0, 242, 254, 0.05);
-}
-
-.radar-ring-2 {
-    position: absolute;
-    width: 140px;
-    height: 140px;
-    border-radius: 50%;
-    border: 1px dashed rgba(127, 0, 255, 0.4);
-    animation: spinReverse 10s linear infinite;
-}
-
-.spinning-neon-ring {
-    position: absolute;
-    width: 116px;
-    height: 116px;
-    border-radius: 50%;
-    background: conic-gradient(from 0deg, #00f2fe, #7f00ff, #00ffcc, #00f2fe);
-    -webkit-mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
-    mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
-    animation: spinRing 1.5s linear infinite;
-    filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.7));
-}
-
-@keyframes spinRing {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
-@keyframes spinReverse {
-    0% { transform: rotate(360deg); }
-    100% { transform: rotate(0deg); }
-}
-
-.splash-app-icon {
-    position: relative;
-    width: 76px;
-    height: 76px;
-    background: rgba(11, 15, 25, 0.95);
-    border-radius: 18px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    box-shadow: 0 0 25px rgba(0, 242, 254, 0.4);
-    z-index: 2;
-    border: 1px solid rgba(0, 242, 254, 0.5);
-}
-
-.splash-app-icon img {
-    width: 50px;
-    height: 50px;
-    object-fit: contain;
-    border-radius: 10px;
-}
-
-.splash-app-title {
-    font-size: 21px;
-    font-weight: 800;
-    letter-spacing: 4px;
-    color: #ffffff;
-    margin-bottom: 20px;
-    text-transform: uppercase;
-    font-family: sans-serif;
-    text-shadow: 0 0 12px rgba(0, 242, 254, 0.6);
-}
-
-.progress-bar-container {
-    width: 220px;
-    height: 5px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 5px;
-    overflow: hidden;
-    margin-bottom: 12px;
-    box-shadow: inset 0 0 6px rgba(0,0,0,0.6);
-}
-
-.progress-bar-fill {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #7f00ff, #00f2fe);
-    box-shadow: 0 0 12px #00f2fe;
-    transition: width 0.1s linear;
-}
-
-.splash-system-status {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    letter-spacing: 2px;
-    color: #8b9bb4;
-    text-transform: uppercase;
-    font-family: sans-serif;
-}
-
-.splash-system-status span {
-    color: #00f2fe;
-    font-weight: 700;
-}
-
-.splash-sub-text {
-    font-size: 9.5px;
-    letter-spacing: 1.5px;
-    color: #4a5d78;
-    text-transform: uppercase;
-    margin-top: 6px;
-    font-family: sans-serif;
-}
-
-/* --- CUSTOM SECURITY VERIFICATION SCREEN --- */
-#securityVerifyScreen {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: #030509;
-    background-image: radial-gradient(circle at 50% 40%, rgba(0, 242, 254, 0.08) 0%, transparent 60%);
-    display: none;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    z-index: 99998;
-    font-family: sans-serif;
-}
-
-.verify-box {
-    background: rgba(19, 27, 46, 0.95);
-    padding: 25px;
-    border-radius: 18px;
-    box-shadow: 0 0 35px rgba(0, 242, 254, 0.25);
-    text-align: center;
-    width: 300px;
-    max-width: 90%;
-    border: 1px solid rgba(0, 242, 254, 0.4);
-}
-
-.verify-title {
-    color: #ffffff;
-    font-size: 16px;
-    font-weight: bold;
-    margin-bottom: 6px;
-    letter-spacing: 1px;
-}
-
-.verify-sub {
-    color: #8b9bb4;
-    font-size: 11px;
-    margin-bottom: 15px;
-}
-
-.verify-question {
-    color: #00f2fe;
-    font-size: 24px;
-    font-weight: bold;
-    margin-bottom: 15px;
-    letter-spacing: 2px;
-}
-
-.verify-input {
-    width: 100%;
-    padding: 10px;
-    background: #0b0f19;
-    border: 1px solid rgba(0, 242, 254, 0.3);
-    color: #fff;
-    border-radius: 8px;
-    text-align: center;
-    font-size: 18px;
-    margin-bottom: 15px;
-    outline: none;
-    box-sizing: border-box;
-}
-
-.verify-btn {
-    width: 100%;
-    background: linear-gradient(90deg, #7f00ff, #00f2fe);
-    color: white;
-    border: none;
-    padding: 12px;
-    font-size: 13px;
-    font-weight: bold;
-    border-radius: 8px;
-    cursor: pointer;
-    box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-.verify-error {
-    color: #ff4d4d;
-    font-size: 12px;
-    margin-top: 10px;
-    font-weight: 600;
-}
-
-/* --- COLORFUL THEME OVERRIDES --- */
-:root {
-    --card-border: rgba(0, 242, 254, 0.25) !important;
-    --card-bg: linear-gradient(135deg, rgba(19, 27, 46, 0.7), rgba(11, 15, 25, 0.9)) !important;
-}
-
-.six-grid .feature, .app-card, .banner, header.topbar, .bottom-nav, .drawer {
-    border: 1px solid rgba(0, 242, 254, 0.2) !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(0, 242, 254, 0.05) !important;
-}
-
-.six-grid .feature:hover {
-    border-color: #00f2fe !important;
-    box-shadow: 0 0 15px rgba(0, 242, 254, 0.4) !important;
-}
-</style>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bulk APKs & Web Links Dashboard</title>
+    <!-- Tailwind CSS for modern design -->
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-4 sm:p-6">
 
-<!-- Advanced Fixed Splash Screen -->
-<div id="splashScreen">
-    <div class="splash-center">
-        <div class="ring-container">
-            <div class="radar-ring-1"></div>
-            <div class="radar-ring-2"></div>
-            <div class="spinning-neon-ring"></div>
-            <div class="splash-app-icon">
-                <img src="icons/logo-96.png" alt="HIM APP">
-            </div>
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-2">Bulk Apps & Links Directory</h1>
+            <p class="text-slate-400">Total Items: <span id="total-count" class="text-indigo-400 font-semibold">0</span></p>
+        </header>
+
+        <!-- Search Bar -->
+        <div class="mb-6 max-w-md mx-auto">
+            <input type="text" id="searchBox" placeholder="Search apps by name..." 
+                class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-lg">
         </div>
-        <div class="splash-app-title">HIM APP</div>
-        
-        <div class="progress-bar-container">
-            <div class="progress-bar-fill" id="progressBarFill"></div>
+
+        <!-- Cards Grid Container -->
+        <div id="cards-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            <!-- Cards will be injected here via JavaScript -->
         </div>
-        
-        <div class="splash-system-status">
-            <span>SYSTEM ONLINE</span>
-            <span id="splashProgress">0%</span>
-        </div>
-        <div class="splash-sub-text">INITIALIZING HIM APPS</div>
     </div>
-</div>
 
-<!-- Custom Math Security Verification Screen -->
-<div id="securityVerifyScreen">
-    <div class="verify-box">
-        <div class="verify-title">SECURITY VERIFICATION</div>
-        <div class="verify-sub">Solve the math to unlock HIM APP</div>
-        
-        <div class="verify-question" id="verifyQuestion">0 + 0 = ?</div>
-        <input type="number" id="verifyInput" class="verify-input" placeholder="Answer" autocomplete="off">
-        
-        <button class="verify-btn" onclick="checkSecurityAnswer()">Verify & Continue</button>
-        <div class="verify-error" id="verifyError"></div>
-    </div>
-</div>
+    <script>
+        // Aapka JSON Data yahan embed kiya gaya hai
+        const apksData = {
+            "-P4nCJFtczIusXvCcOiq":{"about":"","active":true,"createdAt":"2026-10-25T13:17:12.164Z","icon":"https://i.ibb.co/d0TYk72X/1f238d887557.webp","name":"TARGET BOARD 1","pin":true,"size":"","url":"https://ais-pre-2nf54bq7hle7qcwczxouzs-561745921472.asia-east1.run.app/"},
+            "-P4nCPeltTLs5Y9AdVZC":{"about":"","active":true,"createdAt":"2026-10-25T13:17:38.397Z","icon":"https://i.ibb.co/d0TYk72X/1f238d887557.webp","name":"TARGET BOARD 2","pin":true,"size":"","url":"https://gbstudy-tb-zsvv.vercel.app/"},
+            "-P4nCWA3SXPU2bWvLRTn":{"about":"","active":true,"createdAt":"2026-10-25T13:18:05.040Z","icon":"https://i.ibb.co/d0TYk72X/1f238d887557.webp","name":"TARGET BOARD 3","pin":false,"size":"","url":"https://ashrafcyberx-tb.vercel.app/"},
+            "-P4nCxeArj6XW_RXyRcg":{"about":"YE APK HAI","active":true,"createdAt":"2026-10-25T13:20:01.718Z","icon":"https://i.ibb.co/d0TYk72X/1f238d887557.webp","name":"TARGET BOARD 4","pin":true,"size":"","url":"https://files.catbox.moe/11yg6e.apk"},
+            "-P4nDa2tTrrM0Z0zIyHF":{"about":"","active":true,"createdAt":"2026-10-25T13:22:47.205Z","icon":"https://i.ibb.co/LzVCXk7h/c22c28ba9e9c.jpg","name":"DISHA ONLINE CLASSES 1","pin":true,"size":"","url":"https://ais-pre-gl6pz5zl474l7n2yngs5xz-737969307990.asia-southeast1.run.app/"},
+            "-P4nDl8kk9qfid7rIk2F":{"about":"","active":true,"createdAt":"2026-10-25T13:23:32.636Z","icon":"https://i.ibb.co/LzVCXk7h/c22c28ba9e9c.jpg","name":"DISHA ONLINE CLASSES 2","pin":true,"size":"","url":"https://bat.unuverse.workers.dev/"},
+            "-P4nEVMHZDSw-GafKuTE":{"about":"","active":true,"createdAt":"2026-10-25T13:26:46.010Z","icon":"https://i.ibb.co/j9kDgsbH/5b40e846d46d.jpg","name":"PW 1","pin":false,"size":"","url":"https://m.pwmarco.site/study/batches"},
+            "-P4nEhdFUexnvitWEp8Z":{"about":"","active":true,"createdAt":"2026-10-25T13:27:40.407Z","icon":"https://i.ibb.co/j9kDgsbH/5b40e846d46d.jpg","name":"PW 2","pin":false,"size":"","url":"https://www.learnxpw.site/study/batches"},
+            "-P4nEp8W3LnwgEmk85IY":{"about":"","active":true,"createdAt":"2026-10-25T13:28:11.145Z","icon":"https://i.ibb.co/j9kDgsbH/5b40e846d46d.jpg","name":"PW 3","pin":false,"size":"","url":"https://s2-cdn.pwnexus.eu.cc/study/batches"},
+            "-P4nEvDUlRzWgMtIkQEx":{"about":"","active":true,"createdAt":"2026-10-25T13:28:36.039Z","icon":"https://i.ibb.co/j9kDgsbH/5b40e846d46d.jpg","name":"PW 4","pin":false,"size":"","url":"https://studyrays.cc/"},
+            "-P4nF1mWhrSHJYCDY3sK":{"about":"","active":true,"createdAt":"2026-10-25T13:29:07.016Z","icon":"https://i.ibb.co/j9kDgsbH/5b40e846d46d.jpg","name":"PW 5","pin":false,"size":"","url":"https://pwthor.live/study/batches"},
+            "-P4nFCbGQO9GGsRpj-vd":{"about":"","active":true,"createdAt":"2026-10-25T13:29:51.353Z","icon":"https://i.ibb.co/j9kDgsbH/5b40e846d46d.jpg","name":"PW 6","pin":false,"size":"","url":"https://pwthor.live/study/batches"},
+            "-P4nFKexQ9M5i3D5dZI7":{"about":"","active":true,"createdAt":"2026-10-25T13:30:24.357Z","icon":"https://i.ibb.co/j9kDgsbH/5b40e846d46d.jpg","name":"PW 7","pin":false,"size":"","url":"https://codexstudy.dpdns.org/pw/"},
+            "-P4nFQXykILsrzmJBLf1":{"about":"","active":true,"createdAt":"2026-10-25T13:30:48.422Z","icon":"https://i.ibb.co/j9kDgsbH/5b40e846d46d.jpg","name":"PW 8","pin":false,"size":"","url":"https://code-x-studys.vercel.app/5cb7b2ba-2d72-4827-a830-b932d254dfba"},
+            "-P4nFg9wPK-JyHUgkkgJ":{"about":"","active":true,"createdAt":"2026-10-25T13:31:56.516Z","icon":"https://i.ibb.co/j9kDgsbH/5b40e846d46d.jpg","name":"PW Pi","pin":false,"size":"","url":"https://pi-pro.space-z.ai/"},
+            "-P4nG8DbgMFFBVsgTo4y":{"about":"","active":true,"createdAt":"2026-10-25T13:33:55.535Z","icon":"https://i.ibb.co/3yFYsxph/1914381085b8.jpg","name":"UNACADEMY 1","pin":false,"size":"","url":"https://codexstudy.dpdns.org/un/"},
+            "-P4nGnko4nU8O2EBkiv7":{"about":"","active":true,"createdAt":"2026-10-25T13:36:49.759Z","icon":"https://i.ibb.co/3yFYsxph/1914381085b8.jpg","name":"UNACADEMY 2","pin":false,"size":"","url":"https://codexstudy.dpdns.org/unoffline/"},
+            "-P4nH0Z9XJd8pWB_XIuq":{"about":"","active":true,"createdAt":"2026-10-25T13:37:46.335Z","icon":"https://i.ibb.co/3yFYsxph/1914381085b8.jpg","name":"UNACADEMY 3","pin":false,"size":"","url":"https://deltastudy.fun/munilsir"},
+            "-P4nHOVJRKaSUwbI8wbb":{"about":"","active":true,"createdAt":"2026-10-25T13:39:24.392Z","icon":"https://i.ibb.co/hJ95BG9M/301d5df07c7c.webp","name":"NEXT TOPPER","pin":false,"size":"","url":"https://nt.codexstudy.dpdns.org/"},
+            "-P4nHd1DVc1359VqO1DK":{"about":"","active":true,"createdAt":"2026-10-25T13:40:27.947Z","icon":"https://i.ibb.co/hJ95BG9M/301d5df07c7c.webp","name":"NEXT  TOPPER 2","pin":false,"size":"","url":"https://nt.streamfiles.eu.org/"},
+            "-P4nHk50kob1zhrFaEpm":{"about":"","active":true,"createdAt":"2026-10-25T13:40:56.862Z","icon":"https://i.ibb.co/YFRxBtbv/9311dcdcd2de.png","name":"MISSION JEET","pin":false,"size":"","url":"https://www.learnxpw.site/study/missionjeet"},
+            "-P4nHquAYyo8kYYLMaN2":{"about":"","active":true,"createdAt":"2026-10-25T13:41:24.776Z","icon":"https://i.ibb.co/Nd1jZy13/ad6a93af8194.jpg","name":"Vidyakul","pin":false,"size":"","url":"https://vidyakool.streamfiles.eu.org/"},
+            "-P4nI1Nhvmkzl5Z-yEkU":{"about":"","active":true,"createdAt":"2026-10-25T13:42:11.786Z","icon":"https://i.ibb.co/Nd1jZy13/ad6a93af8194.jpg","name":"VIDYAKUL 2","pin":false,"size":"","url":"https://trmsvidyakul.nextmate.site/"},
+            "-P4nI7hRSZmJGD9A7h0g":{"about":"","active":true,"createdAt":"2026-10-25T13:42:37.689Z","icon":"https://i.ibb.co/Nd1jZy13/ad6a93af8194.jpg","name":"VIDYAKUL 3","pin":false,"size":"","url":"https://asmultiverse.app/?tab=home&app=5eb393ee95fab7468a79d2853"},
+            "-P4nIHlpPK_2jhFLjbLs":{"about":"","active":true,"createdAt":"2026-10-25T13:43:18.930Z","icon":"https://i.ibb.co/Kz9ww6Qw/8c3291ffb8f4.jpg","name":"Vidyagram 1","pin":false,"size":"","url":"https://codexstudy.dpdns.org/vg/"},
+            "-P4nIOAGETGws5VdJOxm":{"about":"","active":true,"createdAt":"2026-10-25T13:43:45.133Z","icon":"https://i.ibb.co/Kz9ww6Qw/8c3291ffb8f4.jpg","name":"Vidyagram 2","pin":false,"size":"","url":"https://pwnexus.eu.cc/vidyagram"},
+            "-P4nIV_red-Nrf_iDTBd":{"about":"","active":true,"createdAt":"2026-10-25T13:44:15.508Z","icon":"https://i.ibb.co/3y515BMn/2605366aa948.png","name":"STUDY IQ 1","pin":false,"size":"","url":"https://codexstudy.dpdns.org/iq/"},
+            "-P4nIbjozmbc5gSTHb62":{"about":"","active":true,"createdAt":"2026-10-25T13:44:44.817Z","icon":"https://i.ibb.co/3y515BMn/2605366aa948.png","name":"STUDY IQ 2","pin":false,"size":"","url":"https://studyiq.streamfiles.eu.org/"},
+            "-P4nIhA73j3QVy6R_dzl":{"about":"","active":true,"createdAt":"2026-10-25T13:45:07.045Z","icon":"https://i.ibb.co/3y515BMn/2605366aa948.png","name":"STUDY IQ 3","pin":false,"size":"","url":"https://asmultiverse.app/?tab=home&app=5eb393ee9586hgvxve76fx5"},
+            "-P4nImpus8drvKTd1KNX":{"about":"","active":true,"createdAt":"2026-10-25T13:45:30.263Z","icon":"https://i.ibb.co/3y515BMn/2605366aa948.png","name":"STUDY IQ 4","pin":false,"size":"","url":"https://pwnexus.eu.cc/study-iq"},
+            "-P4nIspZnEbO_PiBf53z":{"about":"","active":true,"createdAt":"2026-10-25T13:45:54.817Z","icon":"https://i.ibb.co/3y515BMn/2605366aa948.png","name":"STUDY IQ 5","pin":false,"size":"","url":"https://spidyiq.vercel.app/"},
+            "-P4nIzYVd1w4cg2YPHK0":{"about":"","active":true,"createdAt":"2026-10-25T13:46:22.333Z","icon":"https://i.ibb.co/j9kDgsbH/5b40e846d46d.jpg","name":"PW BOOKS","pin":false,"size":"","url":"https://books.streamfiles.eu.org/"},
+            "-P4nJ53Djqfd_vq1kGM1":{"about":"","active":true,"createdAt":"2026-10-25T13:46:49.003Z","icon":"https://i.ibb.co/Xrjfk3f1/e417f04ada53.jpg","name":"KGS 1","pin":false,"size":"","url":"https://sahukgs.com/batches"},
+            "-P4nJAYd7GmE-oVMeqZZ":{"about":"","active":true,"createdAt":"2026-10-25T13:47:11.494Z","icon":"https://i.ibb.co/Xrjfk3f1/e417f04ada53.jpg","name":"KGS 2","pin":false,"size":"","url":"https://codexstudy.dpdns.org/kgs/"},
+            "-P4nJT71MhEPkcASQCfa":{"about":"","active":true,"createdAt":"2026-10-25T13:48:27.551Z","icon":"https://i.ibb.co/jX1WkfZ/91a64c18c0a8.png","name":"GYAN BINDU","pin":false,"size":"","url":"https://codexstudy.dpdns.org/gb/"},
+            "-P4nJl_IMuEYCRDG5-Jd":{"about":"","active":true,"createdAt":"2026-10-25T13:49:47.272Z","icon":"https://i.ibb.co/zMX894F/e0d6cd164f0e.png","name":"ALLEN 1","pin":false,"size":"","url":"https://codexstudy.dpdns.org/allen/"},
+            "-P4nJrgrB3uOMclyCqfj":{"about":"","active":true,"createdAt":"2026-10-25T13:50:12.333Z","icon":"https://i.ibb.co/zMX894F/e0d6cd164f0e.png","name":"ALLEN 2","pin":false,"size":"","url":"https://t.me/prepneet1bot?start=start"},
+            "-P4nK-aSANYQl-wI5KYv":{"about":"","active":true,"createdAt":"2026-10-25T13:50:48.787Z","icon":"https://i.ibb.co/cSDsG6jc/502b7bcf7047.png","name":"RWA","pin":false,"size":"","url":"https://codexstudy.dpdns.org/rwa/"},
+            "-P4nKoIJDKx2aBSvewdV":{"about":"","active":true,"createdAt":"2026-10-25T13:54:20.566Z","icon":"https://i.ibb.co/C5D38Tks/01823a7ec271.jpg","name":"DOC BOOK","pin":false,"size":"","url":"https://drive.google.com/file/d/1zl-DFmzwikb5AkLWV4uKhylVSKJVni7u/view?usp=drivesdk"},
+            "-P4njaH0kL035KM34z8w":{"about":"","active":true,"createdAt":"2026-10-25T15:46:58.844Z","icon":"https://i.ibb.co/fdt6mnxZ/386296d89394.jpg","name":"12th BRAHMASTRA ( science )","pin":true,"size":"","url":"https://drive.google.com/drive/folders/1k9VxWUfH7LL-McKZegMgrBEE15z7nWpI"},
+            "-P4njkWoBueAilEE4zi3":{"about":"","active":true,"createdAt":"2026-10-25T15:47:40.816Z","icon":"https://i.ibb.co/W40gWk0q/5acae8550747.jpg","name":"10th BRAHMASTRA book","pin":true,"size":"","url":"https://drive.google.com/drive/folders/1LyA7xRX0aac75yq4YLdkuW7Fyg_2ocoT"}
+        };
 
-<div class="app"><header class="topbar"><div class="brand"><img src="icons/logo-96.png" width="36" height="36" alt="HIM APP"><div><span>HIM APP</span><small>BY HIMANSHU</small></div></div><button class="icon-btn menu-btn" type="button" aria-label="Menu" onclick="openDrawer()">☰</button></header>
-<main class="content"><div class="hello" id="hello"></div>
-<section class="banner"><div class="banner-track" id="bannerTrack"><div class="banner-slide skel"></div></div><div class="dots" id="bannerDots"></div></section>
-<div class="section-head"><h2>Quick Access</h2></div><div class="six-grid" id="quickGrid"></div>
-<div class="big-welcome">WELCOME TO HIM APP<span>Best Mod APKs • 100% Free</span></div>
-<div class="footer-credit"><b>HIM APP</b>𝙿𝙾𝚆𝙴𝚁𝙳 𝙱𝚈. ✨Himanshu 𝚓𝚒𝚒 ✨</div></main>
-<nav class="bottom-nav"><button type="button" class="nav-item active"><span>⌂</span>HOME</button><button type="button" class="nav-item" onclick="nav('apks.html')"><span>▣</span>ALL APKS</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button><button type="button" class="nav-item" onclick="nav('profile.html')"><span>●</span>PROFILE</button></nav></div>
-<div class="drawer-back" id="drawerBack" onclick="if(event.target===this)closeDrawer()"><aside class="drawer"><div class="drawer-head"><img src="icons/logo-96.png" width="44" height="44" alt="HIM APP"><div><h2>HIM APP</h2><small>BY HIMANSHU</small></div></div><div class="drawer-section">Menu</div>
-<button class="drawer-link" onclick="closeDrawer()"><i data-icon="home"></i><b>Home</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="crown"></i><b>ALL APK 👑</b></button><button class="drawer-link" onclick="nav('favourites.html')"><i data-icon="heart"></i><b>Favourite APK</b></button><button class="drawer-link" onclick="nav('profile.html')"><i data-icon="settings"></i><b>Settings</b></button><button class="drawer-link" onclick="nav('chat.html')"><i data-icon="chat"></i><b>Chat (support)</b></button><button class="drawer-link" onclick="nav('profile.html#rate')"><i data-icon="star"></i><b>Rate</b></button><button class="drawer-link" onclick="openShare()"><i data-icon="share"></i><b>Share</b></button>
-<div class="drawer-section">Mods</div><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="android"></i><b>Mod APKs</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="globe"></i><b>Mod Sites</b></button><button class="drawer-link" onclick="openExternal(TELEGRAM_URL)"><i data-icon="plane"></i><b>Telegram</b></button>
-<button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
-<div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
+        const container = document.getElementById('cards-container');
+        const searchBox = document.getElementById('searchBox');
+        const totalCountSpan = document.getElementById('total-count');
 
-<script>
-let mathNum1 = 0, mathNum2 = 0, mathCorrectAns = 0;
+        // Convert object to array for easier filtering/sorting
+        const itemsArray = Object.values(apksData);
+        totalCountSpan.textContent = itemsArray.length;
 
-function generateMathQuestion() {
-    mathNum1 = Math.floor(Math.random() * 50) + 10;
-    mathNum2 = Math.floor(Math.random() * 50) + 10;
-    mathCorrectAns = mathNum1 + mathNum2;
-    const qEl = document.getElementById("verifyQuestion");
-    if(qEl) qEl.textContent = `${mathNum1} + ${mathNum2} = ?`;
-}
-
-function checkSecurityAnswer() {
-    const inputEl = document.getElementById("verifyInput");
-    const errorEl = document.getElementById("verifyError");
-    if (!inputEl) return;
-    const userAns = parseInt(inputEl.value);
-
-    if (userAns === mathCorrectAns) {
-        const verifyScreen = document.getElementById("securityVerifyScreen");
-        if(verifyScreen) {
-            verifyScreen.style.opacity = '0';
-            setTimeout(() => verifyScreen.remove(), 400);
-        }
-    } else {
-        if(errorEl) errorEl.textContent = "❌ Wrong Answer! Try again.";
-        inputEl.value = "";
-        generateMathQuestion();
-        setTimeout(() => { if(errorEl) errorEl.textContent = ""; }, 2000);
-    }
-}
-
-// Original Smooth Splash Screen Timer Logic
-let pCount = 0;
-const totalDuration = 3000; 
-const intervalTime = 40; 
-const incrementPerStep = 100 / (totalDuration / intervalTime);
-
-const pInterval = setInterval(() => {
-    pCount += incrementPerStep;
-    if (pCount >= 100) {
-        pCount = 100;
-        clearInterval(pInterval);
-        setTimeout(() => {
-            const splash = document.getElementById('splashScreen');
-            if(splash) {
-                splash.style.opacity = '0';
-                setTimeout(() => {
-                    splash.remove();
-                    generateMathQuestion();
-                    const verifyScr = document.getElementById('securityVerifyScreen');
-                    if(verifyScr) {
-                        verifyScr.style.display = 'flex';
-                    }
-                }, 400);
+        function renderCards(data) {
+            container.innerHTML = '';
+            
+            if (data.length === 0) {
+                container.innerHTML = `<p class="col-span-full text-center text-slate-400 py-8">No matching applications found.</p>`;
+                return;
             }
-        }, 200);
-    }
-    const currentPercent = Math.floor(pCount);
-    const pEl = document.getElementById('splashProgress');
-    const pBarFill = document.getElementById('progressBarFill');
-    
-    if(pEl) pEl.textContent = currentPercent + '%';
-    if(pBarFill) pBarFill.style.width = currentPercent + '%';
-}, intervalTime);
 
-document.addEventListener("DOMContentLoaded",function(){
-if(!requireApp())return;
-document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋`;
-setupInstall();
-idle(function(){registerUser().catch(()=>{});watchBlocked()},2000);
+            data.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-800 border border-slate-700 rounded-2xl p-4 flex flex-col justify-between shadow-md hover:shadow-indigo-500/10 hover:border-slate-600 transition duration-300 relative";
 
-const verifyInput = document.getElementById("verifyInput");
-if(verifyInput) {
-    verifyInput.addEventListener("keypress", (e) => {
-        if(e.key === "Enter") checkSecurityAnswer();
-    });
-}
+                // Badges (Pin / Active)
+                let badgesHtml = '';
+                if (item.pin) {
+                    badgesHtml += `<span class="bg-amber-500/20 text-amber-300 text-xs font-medium px-2 py-0.5 rounded-full border border-amber-500/30">Pinned</span>`;
+                }
 
-(function renderQuickGrid(){
-  const T=(href,ic,cls,t,sub,idAttr,ext)=>`<a class="feature" href="${href}"${ext?' target="_blank" rel="noopener"':''}><div class="ico ${cls}">${icon(ic,22)}</div><div class="tx"><b>${t}</b><small${idAttr?` id="${idAttr}"`:""}>${sub}</small></div></a>`;
-  document.getElementById("quickGrid").innerHTML=
-    T("apks.html","crown","","ALL APK 👑","Browse everything","allCount")+
-    T("favourites.html","heart","c2","Favourite APK","Your saved apps","favCount")+
-    T("apks.html","android","c3","Mod APK","Apps & games","apkCount")+
-    T("apks.html","globe","c4","Mod Site","Useful sites","")+
-    T(TELEGRAM_URL,"plane","c5","Telegram","Join the channel","",true)+
-    T("chat.html","chat","c2","Support","Chat with admin","");
-})();
-setTimeout(()=>himJoinPopup(),1400);
+                // About text if available
+                const aboutText = item.about ? `<p class="text-xs text-slate-400 mt-1 line-clamp-2">${item.about}</p>` : '';
 
-function counts(d){
-  const n=d.length,f=getFavs().filter(id=>d.some(x=>x.id===id)).length;
-  const a=document.getElementById("allCount"),b=document.getElementById("apkCount"),c=document.getElementById("favCount");
-  if(a&&n)a.textContent=n+" apps";if(b&&n)b.textContent=n+" apps";if(c)c.textContent=f?f+" saved":"Your saved apps";
-}
-loadApks(counts).then(counts);syncFavs(()=>loadApks().then(counts));
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-3">
+                            <div class="flex items-center gap-3">
+                                <img src="${item.icon}" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover bg-slate-700 border border-slate-600" onerror="this.src='https://via.placeholder.com/48'">
+                                <div>
+                                    <h2 class="font-bold text-white text-base leading-tight">${item.name}</h2>
+                                    ${aboutText}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-700/60 flex items-center justify-between gap-2">
+                        <div class="flex gap-1.5">
+                            ${badgesHtml}
+                        </div>
+                        <a href="${item.url}" target="_blank" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition shadow-sm">
+                            Open Link
+                        </a>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
 
-const state={bi:0,timer:null,sig:""};
-function renderBanners(arr){
-  if(!arr.length)arr=[{image:APP_LOGO,title:"HIM APP"}];
-  const sig=JSON.stringify(arr.map(x=>x.image));if(sig===state.sig)return;state.sig=sig;
-  clearInterval(state.timer);state.bi=0;
-  const track=document.getElementById("bannerTrack"),dots=document.getElementById("bannerDots");
-  track.style.transform="";
-  track.innerHTML=arr.map((x,i)=>`<div class="banner-slide"><img src="${esc(x.image)}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async" width="640" height="360" alt="${esc(x.title||"Banner")}" onerror="this.onerror=null;this.src='${APP_LOGO}'"></div>`).join("");
-  dots.innerHTML=arr.length>1?arr.map((_,i)=>`<i class="dot ${i===0?"active":""}"></i>`).join(""):"";
-  if(arr.length>1){
-    const go=i=>{state.bi=(i+arr.length)%arr.length;track.style.transform=`translateX(-${state.bi*100}%)`;[...dots.children].forEach((d,n)=>d.classList.toggle("active",n===state.bi))};
-    state.timer=setInterval(()=>{if(!document.hidden)go(state.bi+1)},4000);
-    if(!track._sw){track._sw=1;let sx=0;track.addEventListener("touchstart",e=>sx=e.touches[0].clientX,{passive:true});track.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>35)go(state.bi+(dx<0?1:-1))},{passive:true})}
-  }
-}
-HIMData.banners(d=>renderBanners(d)).then(d=>renderBanners(d)).catch(()=>renderBanners([]));
-});
-</script></body></html>
+        // Initial render
+        renderCards(itemsArray);
+
+        // Search functionality
+        searchBox.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            const filtered = itemsArray.filter(item => item.name.toLowerCase().includes(query));
+            renderCards(filtered);
+        });
+    </script>
+</body>
+</html>
