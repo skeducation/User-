@@ -1,13 +1,18 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js"></script>
 <style>
-/* --- EXACT GLASS & GLOW SPLASH SCREEN --- */
+/* --- PERFECT FIXED SPLASH SCREEN --- */
 #splashScreen {
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: #07090f;
+    background-color: #030509;
+    background-image: 
+        radial-gradient(circle at 50% 40%, rgba(0, 242, 254, 0.08) 0%, transparent 60%),
+        linear-gradient(rgba(0, 242, 254, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 242, 254, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 30px 30px, 30px 30px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -22,38 +27,48 @@
     align-items: center;
     justify-content: center;
     position: relative;
+    width: 280px;
 }
 
 .ring-container {
     position: relative;
-    width: 150px;
-    height: 150px;
+    width: 170px;
+    height: 170px;
     display: flex;
     justify-content: center;
     align-items: center;
     margin-bottom: 25px;
 }
 
-.outer-glass-ring {
+.radar-ring-1 {
     position: absolute;
     width: 100%;
     height: 100%;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.03);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 0 35px rgba(0, 140, 255, 0.15), inset 0 0 15px rgba(0, 140, 255, 0.1);
+    border: 1px solid rgba(0, 242, 254, 0.2);
+    box-shadow: 0 0 30px rgba(0, 242, 254, 0.1), inset 0 0 15px rgba(0, 242, 254, 0.05);
 }
 
+.radar-ring-2 {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 1px dashed rgba(127, 0, 255, 0.4);
+    animation: spinReverse 10s linear infinite;
+}
+
+/* Fixed Conic Gradient Ring so no part disappears */
 .spinning-neon-ring {
     position: absolute;
-    width: 115px;
-    height: 115px;
+    width: 116px;
+    height: 116px;
     border-radius: 50%;
-    border: 3px solid transparent;
-    border-top-color: #00d2ff;
-    border-left-color: #0066ff;
-    animation: spinRing 1.4s linear infinite;
+    background: conic-gradient(from 0deg, #00f2fe, #7f00ff, #00ffcc, #00f2fe);
+    -webkit-mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
+    mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
+    animation: spinRing 1.5s linear infinite;
+    filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.7));
 }
 
 @keyframes spinRing {
@@ -61,66 +76,128 @@
     100% { transform: rotate(360deg); }
 }
 
+@keyframes spinReverse {
+    0% { transform: rotate(360deg); }
+    100% { transform: rotate(0deg); }
+}
+
 .splash-app-icon {
     position: relative;
-    width: 75px;
-    height: 75px;
-    background: rgba(13, 19, 34, 0.8);
+    width: 76px;
+    height: 76px;
+    background: rgba(11, 15, 25, 0.95);
     border-radius: 18px;
     display: flex;
     justify-content: center;
     align-items: center;
-    box-shadow: 0 0 20px rgba(0, 150, 255, 0.3);
+    box-shadow: 0 0 25px rgba(0, 242, 254, 0.4);
     z-index: 2;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(0, 242, 254, 0.5);
 }
 
 .splash-app-icon img {
-    width: 48px;
-    height: 48px;
+    width: 50px;
+    height: 50px;
     object-fit: contain;
     border-radius: 10px;
 }
 
 .splash-app-title {
-    font-size: 20px;
+    font-size: 21px;
     font-weight: 800;
-    letter-spacing: 3px;
+    letter-spacing: 4px;
     color: #ffffff;
-    margin-bottom: 15px;
+    margin-bottom: 20px;
     text-transform: uppercase;
     font-family: sans-serif;
-    text-shadow: 0 0 10px rgba(0, 150, 255, 0.5);
+    text-shadow: 0 0 12px rgba(0, 242, 254, 0.6);
+}
+
+.progress-bar-container {
+    width: 220px;
+    height: 5px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 5px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    box-shadow: inset 0 0 6px rgba(0,0,0,0.6);
+}
+
+.progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #7f00ff, #00f2fe);
+    box-shadow: 0 0 12px #00f2fe;
+    transition: width 0.1s linear;
 }
 
 .splash-system-status {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
     font-size: 11px;
     letter-spacing: 2px;
-    color: #6c7f99;
+    color: #8b9bb4;
     text-transform: uppercase;
     font-family: sans-serif;
 }
 
 .splash-system-status span {
-    color: #00d2ff;
+    color: #00f2fe;
     font-weight: 700;
+}
+
+.splash-sub-text {
+    font-size: 9.5px;
+    letter-spacing: 1.5px;
+    color: #4a5d78;
+    text-transform: uppercase;
+    margin-top: 6px;
+    font-family: sans-serif;
+}
+
+/* --- COLORFUL THEME OVERRIDES --- */
+:root {
+    --card-border: rgba(0, 242, 254, 0.25) !important;
+    --card-bg: linear-gradient(135deg, rgba(19, 27, 46, 0.7), rgba(11, 15, 25, 0.9)) !important;
+}
+
+.six-grid .feature, .app-card, .banner, header.topbar, .bottom-nav, .drawer {
+    border: 1px solid rgba(0, 242, 254, 0.2) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(0, 242, 254, 0.05) !important;
+}
+
+.six-grid .feature:hover {
+    border-color: #00f2fe !important;
+    box-shadow: 0 0 15px rgba(0, 242, 254, 0.4) !important;
 }
 </style>
 </head>
 <body>
 
-<!-- Glass & Glow Splash Screen -->
+<!-- Advanced Fixed Splash Screen -->
 <div id="splashScreen">
     <div class="splash-center">
         <div class="ring-container">
-            <div class="outer-glass-ring"></div>
+            <div class="radar-ring-1"></div>
+            <div class="radar-ring-2"></div>
             <div class="spinning-neon-ring"></div>
             <div class="splash-app-icon">
                 <img src="icons/logo-96.png" alt="HIM APP">
             </div>
         </div>
         <div class="splash-app-title">HIM APP</div>
-        <div class="splash-system-status">SYSTEM ONLINE <span id="splashProgress">0%</span></div>
+        
+        <!-- Progress Bar Line -->
+        <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+        
+        <div class="splash-system-status">
+            <span>SYSTEM ONLINE</span>
+            <span id="splashProgress">0%</span>
+        </div>
+        <div class="splash-sub-text">INITIALIZING HIM APPS</div>
     </div>
 </div>
 
@@ -129,7 +206,7 @@
 <section class="banner"><div class="banner-track" id="bannerTrack"><div class="banner-slide skel"></div></div><div class="dots" id="bannerDots"></div></section>
 <div class="section-head"><h2>Quick Access</h2></div><div class="six-grid" id="quickGrid"></div>
 <div class="big-welcome">WELCOME TO HIM APP<span>Best Mod APKs • 100% Free</span></div>
-<div class="footer-credit"><b>HIM APP</b>Made with ❤️ by Himanshu</div></main>
+<div class="footer-credit"><b>HIM APP</b>𝙿𝙾𝚆𝙴𝚁𝙳 𝙱𝚈. ✨Himanshu 𝚓𝚒𝚒 ✨</div></main>
 <nav class="bottom-nav"><button type="button" class="nav-item active"><span>⌂</span>HOME</button><button type="button" class="nav-item" onclick="nav('apks.html')"><span>▣</span>ALL APKS</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button><button type="button" class="nav-item" onclick="nav('profile.html')"><span>●</span>PROFILE</button></nav></div>
 <div class="drawer-back" id="drawerBack" onclick="if(event.target===this)closeDrawer()"><aside class="drawer"><div class="drawer-head"><img src="icons/logo-96.png" width="44" height="44" alt="HIM APP"><div><h2>HIM APP</h2><small>BY HIMANSHU</small></div></div><div class="drawer-section">Menu</div>
 <button class="drawer-link" onclick="closeDrawer()"><i data-icon="home"></i><b>Home</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="crown"></i><b>ALL APK 👑</b></button><button class="drawer-link" onclick="nav('favourites.html')"><i data-icon="heart"></i><b>Favourite APK</b></button><button class="drawer-link" onclick="nav('profile.html')"><i data-icon="settings"></i><b>Settings</b></button><button class="drawer-link" onclick="nav('chat.html')"><i data-icon="chat"></i><b>Chat (support)</b></button><button class="drawer-link" onclick="nav('profile.html#rate')"><i data-icon="star"></i><b>Rate</b></button><button class="drawer-link" onclick="openShare()"><i data-icon="share"></i><b>Share</b></button>
@@ -137,26 +214,35 @@
 <button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
 <div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 <script>
-// Splash Progress and Fadeout Handler
 let pCount = 0;
-const pEl = document.getElementById('splashProgress');
+const totalDuration = 5000; 
+const intervalTime = 50; 
+const incrementPerStep = 100 / (totalDuration / intervalTime);
+
 const pInterval = setInterval(() => {
-    pCount += Math.floor(Math.random() * 10) + 4;
+    pCount += incrementPerStep;
     if (pCount >= 100) {
         pCount = 100;
         clearInterval(pInterval);
         setTimeout(() => {
             const splash = document.getElementById('splashScreen');
-            splash.style.opacity = '0';
-            setTimeout(() => splash.remove(), 600);
-        }, 300);
+            if(splash) {
+                splash.style.opacity = '0';
+                setTimeout(() => splash.remove(), 600);
+            }
+        }, 200);
     }
-    if(pEl) pEl.textContent = pCount + '%';
-}, 70);
+    const currentPercent = Math.floor(pCount);
+    const pEl = document.getElementById('splashProgress');
+    const pBarFill = document.getElementById('progressBarFill');
+    
+    if(pEl) pEl.textContent = currentPercent + '%';
+    if(pBarFill) pBarFill.style.width = currentPercent + '%';
+}, intervalTime);
 
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
-document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋<br>Start your preparation here`;
+document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋`;
 setupInstall();
 idle(function(){registerUser().catch(()=>{});watchBlocked()},2000);
 (function renderQuickGrid(){
@@ -171,7 +257,6 @@ idle(function(){registerUser().catch(()=>{});watchBlocked()},2000);
 })();
 setTimeout(()=>himJoinPopup(),1400);
 
-/* live counts on the tiles */
 function counts(d){
   const n=d.length,f=getFavs().filter(id=>d.some(x=>x.id===id)).length;
   const a=document.getElementById("allCount"),b=document.getElementById("apkCount"),c=document.getElementById("favCount");
@@ -179,7 +264,6 @@ function counts(d){
 }
 loadApks(counts).then(counts);syncFavs(()=>loadApks().then(counts));
 
-/* ---- banners (cache first) ---- */
 const state={bi:0,timer:null,sig:""};
 function renderBanners(arr){
   if(!arr.length)arr=[{image:APP_LOGO,title:"HIM APP"}];
