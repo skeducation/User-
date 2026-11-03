@@ -127,7 +127,7 @@
     width: 0%;
     background: linear-gradient(90deg, #7f00ff, #00f2fe);
     box-shadow: 0 0 12px #00f2fe;
-    transition: width 0.1s linear;
+    transition: width 0.05s linear;
 }
 
 .splash-system-status {
@@ -170,7 +170,6 @@
     align-items: center;
     z-index: 99998;
     font-family: sans-serif;
-    transition: opacity 0.5s ease;
 }
 
 .verify-box {
@@ -241,22 +240,6 @@
     margin-top: 10px;
     font-weight: 600;
 }
-
-/* --- COLORFUL THEME OVERRIDES --- */
-:root {
-    --card-border: rgba(0, 242, 254, 0.25) !important;
-    --card-bg: linear-gradient(135deg, rgba(19, 27, 46, 0.7), rgba(11, 15, 25, 0.9)) !important;
-}
-
-.six-grid .feature, .app-card, .banner, header.topbar, .bottom-nav, .drawer {
-    border: 1px solid rgba(0, 242, 254, 0.2) !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(0, 242, 254, 0.05) !important;
-}
-
-.six-grid .feature:hover {
-    border-color: #00f2fe !important;
-    box-shadow: 0 0 15px rgba(0, 242, 254, 0.4) !important;
-}
 </style>
 </head>
 <body>
@@ -274,7 +257,6 @@
         </div>
         <div class="splash-app-title">HIM APP</div>
         
-        <!-- Progress Bar Line -->
         <div class="progress-bar-container">
             <div class="progress-bar-fill" id="progressBarFill"></div>
         </div>
@@ -310,7 +292,7 @@
 <nav class="bottom-nav"><button type="button" class="nav-item active"><span>⌂</span>HOME</button><button type="button" class="nav-item" onclick="nav('apks.html')"><span>▣</span>ALL APKS</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button><button type="button" class="nav-item" onclick="nav('profile.html')"><span>●</span>PROFILE</button></nav></div>
 <div class="drawer-back" id="drawerBack" onclick="if(event.target===this)closeDrawer()"><aside class="drawer"><div class="drawer-head"><img src="icons/logo-96.png" width="44" height="44" alt="HIM APP"><div><h2>HIM APP</h2><small>BY HIMANSHU</small></div></div><div class="drawer-section">Menu</div>
 <button class="drawer-link" onclick="closeDrawer()"><i data-icon="home"></i><b>Home</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="crown"></i><b>ALL APK 👑</b></button><button class="drawer-link" onclick="nav('favourites.html')"><i data-icon="heart"></i><b>Favourite APK</b></button><button class="drawer-link" onclick="nav('profile.html')"><i data-icon="settings"></i><b>Settings</b></button><button class="drawer-link" onclick="nav('chat.html')"><i data-icon="chat"></i><b>Chat (support)</b></button><button class="drawer-link" onclick="nav('profile.html#rate')"><i data-icon="star"></i><b>Rate</b></button><button class="drawer-link" onclick="openShare()"><i data-icon="share"></i><b>Share</b></button>
-<div class="drawer-section">Mods</div><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="android"></i><b>Mod APKs</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="globe"></i><b>Mod Sites</b></button><button class="link" onclick="openExternal(TELEGRAM_URL)"><i data-icon="plane"></i><b>Telegram</b></button>
+<div class="drawer-section">Mods</div><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="android"></i><b>Mod APKs</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="globe"></i><b>Mod Sites</b></button><button class="drawer-link" onclick="openExternal(TELEGRAM_URL)"><i data-icon="plane"></i><b>Telegram</b></button>
 <button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
 <div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 
@@ -335,7 +317,7 @@ function checkSecurityAnswer() {
         const verifyScreen = document.getElementById("securityVerifyScreen");
         if(verifyScreen) {
             verifyScreen.style.opacity = '0';
-            setTimeout(() => verifyScreen.remove(), 500);
+            setTimeout(() => verifyScreen.remove(), 400);
         }
     } else {
         if(errorEl) errorEl.textContent = "❌ Wrong Answer! Try again.";
@@ -345,39 +327,35 @@ function checkSecurityAnswer() {
     }
 }
 
-let pCount = 0;
-const totalDuration = 5000; 
-const intervalTime = 50; 
-const incrementPerStep = 100 / (totalDuration / intervalTime);
+// Independent Smooth Progress Bar Loader
+let currentPercent = 0;
+const loadInterval = setInterval(() => {
+    currentPercent += 2;
+    if (currentPercent > 100) currentPercent = 100;
+    
+    const pEl = document.getElementById('splashProgress');
+    const pBarFill = document.getElementById('progressBarFill');
+    if(pEl) pEl.textContent = currentPercent + '%';
+    if(pBarFill) pBarFill.style.width = currentPercent + '%';
 
-const pInterval = setInterval(() => {
-    pCount += incrementPerStep;
-    if (pCount >= 100) {
-        pCount = 100;
-        clearInterval(pInterval);
+    if (currentPercent === 100) {
+        clearInterval(loadInterval);
         setTimeout(() => {
             const splash = document.getElementById('splashScreen');
             if(splash) {
                 splash.style.opacity = '0';
                 setTimeout(() => {
                     splash.remove();
-                    // Pehle math question generate karein, fir display flex karein
                     generateMathQuestion();
                     const verifyScr = document.getElementById('securityVerifyScreen');
                     if(verifyScr) {
                         verifyScr.style.display = 'flex';
                     }
-                }, 600);
+                }, 400);
             }
         }, 200);
     }
-    const currentPercent = Math.floor(pCount);
-    const pEl = document.getElementById('splashProgress');
-    const pBarFill = document.getElementById('progressBarFill');
-    
-    if(pEl) pEl.textContent = currentPercent + '%';
-    if(pBarFill) pBarFill.style.width = currentPercent + '%';
-}, intervalTime);
+}, 40);
 
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
