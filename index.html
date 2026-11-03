@@ -156,6 +156,93 @@
     font-family: sans-serif;
 }
 
+/* --- CUSTOM SECURITY VERIFICATION SCREEN --- */
+#securityVerifyScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #030509;
+    background-image: radial-gradient(circle at 50% 40%, rgba(0, 242, 254, 0.08) 0%, transparent 60%);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 99998;
+    font-family: sans-serif;
+    transition: opacity 0.5s ease;
+}
+
+.verify-box {
+    background: rgba(19, 27, 46, 0.95);
+    padding: 25px;
+    border-radius: 18px;
+    box-shadow: 0 0 35px rgba(0, 242, 254, 0.25);
+    text-align: center;
+    width: 300px;
+    max-width: 90%;
+    border: 1px solid rgba(0, 242, 254, 0.4);
+}
+
+.verify-title {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+}
+
+.verify-sub {
+    color: #8b9bb4;
+    font-size: 11px;
+    margin-bottom: 15px;
+}
+
+.verify-question {
+    color: #00f2fe;
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 15px;
+    letter-spacing: 2px;
+}
+
+.verify-input {
+    width: 100%;
+    padding: 10px;
+    background: #0b0f19;
+    border: 1px solid rgba(0, 242, 254, 0.3);
+    color: #fff;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 18px;
+    margin-bottom: 15px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.verify-btn {
+    width: 100%;
+    background: linear-gradient(90deg, #7f00ff, #00f2fe);
+    color: white;
+    border: none;
+    padding: 12px;
+    font-size: 13px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.verify-error {
+    color: #ff4d4d;
+    font-size: 12px;
+    margin-top: 10px;
+    font-weight: 600;
+}
+
 /* --- COLORFUL THEME OVERRIDES --- */
 :root {
     --card-border: rgba(0, 242, 254, 0.25) !important;
@@ -201,6 +288,20 @@
     </div>
 </div>
 
+<!-- Custom Math Security Verification Screen -->
+<div id="securityVerifyScreen">
+    <div class="verify-box">
+        <div class="verify-title">SECURITY VERIFICATION</div>
+        <div class="verify-sub">Solve the math to unlock HIM APP</div>
+        
+        <div class="verify-question" id="verifyQuestion">0 + 0 = ?</div>
+        <input type="number" id="verifyInput" class="verify-input" placeholder="Answer" autocomplete="off">
+        
+        <button class="verify-btn" onclick="checkSecurityAnswer()">Verify & Continue</button>
+        <div class="verify-error" id="verifyError"></div>
+    </div>
+</div>
+
 <div class="app"><header class="topbar"><div class="brand"><img src="icons/logo-96.png" width="36" height="36" alt="HIM APP"><div><span>HIM APP</span><small>BY HIMANSHU</small></div></div><button class="icon-btn menu-btn" type="button" aria-label="Menu" onclick="openDrawer()">☰</button></header>
 <main class="content"><div class="hello" id="hello"></div>
 <section class="banner"><div class="banner-track" id="bannerTrack"><div class="banner-slide skel"></div></div><div class="dots" id="bannerDots"></div></section>
@@ -213,7 +314,38 @@
 <div class="drawer-section">Mods</div><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="android"></i><b>Mod APKs</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="globe"></i><b>Mod Sites</b></button><button class="drawer-link" onclick="openExternal(TELEGRAM_URL)"><i data-icon="plane"></i><b>Telegram</b></button>
 <button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
 <div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
+
 <script>
+let mathNum1, mathNum2, mathCorrectAns;
+
+function generateMathQuestion() {
+    mathNum1 = Math.floor(Math.random() * 80) + 10;
+    mathNum2 = Math.floor(Math.random() * 80) + 10;
+    mathCorrectAns = mathNum1 + mathNum2;
+    const qEl = document.getElementById("verifyQuestion");
+    if(qEl) qEl.textContent = `${mathNum1} + ${mathNum2} = ?`;
+}
+
+function checkSecurityAnswer() {
+    const inputEl = document.getElementById("verifyInput");
+    const errorEl = document.getElementById("verifyError");
+    if (!inputEl) return;
+    const userAns = parseInt(inputEl.value);
+
+    if (userAns === mathCorrectAns) {
+        const verifyScreen = document.getElementById("securityVerifyScreen");
+        if(verifyScreen) {
+            verifyScreen.style.opacity = '0';
+            setTimeout(() => verifyScreen.remove(), 500);
+        }
+    } else {
+        if(errorEl) errorEl.textContent = "❌ Wrong Answer! Try again.";
+        inputEl.value = "";
+        generateMathQuestion();
+        setTimeout(() => { if(errorEl) errorEl.textContent = ""; }, 2000);
+    }
+}
+
 let pCount = 0;
 const totalDuration = 5000; 
 const intervalTime = 50; 
@@ -228,7 +360,15 @@ const pInterval = setInterval(() => {
             const splash = document.getElementById('splashScreen');
             if(splash) {
                 splash.style.opacity = '0';
-                setTimeout(() => splash.remove(), 600);
+                setTimeout(() => {
+                    splash.remove();
+                    // Splash hatne ke baad Math Verification screen show hogi
+                    generateMathQuestion();
+                    const verifyScr = document.getElementById('securityVerifyScreen');
+                    if(verifyScr) {
+                        verifyScr.style.display = 'flex';
+                    }
+                }, 600);
             }
         }, 200);
     }
@@ -245,6 +385,14 @@ if(!requireApp())return;
 document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋`;
 setupInstall();
 idle(function(){registerUser().catch(()=>{});watchBlocked()},2000);
+
+const verifyInput = document.getElementById("verifyInput");
+if(verifyInput) {
+    verifyInput.addEventListener("keypress", (e) => {
+        if(e.key === "Enter") checkSecurityAnswer();
+    });
+}
+
 (function renderQuickGrid(){
   const T=(href,ic,cls,t,sub,idAttr,ext)=>`<a class="feature" href="${href}"${ext?' target="_blank" rel="noopener"':''}><div class="ico ${cls}">${icon(ic,22)}</div><div class="tx"><b>${t}</b><small${idAttr?` id="${idAttr}"`:""}>${sub}</small></div></a>`;
   document.getElementById("quickGrid").innerHTML=
@@ -282,4 +430,3 @@ function renderBanners(arr){
 HIMData.banners(d=>renderBanners(d)).then(d=>renderBanners(d)).catch(()=>renderBanners([]));
 });
 </script></body></html>
-
