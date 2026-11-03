@@ -127,7 +127,7 @@
     width: 0%;
     background: linear-gradient(90deg, #7f00ff, #00f2fe);
     box-shadow: 0 0 12px #00f2fe;
-    transition: width 0.05s linear;
+    transition: width 0.1s linear;
 }
 
 .splash-system-status {
@@ -240,6 +240,22 @@
     margin-top: 10px;
     font-weight: 600;
 }
+
+/* --- COLORFUL THEME OVERRIDES --- */
+:root {
+    --card-border: rgba(0, 242, 254, 0.25) !important;
+    --card-bg: linear-gradient(135deg, rgba(19, 27, 46, 0.7), rgba(11, 15, 25, 0.9)) !important;
+}
+
+.six-grid .feature, .app-card, .banner, header.topbar, .bottom-nav, .drawer {
+    border: 1px solid rgba(0, 242, 254, 0.2) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(0, 242, 254, 0.05) !important;
+}
+
+.six-grid .feature:hover {
+    border-color: #00f2fe !important;
+    box-shadow: 0 0 15px rgba(0, 242, 254, 0.4) !important;
+}
 </style>
 </head>
 <body>
@@ -300,8 +316,8 @@
 let mathNum1 = 0, mathNum2 = 0, mathCorrectAns = 0;
 
 function generateMathQuestion() {
-    mathNum1 = Math.floor(Math.random() * 80) + 10;
-    mathNum2 = Math.floor(Math.random() * 80) + 10;
+    mathNum1 = Math.floor(Math.random() * 50) + 10;
+    mathNum2 = Math.floor(Math.random() * 50) + 10;
     mathCorrectAns = mathNum1 + mathNum2;
     const qEl = document.getElementById("verifyQuestion");
     if(qEl) qEl.textContent = `${mathNum1} + ${mathNum2} = ?`;
@@ -327,19 +343,17 @@ function checkSecurityAnswer() {
     }
 }
 
-// Independent Smooth Progress Bar Loader
-let currentPercent = 0;
-const loadInterval = setInterval(() => {
-    currentPercent += 2;
-    if (currentPercent > 100) currentPercent = 100;
-    
-    const pEl = document.getElementById('splashProgress');
-    const pBarFill = document.getElementById('progressBarFill');
-    if(pEl) pEl.textContent = currentPercent + '%';
-    if(pBarFill) pBarFill.style.width = currentPercent + '%';
+// Original Smooth Splash Screen Timer Logic
+let pCount = 0;
+const totalDuration = 3000; 
+const intervalTime = 40; 
+const incrementPerStep = 100 / (totalDuration / intervalTime);
 
-    if (currentPercent === 100) {
-        clearInterval(loadInterval);
+const pInterval = setInterval(() => {
+    pCount += incrementPerStep;
+    if (pCount >= 100) {
+        pCount = 100;
+        clearInterval(pInterval);
         setTimeout(() => {
             const splash = document.getElementById('splashScreen');
             if(splash) {
@@ -355,7 +369,13 @@ const loadInterval = setInterval(() => {
             }
         }, 200);
     }
-}, 40);
+    const currentPercent = Math.floor(pCount);
+    const pEl = document.getElementById('splashProgress');
+    const pBarFill = document.getElementById('progressBarFill');
+    
+    if(pEl) pEl.textContent = currentPercent + '%';
+    if(pBarFill) pBarFill.style.width = currentPercent + '%';
+}, intervalTime);
 
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
