@@ -20,12 +20,13 @@ export async function accessToken() {
   return tok.v;
 }
 const base = () => String(process.env.FIREBASE_DATABASE_URL || '').replace(/\/$/, '');
-async function call(method, path, body) {
-  const r = await fetch(base() + '/' + path + '.json', { method, headers: { Authorization: 'Bearer ' + await accessToken(), 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+async function call(method, path, body, qs) {
+  const r = await fetch(base() + '/' + path + '.json' + (qs ? '?' + qs : ''), { method, headers: { Authorization: 'Bearer ' + await accessToken(), 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
   if (!r.ok) throw new Error('db ' + r.status);
   return r.json();
 }
-export const dbGet = (p) => call('GET', p);
+export const dbGet = (p, qs) => call('GET', p, undefined, qs);
+export const dbDel = (p) => call('DELETE', p);
 export const dbSet = (p, v) => call('PUT', p, v);
 export const dbPatch = (p, v) => call('PATCH', p, v);
 
