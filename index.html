@@ -7,6 +7,7 @@
     left: 0;
     width: 100%;
     height: 100%;
+    overflow: hidden; /* NEW: beams bahar na jaayein */
     background-color: #030509;
     background-image: 
         radial-gradient(circle at 50% 40%, rgba(0, 242, 254, 0.08) 0%, transparent 60%),
@@ -21,12 +22,73 @@
     transition: opacity 0.6s ease;
 }
 
+/* ===== NEON ELECTRIC LIGHT BEAMS (peeche) ===== */
+.splash-beams {
+    position: absolute;
+    left: 50%;
+    top: 40%;              /* logo ke center ke hisaab se */
+    width: 0;
+    height: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+.beam {
+    position: absolute;
+    width: 240vmax;
+    height: 240vmax;
+    left: -120vmax;
+    top: -120vmax;
+    border-radius: 50%;
+    mix-blend-mode: screen;
+    filter: blur(2.5px) saturate(1.6) brightness(1.35);
+    /* patli neon beam: bahar colour glow, beech me white-hot electric core */
+    background: conic-gradient(from var(--a, 0deg),
+        transparent 0deg 350deg,
+        rgba(var(--c), 0.25) 353deg,
+        rgba(var(--c), 0.95) 356deg,
+        rgba(255,255,255,1) 357.6deg,
+        rgba(var(--c), 0.95) 359deg,
+        transparent 360deg);
+    -webkit-mask-image: radial-gradient(circle, transparent 3%, #000 11%, #000 30%, transparent 58%);
+            mask-image: radial-gradient(circle, transparent 3%, #000 11%, #000 30%, transparent 58%);
+    animation:
+        beamSpin var(--d, 10s) linear infinite var(--dir, normal),
+        electricFlicker var(--b, 2.4s) steps(1, end) infinite;
+    will-change: transform, opacity;
+}
+/* --c = neon R,G,B | --d = ghumne ki speed | --dir = direction | --b = flicker speed | --a = start angle */
+.beam:nth-child(1) { --c: 0,240,255;   --d: 8s;  --dir: normal;  --b: 2.3s; --a: 0deg;   }  /* neon cyan    */
+.beam:nth-child(2) { --c: 255,0,234;   --d: 12s; --dir: reverse; --b: 3.1s; --a: 60deg;  }  /* neon magenta */
+.beam:nth-child(3) { --c: 57,255,20;   --d: 10s; --dir: normal;  --b: 2.7s; --a: 120deg; }  /* neon green   */
+.beam:nth-child(4) { --c: 255,238,0;   --d: 14s; --dir: reverse; --b: 1.9s; --a: 180deg; }  /* neon yellow  */
+.beam:nth-child(5) { --c: 255,49,49;   --d: 11s; --dir: normal;  --b: 3.4s; --a: 240deg; }  /* neon red     */
+.beam:nth-child(6) { --c: 138,46,255;  --d: 16s; --dir: reverse; --b: 2.5s; --a: 300deg; }  /* neon violet  */
+
+@keyframes beamSpin { to { transform: rotate(360deg); } }
+/* electric spark jaisa tez flicker */
+@keyframes electricFlicker {
+    0%   { opacity: 1;   }
+    7%   { opacity: .25; }
+    10%  { opacity: 1;   }
+    16%  { opacity: .4;  }
+    19%  { opacity: 1;   }
+    45%  { opacity: .9;  }
+    48%  { opacity: .2;  }
+    51%  { opacity: 1;   }
+    74%  { opacity: .85; }
+    77%  { opacity: .3;  }
+    80%  { opacity: 1;   }
+    100% { opacity: 1;   }
+}
+/* ===== /NEON BEAMS ===== */
+
 .splash-center {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     position: relative;
+    z-index: 2; /* NEW: beams ke upar */
     width: 280px;
 }
 
@@ -177,6 +239,17 @@
 
 <!-- Advanced Fixed Splash Screen -->
 <div id="splashScreen">
+
+    <!-- 6 neon electric light beams (peeche) -->
+    <div class="splash-beams">
+        <div class="beam"></div>
+        <div class="beam"></div>
+        <div class="beam"></div>
+        <div class="beam"></div>
+        <div class="beam"></div>
+        <div class="beam"></div>
+    </div>
+
     <div class="splash-center">
         <div class="ring-container">
             <div class="radar-ring-1"></div>
@@ -215,7 +288,7 @@
 <div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 <script>
 let pCount = 0;
-const totalDuration = 5000; 
+const totalDuration = 7000; // 7 second 
 const intervalTime = 50; 
 const incrementPerStep = 100 / (totalDuration / intervalTime);
 
