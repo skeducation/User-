@@ -204,3 +204,14 @@ function himJoinPopup(opts){
 document.addEventListener("DOMContentLoaded",()=>{
   try{ if(isLoggedIn()&&!/(him|login|signup)\.html$/.test(location.pathname)) idle(()=>registerUser().catch(()=>{}),2500); }catch(e){}
 });
+
+/* ---- Test Series tab in the bottom bar (added once, on every page that has the bar) ---- */
+document.addEventListener("DOMContentLoaded",()=>{
+  const bar=document.querySelector(".bottom-nav");
+  if(!bar||/TEST SERIES/.test(bar.textContent))return;
+  const b=document.createElement("button");
+  b.type="button";b.className="nav-item"+(/test-(series|play)/.test(location.pathname)?" active":"");
+  b.innerHTML="<span>✎</span>TEST SERIES";b.onclick=()=>nav("test-series.html");
+  const chat=[...bar.children].find(x=>/CHAT/.test(x.textContent));
+  chat?bar.insertBefore(b,chat):bar.appendChild(b);
+});

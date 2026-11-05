@@ -5,7 +5,7 @@
 (function () {
   function dbUrl() { try { return String(firebaseConfig.databaseURL || "").replace(/\/$/, ""); } catch (e) { return ""; } }
   var VER = "1"; // bump to invalidate every user's cache
-  var TTL = { banners: 10 * 60e3, apks: 3 * 60e3, joinPopup: 10 * 60e3 };
+  var TTL = { banners: 10 * 60e3, apks: 3 * 60e3, joinPopup: 10 * 60e3, testMeta: 2 * 60e3, testSeries: 2 * 60e3 };
   var inflight = {};
 
   function cget(k) { try { return JSON.parse(localStorage.getItem("himc" + VER + ":" + k)); } catch (e) { return null; } }
@@ -19,10 +19,11 @@
     Object.keys(raw).forEach(function (k) { var v = raw[k]; if (v && typeof v === "object") o[k] = v; });
     return o;
   }
-  var PROTECTED = { apks: 1, banners: 1 }; // served by /api/data (bot shield), not readable directly from Firebase
+  var PROTECTED = { apks: 1, banners: 1, testMeta: 1, testSeries: 1 };
+  function isProt(path) { return !!PROTECTED[path] || path.indexOf("testQs/") === 0; } // served by /api/data (bot shield), not readable directly from Firebase
   function sdk(path) { // fallback: Firebase SDK (websocket) if plain HTTPS fetch fails
     return new Promise(function (resolve, reject) {
-      if (PROTECTED[path]) return reject(new Error("protected path"));
+      if (isProt(path)) return reject(new Error("protected path"));
       var h = null;
       try { h = testDb; } catch (e) {}
       if (!h) return reject(new Error("SDK not ready"));
@@ -37,9 +38,9 @@
     if (inflight[key]) return inflight[key];
     var ctl = window.AbortController ? new AbortController() : null;
     var to = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 9000);
-    var url = PROTECTED[path] ? "/api/data?p=" + path : base + "/" + path + ".json";
+    var url = path.indexOf("testQs/") === 0 ? "/api/data?p=testQs&id=" + encodeURIComponent(path.slice(7)) : PROTECTED[path] ? "/api/data?p=" + path : base + "/" + path + ".json";
     // /api/data needs the signed-in user's Firebase token; everything else is plain public REST
-    var tokenP = PROTECTED[path] && window.himToken ? window.himToken() : Promise.resolve("");
+    var tokenP = isProt(path) && window.himToken ? window.himToken() : Promise.resolve("");
     var p = tokenP.then(function (tok) {
       var opt = ctl ? { signal: ctl.signal } : {};
       if (tok) opt.headers = { Authorization: "Bearer " + tok };
@@ -83,7 +84,25 @@
       .sort(function (a, b) { return (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
   }
 
+  /* ---- Test Series: testMeta/<id> list (active only, newest first), testSeries overrides, questions, server API ---- */
+  function metaMap(r) {
+    return Object.keys(r).map(function (k) { var o = r[k]; o.id = k; return o; })
+      .filter(function (t) { return t.active !== false && t.cls && t.subject; })
+      .map(function (t) { if (String(t.cls) === "10" && /^(physics|chemistry|biology)$/.test(t.subject)) t.subject = "science"; return t; })
+      .sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+  }
+  function tsApi(method, qs, body) {
+    return (window.himToken ? window.himToken() : Promise.resolve("")).then(function (tok) {
+      var h = {}; if (tok) h.Authorization = "Bearer " + tok; if (body) h["Content-Type"] = "application/json";
+      return fetch("/api/test" + (qs ? "?" + qs : ""), { method: method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+    }).then(function (r) { if (!r.ok) { var e = new Error("HTTP " + r.status); e.status = r.status; throw e; } return r.json(); });
+  }
+
   window.HIMData = {
+    testMeta: function (cb) { return swr("testMeta", "testMeta", metaMap, cb); },
+    testSeries: function (cb) { return swr("testSeries", "testSeries", function (r) { return r; }, cb); },
+    testQs: function (id) { return rest("testQs/" + id, 15000); },
+    api: tsApi,
     banners: function (cb) { return swr("banners", "banners", function (r) { return Object.values(r).filter(function (x) { return x && x.image; }); }, cb); },
     /* APKs / mod sites added from the admin panel (him.html): apks/<id> */
     apks: function (cb) { return swr("apks", "apks", apkMap, cb); },

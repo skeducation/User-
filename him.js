@@ -167,7 +167,9 @@ function toast(msg,type="ok",ms){
 }
 async function apiPost(url,body){
   try{
-    const r=await fetch(url,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const hd={"Content-Type":"application/json"};
+    try{const t=window.himToken?await window.himToken():"";if(t)hd.Authorization="Bearer "+t}catch(e){}
+    const r=await fetch(url,{method:"POST",keepalive:true,headers:hd,body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));
     return Object.assign({status:r.status},j);
   }catch(e){return {ok:false,status:0}}
