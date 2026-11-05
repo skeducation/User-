@@ -3,11 +3,12 @@
 /* --- PERFECT FIXED SPLASH SCREEN --- */
 #splashScreen {
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0;
     width: 100%;
-    height: 100%;
-    overflow: hidden; /* NEW: beams bahar na jaayein */
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    contain: layout paint;
     background-color: #030509;
     background-image: 
         radial-gradient(circle at 50% 40%, rgba(0, 242, 254, 0.08) 0%, transparent 60%),
@@ -22,7 +23,7 @@
     transition: opacity 0.6s ease;
 }
 
-/* ===== NEON ELECTRIC LIGHT BEAMS (peeche) ===== */
+/* ===== NEON ELECTRIC LIGHT BEAMS (lightweight, no lag) ===== */
 .splash-beams {
     position: absolute;
     left: 50%;
@@ -34,27 +35,27 @@
 }
 .beam {
     position: absolute;
-    width: 240vmax;
-    height: 240vmax;
-    left: -120vmax;
-    top: -120vmax;
-    border-radius: 50%;
-    mix-blend-mode: screen;
-    filter: blur(2.5px) saturate(1.6) brightness(1.35);
-    /* patli neon beam: bahar colour glow, beech me white-hot electric core */
-    background: conic-gradient(from var(--a, 0deg),
-        transparent 0deg 350deg,
-        rgba(var(--c), 0.25) 353deg,
-        rgba(var(--c), 0.95) 356deg,
-        rgba(255,255,255,1) 357.6deg,
-        rgba(var(--c), 0.95) 359deg,
-        transparent 360deg);
-    -webkit-mask-image: radial-gradient(circle, transparent 3%, #000 11%, #000 30%, transparent 58%);
-            mask-image: radial-gradient(circle, transparent 3%, #000 11%, #000 30%, transparent 58%);
+    left: 0;
+    top: -45px;
+    width: 85vmax;
+    height: 90px;
+    transform-origin: 0 50%;
+    opacity: .9;
     animation:
         beamSpin var(--d, 10s) linear infinite var(--dir, normal),
         electricFlicker var(--b, 2.4s) steps(1, end) infinite;
     will-change: transform, opacity;
+}
+/* bahar ka neon glow (patla wedge) */
+.beam::before, .beam::after { content: ""; position: absolute; inset: 0; }
+.beam::before {
+    background: linear-gradient(90deg, transparent 0%, rgba(var(--c), .55) 12%, rgba(var(--c), .22) 60%, transparent 100%);
+    clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%);
+}
+/* beech ka white-hot electric core */
+.beam::after {
+    background: linear-gradient(90deg, transparent 0%, #fff 9%, rgba(var(--c), .95) 45%, transparent 100%);
+    clip-path: polygon(0 49%, 100% 40%, 100% 60%, 0 51%);
 }
 /* --c = neon R,G,B | --d = ghumne ki speed | --dir = direction | --b = flicker speed | --a = start angle */
 .beam:nth-child(1) { --c: 0,240,255;   --d: 8s;  --dir: normal;  --b: 2.3s; --a: 0deg;   }  /* neon cyan    */
@@ -64,8 +65,11 @@
 .beam:nth-child(5) { --c: 255,49,49;   --d: 11s; --dir: normal;  --b: 3.4s; --a: 240deg; }  /* neon red     */
 .beam:nth-child(6) { --c: 138,46,255;  --d: 16s; --dir: reverse; --b: 2.5s; --a: 300deg; }  /* neon violet  */
 
-@keyframes beamSpin { to { transform: rotate(360deg); } }
-/* electric spark jaisa tez flicker */
+@keyframes beamSpin {
+    from { transform: rotate(var(--a)); }
+    to   { transform: rotate(calc(var(--a) + 360deg)); }
+}
+/* electric spark jaisa flicker */
 @keyframes electricFlicker {
     0%   { opacity: 1;   }
     7%   { opacity: .25; }
@@ -130,7 +134,7 @@
     -webkit-mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
     mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
     animation: spinRing 1.5s linear infinite;
-    filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.7));
+    will-change: transform;
 }
 
 @keyframes spinRing {
@@ -187,10 +191,12 @@
 
 .progress-bar-fill {
     height: 100%;
-    width: 0%;
+    width: 100%;
+    transform: scaleX(0);
+    transform-origin: left center;
     background: linear-gradient(90deg, #7f00ff, #00f2fe);
     box-shadow: 0 0 12px #00f2fe;
-    transition: width 0.1s linear;
+    will-change: transform;
 }
 
 .splash-system-status {
@@ -287,31 +293,33 @@
 <button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
 <div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 <script>
-let pCount = 0;
-const totalDuration = 7000; // 7 second 
-const intervalTime = 50; 
-const incrementPerStep = 100 / (totalDuration / intervalTime);
+const totalDuration = 7000; // 7 second (lag ho tab bhi exact 7s)
+const splashStart = performance.now();
+const pEl = document.getElementById('splashProgress');
+const pBarFill = document.getElementById('progressBarFill');
+let lastPct = -1;
 
-const pInterval = setInterval(() => {
-    pCount += incrementPerStep;
-    if (pCount >= 100) {
-        pCount = 100;
-        clearInterval(pInterval);
+function splashTick(now) {
+    const p = Math.min(1, (now - splashStart) / totalDuration);
+    const pct = Math.floor(p * 100);
+    if (pct !== lastPct) {
+        lastPct = pct;
+        if (pEl) pEl.textContent = pct + '%';
+        if (pBarFill) pBarFill.style.transform = 'scaleX(' + p + ')';
+    }
+    if (p < 1) {
+        requestAnimationFrame(splashTick);
+    } else {
         setTimeout(() => {
             const splash = document.getElementById('splashScreen');
-            if(splash) {
+            if (splash) {
                 splash.style.opacity = '0';
                 setTimeout(() => splash.remove(), 600);
             }
         }, 200);
     }
-    const currentPercent = Math.floor(pCount);
-    const pEl = document.getElementById('splashProgress');
-    const pBarFill = document.getElementById('progressBarFill');
-    
-    if(pEl) pEl.textContent = currentPercent + '%';
-    if(pBarFill) pBarFill.style.width = currentPercent + '%';
-}, intervalTime);
+}
+requestAnimationFrame(splashTick);
 
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
