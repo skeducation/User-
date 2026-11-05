@@ -57,13 +57,14 @@
     background: linear-gradient(90deg, transparent 0%, #fff 9%, rgba(var(--c), .95) 45%, transparent 100%);
     clip-path: polygon(0 49%, 100% 40%, 100% 60%, 0 51%);
 }
-/* --c = neon R,G,B | --d = ghumne ki speed | --dir = direction | --b = flicker speed | --a = start angle */
-.beam:nth-child(1) { --c: 0,240,255;   --d: 8s;  --dir: normal;  --b: 2.3s; --a: 0deg;   }  /* neon cyan    */
-.beam:nth-child(2) { --c: 255,0,234;   --d: 12s; --dir: reverse; --b: 3.1s; --a: 60deg;  }  /* neon magenta */
-.beam:nth-child(3) { --c: 57,255,20;   --d: 10s; --dir: normal;  --b: 2.7s; --a: 120deg; }  /* neon green   */
-.beam:nth-child(4) { --c: 255,238,0;   --d: 14s; --dir: reverse; --b: 1.9s; --a: 180deg; }  /* neon yellow  */
-.beam:nth-child(5) { --c: 255,49,49;   --d: 11s; --dir: normal;  --b: 3.4s; --a: 240deg; }  /* neon red     */
-.beam:nth-child(6) { --c: 138,46,255;  --d: 16s; --dir: reverse; --b: 2.5s; --a: 300deg; }  /* neon violet  */
+
+/* --c = neon R,G,B | --d = ghumne ki speed (Speed badhane ke liye seconds kam kiye hain) | --dir = direction | --b = flicker speed | --a = start angle */
+.beam:nth-child(1) { --c: 0,240,255;   --d: 2.2s; --dir: normal;  --b: 1.2s; --a: 0deg;   }  /* neon cyan    */
+.beam:nth-child(2) { --c: 255,0,234;   --d: 3.0s; --dir: reverse; --b: 1.5s; --a: 60deg;  }  /* neon magenta */
+.beam:nth-child(3) { --c: 57,255,20;   --d: 2.5s; --dir: normal;  --b: 1.3s; --a: 120deg; }  /* neon green   */
+.beam:nth-child(4) { --c: 255,238,0;   --d: 3.5s; --dir: reverse; --b: 1.0s; --a: 180deg; }  /* neon yellow  */
+.beam:nth-child(5) { --c: 255,49,49;   --d: 2.8s; --dir: normal;  --b: 1.6s; --a: 240deg; }  /* neon red     */
+.beam:nth-child(6) { --c: 138,46,255;  --d: 4.0s; --dir: reverse; --b: 1.4s; --a: 300deg; }  /* neon violet  */
 
 @keyframes beamSpin {
     from { transform: rotate(var(--a)); }
@@ -289,7 +290,7 @@
 <nav class="bottom-nav"><button type="button" class="nav-item active"><span>⌂</span>HOME</button><button type="button" class="nav-item" onclick="nav('apks.html')"><span>▣</span>ALL APKS</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button><button type="button" class="nav-item" onclick="nav('profile.html')"><span>●</span>PROFILE</button></nav></div>
 <div class="drawer-back" id="drawerBack" onclick="if(event.target===this)closeDrawer()"><aside class="drawer"><div class="drawer-head"><img src="icons/logo-96.png" width="44" height="44" alt="HIM APP"><div><h2>HIM APP</h2><small>BY HIMANSHU</small></div></div><div class="drawer-section">Menu</div>
 <button class="drawer-link" onclick="closeDrawer()"><i data-icon="home"></i><b>Home</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="crown"></i><b>ALL APK 👑</b></button><button class="drawer-link" onclick="nav('favourites.html')"><i data-icon="heart"></i><b>Favourite APK</b></button><button class="drawer-link" onclick="nav('profile.html')"><i data-icon="settings"></i><b>Settings</b></button><button class="drawer-link" onclick="nav('chat.html')"><i data-icon="chat"></i><b>Chat (support)</b></button><button class="drawer-link" onclick="nav('profile.html#rate')"><i data-icon="star"></i><b>Rate</b></button><button class="drawer-link" onclick="openShare()"><i data-icon="share"></i><b>Share</b></button>
-<div class="drawer-section">Mods</div><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="android"></i><b>Mod APKs</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="globe"></i><b>Mod Sites</b></button><button class="drawer-link" onclick="openExternal(TELEGRAM_URL)"><i data-icon="plane"></i><b>Telegram</b></button>
+<div class="drawer-section">Mods</div><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="android"></i><b>Mod APKs</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="globe"></i><b>Mod Sites</b></button><button class="link" onclick="openExternal(TELEGRAM_URL)"><i data-icon="plane"></i><b>Telegram</b></button>
 <button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
 <div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 <script>
