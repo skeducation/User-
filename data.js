@@ -165,3 +165,20 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
+
+/* ---- Basic inspect protection (backup: works even on pages where nav.js is not loaded) ---- */
+(function () {
+  if (window.__himProt) return; // run only once
+  window.__himProt = true;
+  if (/him\.html$/.test(location.pathname)) return; // admin page par skip
+  document.addEventListener("contextmenu", function (e) {
+    if (!e.target.closest("input,textarea")) e.preventDefault();
+  });
+  document.addEventListener("keydown", function (e) {
+    var k = (e.key || "").toLowerCase(), c = e.ctrlKey || e.metaKey;
+    if (e.key === "F12" ||
+      (c && e.shiftKey && ["i", "j", "c"].indexOf(k) > -1) ||
+      (c && e.altKey && k === "i") ||
+      (c && k === "u")) e.preventDefault();
+  });
+})();
