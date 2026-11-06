@@ -215,3 +215,18 @@ document.addEventListener("DOMContentLoaded",()=>{
   const chat=[...bar.children].find(x=>/CHAT/.test(x.textContent));
   chat?bar.insertBefore(b,chat):bar.appendChild(b);
 });
+
+/* ---- Basic inspect protection ---- */
+(function(){
+  if(/him\.html$/.test(location.pathname))return; // admin page par skip
+  document.addEventListener("contextmenu",e=>{
+    if(!e.target.closest("input,textarea"))e.preventDefault();
+  });
+  document.addEventListener("keydown",e=>{
+    const k=(e.key||"").toLowerCase(),c=e.ctrlKey||e.metaKey;
+    if(e.key==="F12"||
+      (c&&e.shiftKey&&["i","j","c"].includes(k))||
+      (c&&e.altKey&&k==="i")||
+      (c&&k==="u")) e.preventDefault();
+  });
+})();
