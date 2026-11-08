@@ -44,7 +44,7 @@ const ICONS={
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  check:'<path d="m5 12 5 5L20 7"/>',
  flag:'<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',
- list:'<path d="M8 6h13M8 12h13M8 18h18M3 6h.01M3 12h.01M3 18h.01"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
  apps:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
  crown:'<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
@@ -101,7 +101,7 @@ function saveWebsiteError(){}
 
 /* ---- Replace emoji glyphs in shared chrome with SVG icons ---- */
 function enhanceUI(){
-  const navMap={"HOME":"home","ALL APKS":"apps","TEST SERIES":"trophy","CHAT":"chat","PROFILE":"user"};
+  const navMap={"HOME":"home","ALL APKS":"apps","CHAT":"chat","PROFILE":"user"};
   document.querySelectorAll(".bottom-nav .nav-item").forEach(b=>{
     const label=(b.lastChild?.textContent||"").trim().toUpperCase(),n=navMap[label],s=b.querySelector("span");
     if(n&&s){s.innerHTML=icon(n,22);if(n==="chat"&&!b.querySelector(".nav-badge"))s.insertAdjacentHTML("beforeend",'<i class="nav-badge" id="navChatBadge" hidden></i>')}
@@ -211,22 +211,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(!bar||/TEST SERIES/.test(bar.textContent))return;
   const b=document.createElement("button");
   b.type="button";b.className="nav-item"+(/test-(series|play)/.test(location.pathname)?" active":"");
-  b.innerHTML=`<span>${icon("trophy",22)}</span>TEST SERIES`;b.onclick=()=>nav("test-series.html");
+  b.innerHTML="<span>✎</span>TEST SERIES";b.onclick=()=>nav("test-series.html");
   const chat=[...bar.children].find(x=>/CHAT/.test(x.textContent));
   chat?bar.insertBefore(b,chat):bar.appendChild(b);
 });
-
-/* ---- Basic inspect protection ---- */
-(function(){
-  if(/him\.html$/.test(location.pathname))return; // admin page par skip
-  document.addEventListener("contextmenu",e=>{
-    if(!e.target.closest("input,textarea"))e.preventDefault();
-  });
-  document.addEventListener("keydown",e=>{
-    const k=(e.key||"").toLowerCase(),c=e.ctrlKey||e.metaKey;
-    if(e.key==="F12"||
-      (c&&e.shiftKey&&["i","j","c"].includes(k))||
-      (c&&e.altKey&&k==="i")||
-      (c&&k==="u")) e.preventDefault();
-  });
-})();
