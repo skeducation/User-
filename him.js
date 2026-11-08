@@ -22,11 +22,10 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey);
 })();
 
 // Firebase starts on DOMContentLoaded (before every page script, because this file is loaded first).
-// testDb is kept as an alias of db so chat/admin code works with the single new database.
 let db = null, testDb = null, himAuth = null;
-// himAuthReady resolves once Firebase Auth has restored the saved login (or after 7s if Firebase cannot load)
 let _authRes; window.himAuthReady = new Promise(function (r) { _authRes = r; });
 setTimeout(function () { _authRes(); }, 7000);
+
 function initFirebase() {
   try {
     if (!HIM_READY || typeof firebase === "undefined") return;
@@ -38,14 +37,14 @@ function initFirebase() {
     himAuth.onAuthStateChanged(function (u) {
       if (u) { try { localStorage.setItem("him_user_id", u.uid); } catch (e) {} }
       else if (localStorage.getItem("him_logged_in") === "1" && !/(login|signup)\.html$/.test(location.pathname)) {
-        // saved session no longer valid (signed out / old-style login) -> back to sign up
         logoutSession(); location.replace("signup.html");
       }
       _authRes();
     });
   } catch (e) { console.warn("Firebase init failed:", e); }
 }
-// Fresh Firebase ID token for /api/* calls ("" if nobody is signed in)
+
+// Fresh Firebase ID token for /api/* calls
 window.himToken = async function () {
   await window.himAuthReady;
   try { return himAuth && himAuth.currentUser ? await himAuth.currentUser.getIdToken() : ""; } catch (e) { return ""; }
@@ -59,8 +58,9 @@ const LOGO_SM = "icons/logo-96.png";
 const TELEGRAM_URL = "https://t.me/HIMAPPS";
 const TELEGRAM_GROUP = TELEGRAM_URL;
 
-/* Links: open in Chrome / the phone browser (never inside the app) */
-window.openExternal = function (url) { window.open(url, "_blank", "noopener"); };
+window.openExternal = function (url) { 
+  try { window.open(url, "_blank", "noopener"); } catch(e) { location.href = url; } 
+};
 window.haptic = function (k) { try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [20, 40, 20] : 8); } catch (e) {} };
 
 function withTimeout(promise, ms=8000){
@@ -82,19 +82,22 @@ function getUserId(){
 function getUserName(){ return localStorage.getItem("him_user_name")||""; }
 function getUserLoginId(){ return localStorage.getItem("him_login_id")||""; }
 const SESSION_DAYS=30;
+
 function setSession(loginId,name){
   localStorage.setItem("him_login_id",loginId);
   localStorage.setItem("him_user_name",name||loginId);
   localStorage.setItem("him_logged_in","1");
   localStorage.setItem("him_login_at",String(Date.now()));
 }
+
 function logoutSession(){
   ["him_logged_in","him_login_id","him_user_name","him_password_hash","him_login_at"].forEach(k=>localStorage.removeItem(k));
-  sessionStorage.removeItem("him_admin");sessionStorage.removeItem("him_admin_token");sessionStorage.removeItem("him_admin_exp");
+  sessionStorage.removeItem("him_admin"); sessionStorage.removeItem("him_admin_token"); sessionStorage.removeItem("him_admin_exp");
   try{localStorage.removeItem("him_user_id")}catch(e){}
   try{Object.keys(localStorage).filter(k=>/^himc/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
   try{if(himAuth)himAuth.signOut()}catch(e){}
 }
+
 function isLoggedIn(){
   if(localStorage.getItem("him_logged_in")!=="1"||!getUserName())return false;
   const at=+localStorage.getItem("him_login_at")||0;
@@ -144,17 +147,19 @@ async function hashPassword(pw){
 function accountKey(userId){
   return String(userId||"").trim().toLowerCase().replace(/[.#$/\[\]\s]/g,"_");
 }
-function accountsRef(userId){ return testDb.ref("accounts/"+accountKey(userId)); }
+function accountsRef(userId){ return testDb ? testDb.ref("accounts/"+accountKey(userId)) : null; }
 
 function esc(s){
   return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+
 function toast(msg,type="ok",ms){
   let el=document.getElementById("toast");
   if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el)}
   el.className="toast "+type;el.textContent=msg;el.classList.add("show");
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),ms||(type==="error"?8000:2800));
 }
+
 async function apiPost(url,body){
   try{
     const hd={"Content-Type":"application/json"};
@@ -164,7 +169,9 @@ async function apiPost(url,body){
     return Object.assign({status:r.status},j);
   }catch(e){return {ok:false,status:0}}
 }
+
 function himYmd(d){const z=n=>String(n).padStart(2,"0");d=d||new Date();return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
+
 async function registerUser(force){
   const today=himYmd(),last=+localStorage.getItem("him_reg_t")||0,dayDone=localStorage.getItem("him_day")===today;
   if(!force&&dayDone&&Date.now()-last<600000)return;
@@ -177,8 +184,10 @@ async function registerUser(force){
     localStorage.setItem("him_day",today);
   }catch(e){localStorage.removeItem("him_reg_t");throw e}
 }
+
 function watchBlocked(){
   const uid=getUserId();
+  if(!testDb)return;
   ["users/"+uid+"/blocked","blocked_users/"+uid].forEach(path=>{
     testDb.ref(path).on("value",s=>{
       if(s.val()===true){
@@ -189,6 +198,7 @@ function watchBlocked(){
     });
   });
 }
+
 function themeInit(){
   const t=localStorage.getItem("him_theme")||"dark";
   document.documentElement.dataset.theme=t;
@@ -212,6 +222,7 @@ function toggleFav(id){
   try{ if(testDb)testDb.ref("favorites/"+getUserId()+"/"+id).set(i>-1?null:true).catch(()=>{}); }catch(e){}
   return i===-1;
 }
+
 function syncFavs(cb){
   try{
     if(!testDb)return;
@@ -222,7 +233,10 @@ function syncFavs(cb){
     }).catch(()=>{});
   }catch(e){}
 }
-function loadApks(onUpdate){ return HIMData.apks(onUpdate).catch(function(err){return []}); }
+
+function loadApks(onUpdate){ 
+  return (typeof HIMData !== 'undefined' && HIMData.apks) ? HIMData.apks(onUpdate).catch(() => []) : Promise.resolve([]); 
+}
 
 document.addEventListener("click",e=>{
   const a=e.target.closest&&e.target.closest("a[target=_blank]");
