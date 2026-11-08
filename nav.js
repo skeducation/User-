@@ -101,7 +101,7 @@ function saveWebsiteError(){}
 
 /* ---- Replace emoji glyphs in shared chrome with SVG icons ---- */
 function enhanceUI(){
-  const navMap={"HOME":"home","ALL APKS":"apps","CHAT":"chat","PROFILE":"user"};
+  const navMap={"HOME":"home","ALL APKS":"apps","TEST SERIES":"trophy","CHAT":"chat","PROFILE":"user"};
   document.querySelectorAll(".bottom-nav .nav-item").forEach(b=>{
     const label=(b.lastChild?.textContent||"").trim().toUpperCase(),n=navMap[label],s=b.querySelector("span");
     if(n&&s){s.innerHTML=icon(n,22);if(n==="chat"&&!b.querySelector(".nav-badge"))s.insertAdjacentHTML("beforeend",'<i class="nav-badge" id="navChatBadge" hidden></i>')}
