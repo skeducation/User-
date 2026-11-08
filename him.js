@@ -22,11 +22,10 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey);
 })();
 
 // Firebase starts on DOMContentLoaded (before every page script, because this file is loaded first).
-// testDb is kept as an alias of db so chat/admin code works with the single new database.
 let db = null, testDb = null, himAuth = null;
-// himAuthReady resolves once Firebase Auth has restored the saved login (or after 7s if Firebase cannot load)
 let _authRes; window.himAuthReady = new Promise(function (r) { _authRes = r; });
 setTimeout(function () { _authRes(); }, 7000);
+
 function initFirebase() {
   try {
     if (!HIM_READY || typeof firebase === "undefined") return;
@@ -38,14 +37,13 @@ function initFirebase() {
     himAuth.onAuthStateChanged(function (u) {
       if (u) { try { localStorage.setItem("him_user_id", u.uid); } catch (e) {} }
       else if (localStorage.getItem("him_logged_in") === "1" && !/(login|signup)\.html$/.test(location.pathname)) {
-        // saved session no longer valid (signed out / old-style login) -> back to sign up
         logoutSession(); location.replace("signup.html");
       }
       _authRes();
     });
   } catch (e) { console.warn("Firebase init failed:", e); }
 }
-// Fresh Firebase ID token for /api/* calls ("" if nobody is signed in)
+
 window.himToken = async function () {
   await window.himAuthReady;
   try { return himAuth && himAuth.currentUser ? await himAuth.currentUser.getIdToken() : ""; } catch (e) { return ""; }
@@ -59,8 +57,9 @@ const LOGO_SM = "icons/logo-96.png";
 const TELEGRAM_URL = "https://t.me/skgnots";
 const TELEGRAM_GROUP = TELEGRAM_URL;
 
-/* Links: open in Chrome / the phone browser (never inside the app) */
-window.openExternal = function (url) { window.open(url, "_blank", "noopener"); };
+window.openExternal = function (url) { 
+  try { window.open(url, "_blank", "noopener"); } catch(e) { location.href = url; } 
+};
 window.haptic = function (k) { try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [20, 40, 20] : 8); } catch (e) {} };
 
 function withTimeout(promise, ms=8000){
@@ -82,23 +81,26 @@ function getUserId(){
 function getUserName(){ return localStorage.getItem("him_user_name")||""; }
 function getUserLoginId(){ return localStorage.getItem("him_login_id")||""; }
 const SESSION_DAYS=30;
+
 function setSession(loginId,name){
   localStorage.setItem("him_login_id",loginId);
   localStorage.setItem("him_user_name",name||loginId);
   localStorage.setItem("him_logged_in","1");
   localStorage.setItem("him_login_at",String(Date.now()));
 }
+
 function logoutSession(){
   ["him_logged_in","him_login_id","him_user_name","him_password_hash","him_login_at"].forEach(k=>localStorage.removeItem(k));
-  sessionStorage.removeItem("him_admin");sessionStorage.removeItem("him_admin_token");sessionStorage.removeItem("him_admin_exp");
+  sessionStorage.removeItem("him_admin"); sessionStorage.removeItem("him_admin_token"); sessionStorage.removeItem("him_admin_exp");
   try{localStorage.removeItem("him_user_id")}catch(e){}
   try{Object.keys(localStorage).filter(k=>/^himc/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
   try{if(himAuth)himAuth.signOut()}catch(e){}
 }
+
 function isLoggedIn(){
   if(localStorage.getItem("him_logged_in")!=="1"||!getUserName())return false;
   const at=+localStorage.getItem("him_login_at")||0;
-  if(!at){localStorage.setItem("him_login_at",String(Date.now()));return true} // old sessions: start the 30-day clock now
+  if(!at){localStorage.setItem("him_login_at",String(Date.now()));return true}
   if(Date.now()-at>SESSION_DAYS*864e5){logoutSession();return false}
   return true;
 }
@@ -120,7 +122,9 @@ async function checkPassword(pw,acc){
   if(acc&&acc.algo==="pbkdf2-sha256"&&acc.salt)return{ok:safeEq(await pbkdf2(pw,acc.salt,acc.iter||PW_ITER),acc.passwordHash),legacy:false};
   return{ok:safeEq(await hashPassword(pw),acc&&acc.passwordHash),legacy:true};
 }
+
 const COMMON_PW=["123456","1234567","12345678","123456789","password","qwerty","111111","000000","abc123","iloveyou","123123","password1","skeducation"];
+
 function idIssue(id){
   id=String(id==null?"":id);
   if(!id)return"Enter a User ID.";
@@ -130,7 +134,7 @@ function idIssue(id){
   if(n<4||n>24)return"User ID must be 4-24 characters.";
   return"";
 }
-function passwordIssue(pw,id,name){
+function passwordIssue(pw){
   if(pw.length<6)return"Password must be at least 6 characters.";
   return"";
 }
@@ -154,17 +158,19 @@ async function hashPassword(pw){
 function accountKey(userId){
   return String(userId||"").trim().toLowerCase().replace(/[.#$/\[\]\s]/g,"_");
 }
-function accountsRef(userId){ return testDb.ref("accounts/"+accountKey(userId)); }
+function accountsRef(userId){ return testDb ? testDb.ref("accounts/"+accountKey(userId)) : null; }
 
 function esc(s){
   return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+
 function toast(msg,type="ok",ms){
   let el=document.getElementById("toast");
   if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el)}
   el.className="toast "+type;el.textContent=msg;el.classList.add("show");
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),ms||(type==="error"?8000:2800));
 }
+
 async function apiPost(url,body){
   try{
     const hd={"Content-Type":"application/json"};
@@ -174,6 +180,7 @@ async function apiPost(url,body){
     return Object.assign({status:r.status},j);
   }catch(e){return {ok:false,status:0}}
 }
+
 function authFailMsg(err){
   const m=String(err&&err.message||err||"")+" "+String(err&&err.code||"");
   if(/timed out/i.test(m))return "⏳ The network or server is slow. Please try again in a little while.";
@@ -181,9 +188,11 @@ function authFailMsg(err){
   if(!navigator.onLine)return "📵 No internet. Check your connection.";
   return "";
 }
+
 async function notifyTelegram(type,p){
   try{return await apiPost("/api/telegram",Object.assign({type},p||{}))}catch(e){return {ok:false}}
 }
+
 async function uploadImageFile(file){
   if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
   const r=await fetch("/api/upload-image",{method:"POST",headers:{"Content-Type":file.type||"application/octet-stream"},body:file});
@@ -191,6 +200,7 @@ async function uploadImageFile(file){
   if(r.ok&&j.ok&&j.url)return j.url;
   throw new Error(j.error||"Image upload failed. Paste an image LINK instead.");
 }
+
 async function dbPing(base){
   try{
     const c=window.AbortController?new AbortController():null,t=setTimeout(()=>c&&c.abort(),5000);
@@ -198,6 +208,7 @@ async function dbPing(base){
     return r.status;
   }catch(e){return 0}
 }
+
 async function dbDiagnose(){
   const pid=firebaseConfig.projectId,cur=String(firebaseConfig.databaseURL).replace(/\/$/,"");
   const st=await dbPing(cur);
@@ -211,14 +222,17 @@ async function dbDiagnose(){
   if(st===0)return "❌ Cannot reach the database. Create a Realtime Database in Firebase (not Firestore), put its URL in FIREBASE_DATABASE_URL (Vercel env), and check your internet.";
   return "❌ Database error ("+st+"). Check FIREBASE_DATABASE_URL in Vercel.";
 }
+
 async function authFailMsgAsync(err){
   const m=String(err&&err.message||err||"");
   if(/timed out/i.test(m))return await dbDiagnose();
   return authFailMsg(err);
 }
-function isImageUrl(url){return /\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i.test(url||"")||/ibb\.co|imgbb\.com/i.test(url||"");}
+
+function isImageUrl(url){return /\.(png|jpe?g|gif|webp|bmp)(\?.*)?$|ibb\.co|imgbb\.com/i.test(url||"");}
 
 function himYmd(d){const z=n=>String(n).padStart(2,"0");d=d||new Date();return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
+
 async function registerUser(force){
   const today=himYmd(),last=+localStorage.getItem("him_reg_t")||0,dayDone=localStorage.getItem("him_day")===today;
   if(!force&&dayDone&&Date.now()-last<600000)return;
@@ -231,16 +245,22 @@ async function registerUser(force){
     localStorage.setItem("him_day",today);
   }catch(e){localStorage.removeItem("him_reg_t");throw e}
 }
+
 async function isBlocked(){
+  if(!testDb)return false;
   const uid=getUserId();
-  const [a,b]=await Promise.all([
-    withTimeout(testDb.ref("users/"+uid+"/blocked").once("value")),
-    withTimeout(testDb.ref("blocked_users/"+uid).once("value"))
-  ]);
-  return a.val()===true||b.val()===true;
+  try {
+    const [a,b]=await Promise.all([
+      withTimeout(testDb.ref("users/"+uid+"/blocked").once("value")),
+      withTimeout(testDb.ref("blocked_users/"+uid).once("value"))
+    ]);
+    return a.val()===true||b.val()===true;
+  } catch(e) { return false; }
 }
+
 function watchBlocked(){
   const uid=getUserId();
+  if(!testDb)return;
   ["users/"+uid+"/blocked","blocked_users/"+uid].forEach(path=>{
     testDb.ref(path).on("value",s=>{
       if(s.val()===true){
@@ -251,7 +271,10 @@ function watchBlocked(){
     });
   });
 }
-function shareUrl(){return withTimeout(testDb.ref("settings/domain").once("value")).then(s=>s.val()||location.origin).catch(()=>location.origin);}
+
+function shareUrl(){
+  return testDb ? withTimeout(testDb.ref("settings/domain").once("value")).then(s=>s.val()||location.origin).catch(()=>location.origin) : Promise.resolve(location.origin);
+}
 
 function themeInit(){
   const t=localStorage.getItem("him_theme")||"dark";
@@ -274,28 +297,8 @@ function updateThemeButtons(){
 }
 document.addEventListener("DOMContentLoaded",themeInit);
 
-function isoMax(a,b){return (a||"")>(b||"")?a:b}
-async function refreshChatMeta(chatRef){
-  const snap=await chatRef.child("messages").once("value"),ms=Object.values(snap.val()||{});
-  if(!ms.length)return chatRef.update({last_message:null,last_sender:null,last_timestamp:null});
-  ms.sort((a,b)=>String(a.timestamp).localeCompare(String(b.timestamp)));
-  const l=ms[ms.length-1];
-  return chatRef.update({last_message:l.text||"Photo",last_sender:l.sender,last_timestamp:l.timestamp});
-}
-function timeAgoShort(iso){
-  if(!iso)return "";
-  const d=new Date(iso),now=new Date(),sec=(now-d)/1000;
-  if(d.toDateString()===now.toDateString())return d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-  if(sec<172800)return "Yesterday";
-  return d.toLocaleDateString([],{day:"numeric",month:"short"});
-}
-
 function idle(fn,timeout){ if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:timeout||2500}); else setTimeout(fn,600); }
 function stateHtml(title,text,btn){ return `<div class="state"><b>${esc(title)}</b>${esc(text||"")}${btn||""}</div>`; }
-function retryBtn(){
-  const why=(window.HIMData&&HIMData.lastError)?'<br><small style="opacity:.6;font-size:10.5px;word-break:break-all">'+esc(String(HIMData.lastError).slice(0,160))+'</small>':"";
-  return why+'<br><button type="button" class="primary" onclick="try{HIMData.clear()}catch(e){}location.reload()">Try again</button>';
-}
 const SKELS={
   list:n=>'<div class="skel-list">'+'<div class="skel"></div>'.repeat(n||4)+'</div>',
   grid:n=>'<div class="skel-grid">'+'<div class="skel"></div>'.repeat(n||6)+'</div>',
@@ -323,13 +326,16 @@ function syncFavs(cb){
     }).catch(()=>{});
   }catch(e){}
 }
-function loadApks(onUpdate){ return HIMData.apks(onUpdate).catch(function(err){console.warn("APKs unavailable:",err);return []}); }
+function loadApks(onUpdate){ 
+  return (typeof HIMData !== 'undefined' && HIMData.apks) ? HIMData.apks(onUpdate).catch(function(err){console.warn("APKs unavailable:",err);return []}) : Promise.resolve([]); 
+}
 
 function apkCard(x){
   const url=safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id);
   return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3><div class="a-meta"><span class="a-chip">MOD</span>${x.size?`<span class="a-chip g">${esc(x.size)}</span>`:""}${x.pin?'<span class="a-chip y">★ Featured</span>':""}</div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button></div>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${url?`<a class="a-dl" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>'}</article>`;
 }
 function bindApkList(list){
+  if(!list)return;
   list.addEventListener("click",e=>{
     const f=e.target.closest(".a-fav");
     if(f){
@@ -341,6 +347,7 @@ function bindApkList(list){
     if(m){const p=m.previousElementSibling;p.classList.toggle("open");m.textContent=p.classList.contains("open")?"Show less":"Read more"}
   });
 }
+
 document.addEventListener("click",e=>{
   const a=e.target.closest&&e.target.closest("a[target=_blank]");
   if(a&&a.href&&/^https?:/i.test(a.href)){e.preventDefault();openExternal(a.href)}
@@ -387,5 +394,6 @@ document.addEventListener("DOMContentLoaded", () => {
         inputEl.addEventListener("keypress", (e) => {
             if(e.key === "Enter") checkSecurityAnswer();
         });
+        generateMathQuestion();
     }
 });
