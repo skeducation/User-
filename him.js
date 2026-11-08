@@ -56,7 +56,7 @@ const APP_NAME = "HIM APP";
 const APP_BY = "BY HIMANSHU";
 const APP_LOGO = "icons/icon-192.png";
 const LOGO_SM = "icons/logo-96.png";
-const TELEGRAM_URL = "https://t.me/skgnots";
+const TELEGRAM_URL = "https://t.me/HIMAPPS";
 const TELEGRAM_GROUP = TELEGRAM_URL;
 
 /* Links: open in Chrome / the phone browser (never inside the app) */
