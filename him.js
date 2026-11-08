@@ -98,7 +98,7 @@ function logoutSession(){
 function isLoggedIn(){
   if(localStorage.getItem("him_logged_in")!=="1"||!getUserName())return false;
   const at=+localStorage.getItem("him_login_at")||0;
-  if(!at){localStorage.setItem("him_login_at",String(Date.now()));return true} // old sessions: start the 30-day clock now
+  if(!at){localStorage.setItem("him_login_at",String(Date.now()));return true}
   if(Date.now()-at>SESSION_DAYS*864e5){logoutSession();return false}
   return true;
 }
@@ -120,33 +120,23 @@ async function checkPassword(pw,acc){
   if(acc&&acc.algo==="pbkdf2-sha256"&&acc.salt)return{ok:safeEq(await pbkdf2(pw,acc.salt,acc.iter||PW_ITER),acc.passwordHash),legacy:false};
   return{ok:safeEq(await hashPassword(pw),acc&&acc.passwordHash),legacy:true};
 }
-const COMMON_PW=["123456","1234567","12345678","123456789","password","qwerty","111111","000000","abc123","iloveyou","123123","password1","skeducation"];
 function idIssue(id){
   id=String(id==null?"":id);
   if(!id)return"Enter a User ID.";
   if(/\s/.test(id))return"User ID cannot contain spaces.";
-  if(/[\u0000-\u001f\u007f]/.test(id))return"User ID contains an invalid character.";
   var n=[...id].length;
   if(n<4||n>24)return"User ID must be 4-24 characters.";
   return"";
 }
-function passwordIssue(pw,id,name){
+function passwordIssue(pw){
   if(pw.length<6)return"Password must be at least 6 characters.";
   return"";
 }
 function passwordStrength(pw){let n=0;if(pw.length>=6)n++;if(pw.length>=10)n++;if(/[A-Z]/.test(pw)&&/[a-z]/.test(pw))n++;if(/\d/.test(pw))n++;if(/[^A-Za-z0-9]/.test(pw))n++;return Math.min(4,Math.max(pw?1:0,n-1))}
 
-function lockGet(n){try{return JSON.parse(localStorage.getItem("him_lk_"+n)||"{}")}catch(e){return{}}}
-function lockLeft(names){return 0}
-function lockFail(n,limit){}
-function lockClear(n){}
-function fmtWait(sec){return sec>=60?Math.ceil(sec/60)+" minute":sec+" second"}
-
 function safeUrl(u){
   try{u=String(u||"").trim();if(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u))u="https://"+u;const x=new URL(u);return(x.protocol==="https:"||x.protocol==="http:")?x.href:""}catch(e){return""}
 }
-function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}}
-
 async function hashPassword(pw){
   const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pw));
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
@@ -174,50 +164,6 @@ async function apiPost(url,body){
     return Object.assign({status:r.status},j);
   }catch(e){return {ok:false,status:0}}
 }
-function authFailMsg(err){
-  const m=String(err&&err.message||err||"")+" "+String(err&&err.code||"");
-  if(/timed out/i.test(m))return "⏳ The network or server is slow. Please try again in a little while.";
-  if(/permission[_ ]denied/i.test(m))return "🔒 The server did not allow this. Ask the admin to create an ID and password for you.";
-  if(!navigator.onLine)return "📵 No internet. Check your connection.";
-  return "";
-}
-async function notifyTelegram(type,p){
-  try{return await apiPost("/api/telegram",Object.assign({type},p||{}))}catch(e){return {ok:false}}
-}
-async function uploadImageFile(file){
-  if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
-  const r=await fetch("/api/upload-image",{method:"POST",headers:{"Content-Type":file.type||"application/octet-stream"},body:file});
-  const j=await r.json().catch(()=>({}));
-  if(r.ok&&j.ok&&j.url)return j.url;
-  throw new Error(j.error||"Image upload failed. Paste an image LINK instead.");
-}
-async function dbPing(base){
-  try{
-    const c=window.AbortController?new AbortController():null,t=setTimeout(()=>c&&c.abort(),5000);
-    const r=await fetch(String(base).replace(/\/$/,"")+"/.json?shallow=true",c?{signal:c.signal}:{});clearTimeout(t);
-    return r.status;
-  }catch(e){return 0}
-}
-async function dbDiagnose(){
-  const pid=firebaseConfig.projectId,cur=String(firebaseConfig.databaseURL).replace(/\/$/,"");
-  const st=await dbPing(cur);
-  if(st===401||st===403)return "🔒 Database rules are blocking this. Publish the rules from firebase-rules.json (Firebase console > Realtime Database > Rules).";
-  if(st===200)return "⏳ Database is reachable but slow. Please try again.";
-  const alt=["https://"+pid+"-default-rtdb.asia-southeast1.firebasedatabase.app","https://"+pid+"-default-rtdb.europe-west1.firebasedatabase.app","https://"+pid+"-default-rtdb.firebaseio.com","https://"+pid+".firebaseio.com"].filter(u=>u!==cur);
-  const res=await Promise.all(alt.map(async u=>[u,await dbPing(u)]));
-  const hit=res.find(x=>x[1]===200||x[1]===401||x[1]===403);
-  if(hit)return "🛠 Wrong FIREBASE_DATABASE_URL. Your database is at: "+hit[0]+" — set this as FIREBASE_DATABASE_URL in Vercel and redeploy."+((hit[1]===401||hit[1]===403)?" (Also set Rules to read/write true.)":"");
-  if(st===404)return "❌ Realtime Database not created. Firebase console > Build > Realtime Database > Create Database (not Firestore!), then put its URL in FIREBASE_DATABASE_URL (Vercel env).";
-  if(st===0)return "❌ Cannot reach the database. Create a Realtime Database in Firebase (not Firestore), put its URL in FIREBASE_DATABASE_URL (Vercel env), and check your internet.";
-  return "❌ Database error ("+st+"). Check FIREBASE_DATABASE_URL in Vercel.";
-}
-async function authFailMsgAsync(err){
-  const m=String(err&&err.message||err||"");
-  if(/timed out/i.test(m))return await dbDiagnose();
-  return authFailMsg(err);
-}
-function isImageUrl(url){return /\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i.test(url||"")||/ibb\.co|imgbb\.com/i.test(url||"");}
-
 function himYmd(d){const z=n=>String(n).padStart(2,"0");d=d||new Date();return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
 async function registerUser(force){
   const today=himYmd(),last=+localStorage.getItem("him_reg_t")||0,dayDone=localStorage.getItem("him_day")===today;
@@ -231,14 +177,6 @@ async function registerUser(force){
     localStorage.setItem("him_day",today);
   }catch(e){localStorage.removeItem("him_reg_t");throw e}
 }
-async function isBlocked(){
-  const uid=getUserId();
-  const [a,b]=await Promise.all([
-    withTimeout(testDb.ref("users/"+uid+"/blocked").once("value")),
-    withTimeout(testDb.ref("blocked_users/"+uid).once("value"))
-  ]);
-  return a.val()===true||b.val()===true;
-}
 function watchBlocked(){
   const uid=getUserId();
   ["users/"+uid+"/blocked","blocked_users/"+uid].forEach(path=>{
@@ -251,8 +189,6 @@ function watchBlocked(){
     });
   });
 }
-function shareUrl(){return withTimeout(testDb.ref("settings/domain").once("value")).then(s=>s.val()||location.origin).catch(()=>location.origin);}
-
 function themeInit(){
   const t=localStorage.getItem("him_theme")||"dark";
   document.documentElement.dataset.theme=t;
@@ -261,46 +197,9 @@ function toggleTheme(){
   const t=document.documentElement.dataset.theme==="dark"?"light":"dark";
   document.documentElement.dataset.theme=t;
   localStorage.setItem("him_theme",t);
-  updateThemeButtons();
   if(window.tgSyncColors)window.tgSyncColors();
 }
-function updateThemeButtons(){
-  document.querySelectorAll(".sk-theme-toggle").forEach(b=>{
-    const light=document.documentElement.dataset.theme==="light";
-    if(typeof icon==="function")b.innerHTML=icon(light?"moon":"sun",19);else b.textContent=light?"🌙":"☀️";
-    b.title=light?"Dark mode":"Light mode";
-    b.setAttribute("aria-label",b.title);
-  });
-}
 document.addEventListener("DOMContentLoaded",themeInit);
-
-function isoMax(a,b){return (a||"")>(b||"")?a:b}
-async function refreshChatMeta(chatRef){
-  const snap=await chatRef.child("messages").once("value"),ms=Object.values(snap.val()||{});
-  if(!ms.length)return chatRef.update({last_message:null,last_sender:null,last_timestamp:null});
-  ms.sort((a,b)=>String(a.timestamp).localeCompare(String(b.timestamp)));
-  const l=ms[ms.length-1];
-  return chatRef.update({last_message:l.text||"Photo",last_sender:l.sender,last_timestamp:l.timestamp});
-}
-function timeAgoShort(iso){
-  if(!iso)return "";
-  const d=new Date(iso),now=new Date(),sec=(now-d)/1000;
-  if(d.toDateString()===now.toDateString())return d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-  if(sec<172800)return "Yesterday";
-  return d.toLocaleDateString([],{day:"numeric",month:"short"});
-}
-
-function idle(fn,timeout){ if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:timeout||2500}); else setTimeout(fn,600); }
-function stateHtml(title,text,btn){ return `<div class="state"><b>${esc(title)}</b>${esc(text||"")}${btn||""}</div>`; }
-function retryBtn(){
-  const why=(window.HIMData&&HIMData.lastError)?'<br><small style="opacity:.6;font-size:10.5px;word-break:break-all">'+esc(String(HIMData.lastError).slice(0,160))+'</small>':"";
-  return why+'<br><button type="button" class="primary" onclick="try{HIMData.clear()}catch(e){}location.reload()">Try again</button>';
-}
-const SKELS={
-  list:n=>'<div class="skel-list">'+'<div class="skel"></div>'.repeat(n||4)+'</div>',
-  grid:n=>'<div class="skel-grid">'+'<div class="skel"></div>'.repeat(n||6)+'</div>',
-  row:()=>'<div class="skel-row"><div class="skel"></div><div class="skel"></div></div>'
-};
 
 function favKey(){ return "him_fav_"+getUserId(); }
 function getFavs(){ try{ return JSON.parse(localStorage.getItem(favKey())||"[]"); }catch(e){ return []; } }
@@ -323,69 +222,9 @@ function syncFavs(cb){
     }).catch(()=>{});
   }catch(e){}
 }
-function loadApks(onUpdate){ return HIMData.apks(onUpdate).catch(function(err){console.warn("APKs unavailable:",err);return []}); }
+function loadApks(onUpdate){ return HIMData.apks(onUpdate).catch(function(err){return []}); }
 
-function apkCard(x){
-  const url=safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id);
-  return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3><div class="a-meta"><span class="a-chip">MOD</span>${x.size?`<span class="a-chip g">${esc(x.size)}</span>`:""}${x.pin?'<span class="a-chip y">★ Featured</span>':""}</div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button></div>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${url?`<a class="a-dl" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>'}</article>`;
-}
-function bindApkList(list){
-  list.addEventListener("click",e=>{
-    const f=e.target.closest(".a-fav");
-    if(f){
-      const on=toggleFav(f.dataset.fav);f.classList.toggle("on",on);f.setAttribute("aria-pressed",on);haptic("ok");
-      toast(on?"Added to Favourite APK ❤️":"Removed from favourites");
-      list.dispatchEvent(new CustomEvent("favchange",{detail:{id:f.dataset.fav,on}}));return;
-    }
-    const m=e.target.closest(".a-more");
-    if(m){const p=m.previousElementSibling;p.classList.toggle("open");m.textContent=p.classList.contains("open")?"Show less":"Read more"}
-  });
-}
 document.addEventListener("click",e=>{
   const a=e.target.closest&&e.target.closest("a[target=_blank]");
   if(a&&a.href&&/^https?:/i.test(a.href)){e.preventDefault();openExternal(a.href)}
-});
-
-/* ---------- SECURITY VERIFICATION (MATH ADDITION) LOGIC ---------- */
-let mathNum1, mathNum2, mathCorrectAns;
-
-function generateMathQuestion() {
-    mathNum1 = Math.floor(Math.random() * 89) + 10;
-    mathNum2 = Math.floor(Math.random() * 89) + 10;
-    mathCorrectAns = mathNum1 + mathNum2;
-    const qEl = document.getElementById("verifyQuestion");
-    if(qEl) qEl.textContent = `${mathNum1} + ${mathNum2} = ?`;
-}
-
-function checkSecurityAnswer() {
-    const inputEl = document.getElementById("verifyInput");
-    const errorEl = document.getElementById("verifyError");
-    if (!inputEl) return;
-    const userAns = parseInt(inputEl.value);
-
-    if (userAns === mathCorrectAns) {
-        const verifyScreen = document.getElementById("securityVerifyScreen");
-        if(verifyScreen) {
-            verifyScreen.style.opacity = '0';
-            setTimeout(() => verifyScreen.remove(), 500);
-        }
-    } else {
-        if(errorEl) errorEl.textContent = "❌ Wrong Answer! Try again.";
-        inputEl.value = "";
-        inputEl.style.borderColor = "#ff4d4d";
-        generateMathQuestion();
-        setTimeout(() => {
-            if(errorEl) errorEl.textContent = "";
-            inputEl.style.borderColor = "rgba(0, 242, 254, 0.3)";
-        }, 2000);
-    }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-    const inputEl = document.getElementById("verifyInput");
-    if(inputEl) {
-        inputEl.addEventListener("keypress", (e) => {
-            if(e.key === "Enter") checkSecurityAnswer();
-        });
-    }
 });
