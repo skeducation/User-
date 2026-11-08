@@ -2,20 +2,10 @@
 import { guard } from './_lib/bot.js';
 
 export default function handler(req, res) {
-  // 1. allowNav ko false kar diya taaki direct browser navigation block ho jaye
+  // 1. allowNav ko false rakha hai taaki direct browser navigation block rahe
   if (!guard(req, res, { name: 'config', limit: +process.env.RATE_DATA || 120, allowNav: false })) return;
 
-  // 2. Referer Check: Ye ensure karega ki request sirf aapki apni website se aayi hai
-  const referer = req.headers.referer || '';
-  const host = req.headers.host || '';
-  
-  // Agar request website ke domain se match nahi karti, toh access deny kar dein
-  let refHost = '';
-  try { refHost = new URL(referer).host; } catch (e) {}
-  if (refHost !== host) {
-    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    return res.status(403).send('// Access Denied');
-  }
+  // (Note: Strict Referer check yahan se hata diya gaya hai taaki Android WebView / mobile browsers mein app freeze na ho)
 
   const e = process.env;
   const c = { 
