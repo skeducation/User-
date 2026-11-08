@@ -20,11 +20,14 @@ export function guard(req, res, { name, limit = 60, allowNav = false }) {
   const ua = String(h['user-agent'] || '');
   if (ua.length < 20 || BAD_UA.test(ua)) return deny(res, 403, 'bot');
 
-  // A real browser tells us the request comes from OUR OWN page. curl / scripts / 3rd-party panels usually do not.
-  const sfs = h['sec-fetch-site'];
-  let ok = false;
-  if (sfs) ok = sfs === 'same-origin' || sfs === 'same-site' || (allowNav && sfs === 'none');
-  else { try { ok = new URL(h.origin || h.referer || '').host === h.host; } catch (e) { ok = false; } }
+  // Same-origin check. Some Android WebViews omit or misreport Sec-Fetch-Site;
+  // prefer a matching Origin/Referer when present, then fall back to Fetch Metadata.
+  const sfs = String(h['sec-fetch-site'] || '').toLowerCase();
+  const reqHost = String(h.host || '').toLowerCase();
+  let sourceHost = '';
+  try { sourceHost = new URL(h.origin || h.referer || '').host.toLowerCase(); } catch (e) {}
+  const sourceMatches = !!(reqHost && sourceHost && sourceHost === reqHost);
+  let ok = sourceMatches || sfs === 'same-origin' || sfs === 'same-site' || (allowNav && sfs === 'none');
   if (!ok) return deny(res, 403, 'bot');
 
   // rate limit per IP + endpoint (1 minute window)
