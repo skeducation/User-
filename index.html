@@ -1,35 +1,12 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>HIM APP</title>
-<meta name="theme-color" content="#0A0A18">
-<meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place.">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css">
-
-<script src="/api/config"></script>
-<script src="him.js"></script>
-<script src="data.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-<script defer src="nav.js"></script>
-
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js"></script>
 <style>
 /* --- PERFECT FIXED SPLASH SCREEN --- */
 #splashScreen {
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
     width: 100%;
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
-    contain: strict;
+    height: 100%;
     background-color: #030509;
     background-image: 
         radial-gradient(circle at 50% 40%, rgba(0, 242, 254, 0.08) 0%, transparent 60%),
@@ -41,67 +18,7 @@
     justify-content: center;
     align-items: center;
     z-index: 99999;
-    transition: opacity 0.4s ease, visibility 0.4s ease;
-    pointer-events: auto;
-}
-
-#splashScreen.hide {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-}
-
-/* ===== NEON ELECTRIC LIGHT BEAMS ===== */
-.splash-beams {
-    position: absolute;
-    left: 50%;
-    top: 40%;
-    width: 0;
-    height: 0;
-    z-index: 1;
-    pointer-events: none;
-}
-.beam {
-    position: absolute;
-    left: 0;
-    top: -45px;
-    width: 85vmax;
-    height: 90px;
-    transform-origin: 0 50%;
-    opacity: .9;
-    animation:
-        beamSpin var(--d, 10s) linear infinite var(--dir, normal),
-        electricFlicker var(--b, 2.4s) steps(1, end) infinite;
-    will-change: transform;
-}
-
-.beam::before, .beam::after { content: ""; position: absolute; inset: 0; }
-.beam::before {
-    background: linear-gradient(90deg, transparent 0%, rgba(var(--c), .55) 12%, rgba(var(--c), .22) 60%, transparent 100%);
-    clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%);
-}
-.beam::after {
-    background: linear-gradient(90deg, transparent 0%, #fff 9%, rgba(var(--c), .95) 45%, transparent 100%);
-    clip-path: polygon(0 49%, 100% 40%, 100% 60%, 0 51%);
-}
-
-.beam:nth-child(1) { --c: 0,240,255;   --d: 2.2s; --dir: normal;  --b: 1.2s; --a: 0deg;   }
-.beam:nth-child(2) { --c: 255,0,234;   --d: 3.0s; --dir: reverse; --b: 1.5s; --a: 60deg;  }
-.beam:nth-child(3) { --c: 57,255,20;   --d: 2.5s; --dir: normal;  --b: 1.3s; --a: 120deg; }
-.beam:nth-child(4) { --c: 255,238,0;   --d: 3.5s; --dir: reverse; --b: 1.0s; --a: 180deg; }
-.beam:nth-child(5) { --c: 255,49,49;   --d: 2.8s; --dir: normal;  --b: 1.6s; --a: 240deg; }
-.beam:nth-child(6) { --c: 138,46,255;  --d: 4.0s; --dir: reverse; --b: 1.4s; --a: 300deg; }
-
-@keyframes beamSpin {
-    from { transform: rotate(var(--a)); }
-    to   { transform: rotate(calc(var(--a) + 360deg)); }
-}
-@keyframes electricFlicker {
-    0%, 10%, 19%, 51%, 80%, 100% { opacity: 1; }
-    7% { opacity: .25; }
-    16% { opacity: .4; }
-    48% { opacity: .2; }
-    77% { opacity: .3; }
+    transition: opacity 0.6s ease;
 }
 
 .splash-center {
@@ -110,7 +27,6 @@
     align-items: center;
     justify-content: center;
     position: relative;
-    z-index: 2;
     width: 280px;
 }
 
@@ -142,6 +58,7 @@
     animation: spinReverse 10s linear infinite;
 }
 
+/* Fixed Conic Gradient Ring so no part disappears */
 .spinning-neon-ring {
     position: absolute;
     width: 116px;
@@ -151,11 +68,18 @@
     -webkit-mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
     mask: radial-gradient(farthest-side, transparent 82%, #fff 83%);
     animation: spinRing 1.5s linear infinite;
-    will-change: transform;
+    filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.7));
 }
 
-@keyframes spinRing { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-@keyframes spinReverse { 0% { transform: rotate(360deg); } 100% { transform: rotate(0deg); } }
+@keyframes spinRing {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes spinReverse {
+    0% { transform: rotate(360deg); }
+    100% { transform: rotate(0deg); }
+}
 
 .splash-app-icon {
     position: relative;
@@ -201,12 +125,10 @@
 
 .progress-bar-fill {
     height: 100%;
-    width: 100%;
-    transform: scaleX(0);
-    transform-origin: left center;
+    width: 0%;
     background: linear-gradient(90deg, #7f00ff, #00f2fe);
     box-shadow: 0 0 12px #00f2fe;
-    will-change: transform;
+    transition: width 0.1s linear;
 }
 
 .splash-system-status {
@@ -234,6 +156,7 @@
     font-family: sans-serif;
 }
 
+/* --- COLORFUL THEME OVERRIDES --- */
 :root {
     --card-border: rgba(0, 242, 254, 0.25) !important;
     --card-bg: linear-gradient(135deg, rgba(19, 27, 46, 0.7), rgba(11, 15, 25, 0.9)) !important;
@@ -252,16 +175,8 @@
 </head>
 <body>
 
+<!-- Advanced Fixed Splash Screen -->
 <div id="splashScreen">
-    <div class="splash-beams">
-        <div class="beam"></div>
-        <div class="beam"></div>
-        <div class="beam"></div>
-        <div class="beam"></div>
-        <div class="beam"></div>
-        <div class="beam"></div>
-    </div>
-
     <div class="splash-center">
         <div class="ring-container">
             <div class="radar-ring-1"></div>
@@ -273,6 +188,7 @@
         </div>
         <div class="splash-app-title">HIM APP</div>
         
+        <!-- Progress Bar Line -->
         <div class="progress-bar-container">
             <div class="progress-bar-fill" id="progressBarFill"></div>
         </div>
@@ -285,202 +201,84 @@
     </div>
 </div>
 
-<div class="app">
-    <header class="topbar">
-        <div class="brand">
-            <img src="icons/logo-96.png" width="36" height="36" alt="HIM APP">
-            <div><span>HIM APP</span><small>BY HIMANSHU</small></div>
-        </div>
-        <button class="icon-btn menu-btn" type="button" aria-label="Menu" onclick="openDrawer()">☰</button>
-    </header>
-
-    <main class="content">
-        <div class="hello" id="hello"></div>
-        <section class="banner">
-            <div class="banner-track" id="bannerTrack"><div class="banner-slide skel"></div></div>
-            <div class="dots" id="bannerDots"></div>
-        </section>
-        <div class="section-head"><h2>Quick Access</h2></div>
-        <div class="six-grid" id="quickGrid"></div>
-        <div class="big-welcome">WELCOME TO HIM APP<span>Best Mod APKs • 100% Free</span></div>
-        <div class="footer-credit"><b>HIM APP</b>𝙿𝙾𝚆𝙴𝚁𝙳 𝙱𝚈. ✨Himanshu 𝚓𝚒𝚒 ✨</div>
-    </main>
-
-    <nav class="bottom-nav">
-        <button type="button" class="nav-item active"><span>⌂</span>HOME</button>
-        <button type="button" class="nav-item" onclick="nav('apks.html')"><span>▣</span>ALL APKS</button>
-        <button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button>
-        <button type="button" class="nav-item" onclick="nav('profile.html')"><span>●</span>PROFILE</button>
-    </nav>
-</div>
-
-<div class="drawer-back" id="drawerBack" onclick="if(event.target===this)closeDrawer()">
-    <aside class="drawer">
-        <div class="drawer-head">
-            <img src="icons/logo-96.png" width="44" height="44" alt="HIM APP">
-            <div><h2>HIM APP</h2><small>BY HIMANSHU</small></div>
-        </div>
-        <div class="drawer-section">Menu</div>
-        <button class="drawer-link" onclick="closeDrawer()"><i data-icon="home"></i><b>Home</b></button>
-        <button class="drawer-link" onclick="nav('apks.html')"><i data-icon="crown"></i><b>ALL APK 👑</b></button>
-        <button class="drawer-link" onclick="nav('favourites.html')"><i data-icon="heart"></i><b>Favourite APK</b></button>
-        <button class="drawer-link" onclick="nav('profile.html')"><i data-icon="settings"></i><b>Settings</b></button>
-        <button class="drawer-link" onclick="nav('chat.html')"><i data-icon="chat"></i><b>Chat (support)</b></button>
-        <button class="drawer-link" onclick="nav('profile.html#rate')"><i data-icon="star"></i><b>Rate</b></button>
-        <button class="drawer-link" onclick="openShare()"><i data-icon="share"></i><b>Share</b></button>
-        <div class="drawer-section">Mods</div>
-        <button class="drawer-link" onclick="nav('apks.html')"><i data-icon="android"></i><b>Mod APKs</b></button>
-        <button class="drawer-link" onclick="nav('apks.html')"><i data-icon="globe"></i><b>Mod Sites</b></button>
-        <button class="link" onclick="openExternal(TELEGRAM_URL)"><i data-icon="plane"></i><b>Telegram</b></button>
-        <button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button>
-    </aside>
-</div>
-
-<div class="install-banner" id="installBanner">
-    <img src="icons/logo-96.png" width="40" height="40" alt="">
-    <div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div>
-    <button id="installBtn">Install</button>
-    <button class="x" id="installClose">×</button>
-</div>
-
-<div id="toast"></div>
-
+<div class="app"><header class="topbar"><div class="brand"><img src="icons/logo-96.png" width="36" height="36" alt="HIM APP"><div><span>HIM APP</span><small>BY HIMANSHU</small></div></div><button class="icon-btn menu-btn" type="button" aria-label="Menu" onclick="openDrawer()">☰</button></header>
+<main class="content"><div class="hello" id="hello"></div>
+<section class="banner"><div class="banner-track" id="bannerTrack"><div class="banner-slide skel"></div></div><div class="dots" id="bannerDots"></div></section>
+<div class="section-head"><h2>Quick Access</h2></div><div class="six-grid" id="quickGrid"></div>
+<div class="big-welcome">WELCOME TO HIM APP<span>Best Mod APKs • 100% Free</span></div>
+<div class="footer-credit"><b>HIM APP</b>𝙿𝙾𝚆𝙴𝚁𝙳 𝙱𝚈. ✨Himanshu 𝚓𝚒𝚒 ✨</div></main>
+<nav class="bottom-nav"><button type="button" class="nav-item active"><span>⌂</span>HOME</button><button type="button" class="nav-item" onclick="nav('apks.html')"><span>▣</span>ALL APKS</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button><button type="button" class="nav-item" onclick="nav('profile.html')"><span>●</span>PROFILE</button></nav></div>
+<div class="drawer-back" id="drawerBack" onclick="if(event.target===this)closeDrawer()"><aside class="drawer"><div class="drawer-head"><img src="icons/logo-96.png" width="44" height="44" alt="HIM APP"><div><h2>HIM APP</h2><small>BY HIMANSHU</small></div></div><div class="drawer-section">Menu</div>
+<button class="drawer-link" onclick="closeDrawer()"><i data-icon="home"></i><b>Home</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="crown"></i><b>ALL APK 👑</b></button><button class="drawer-link" onclick="nav('favourites.html')"><i data-icon="heart"></i><b>Favourite APK</b></button><button class="drawer-link" onclick="nav('profile.html')"><i data-icon="settings"></i><b>Settings</b></button><button class="drawer-link" onclick="nav('chat.html')"><i data-icon="chat"></i><b>Chat (support)</b></button><button class="drawer-link" onclick="nav('profile.html#rate')"><i data-icon="star"></i><b>Rate</b></button><button class="drawer-link" onclick="openShare()"><i data-icon="share"></i><b>Share</b></button>
+<div class="drawer-section">Mods</div><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="android"></i><b>Mod APKs</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="globe"></i><b>Mod Sites</b></button><button class="drawer-link" onclick="openExternal(TELEGRAM_URL)"><i data-icon="plane"></i><b>Telegram</b></button>
+<button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
+<div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 <script>
-// OPTIMIZED FAST SPLASH ENGINE
-const totalDuration = 2200; // Fast 2.2 Sec (No Lag)
-const splashStart = performance.now();
-const pEl = document.getElementById('splashProgress');
-const pBarFill = document.getElementById('progressBarFill');
-let lastPct = -1;
+let pCount = 0;
+const totalDuration = 5000; 
+const intervalTime = 50; 
+const incrementPerStep = 100 / (totalDuration / intervalTime);
 
-function splashTick(now) {
-    const p = Math.min(1, (now - splashStart) / totalDuration);
-    const pct = Math.floor(p * 100);
-    if (pct !== lastPct) {
-        lastPct = pct;
-        if (pEl) pEl.textContent = pct + '%';
-        if (pBarFill) pBarFill.style.transform = 'scaleX(' + p + ')';
+const pInterval = setInterval(() => {
+    pCount += incrementPerStep;
+    if (pCount >= 100) {
+        pCount = 100;
+        clearInterval(pInterval);
+        setTimeout(() => {
+            const splash = document.getElementById('splashScreen');
+            if(splash) {
+                splash.style.opacity = '0';
+                setTimeout(() => splash.remove(), 600);
+            }
+        }, 200);
     }
-    if (p < 1) {
-        requestAnimationFrame(splashTick);
-    } else {
-        const splash = document.getElementById('splashScreen');
-        if (splash) {
-            splash.classList.add('hide');
-            setTimeout(() => splash.remove(), 400);
-        }
-    }
+    const currentPercent = Math.floor(pCount);
+    const pEl = document.getElementById('splashProgress');
+    const pBarFill = document.getElementById('progressBarFill');
+    
+    if(pEl) pEl.textContent = currentPercent + '%';
+    if(pBarFill) pBarFill.style.width = currentPercent + '%';
+}, intervalTime);
+
+document.addEventListener("DOMContentLoaded",function(){
+if(!requireApp())return;
+document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋`;
+setupInstall();
+idle(function(){registerUser().catch(()=>{});watchBlocked()},2000);
+(function renderQuickGrid(){
+  const T=(href,ic,cls,t,sub,idAttr,ext)=>`<a class="feature" href="${href}"${ext?' target="_blank" rel="noopener"':''}><div class="ico ${cls}">${icon(ic,22)}</div><div class="tx"><b>${t}</b><small${idAttr?` id="${idAttr}"`:""}>${sub}</small></div></a>`;
+  document.getElementById("quickGrid").innerHTML=
+    T("apks.html","crown","","ALL APK 👑","Browse everything","allCount")+
+    T("favourites.html","heart","c2","Favourite APK","Your saved apps","favCount")+
+    T("apks.html","android","c3","Mod APK","Apps & games","apkCount")+
+    T("apks.html","globe","c4","Mod Site","Useful sites","")+
+    T(TELEGRAM_URL,"plane","c5","Telegram","Join the channel","",true)+
+    T("chat.html","chat","c2","Support","Chat with admin","");
+})();
+setTimeout(()=>himJoinPopup(),1400);
+
+function counts(d){
+  const n=d.length,f=getFavs().filter(id=>d.some(x=>x.id===id)).length;
+  const a=document.getElementById("allCount"),b=document.getElementById("apkCount"),c=document.getElementById("favCount");
+  if(a&&n)a.textContent=n+" apps";if(b&&n)b.textContent=n+" apps";if(c)c.textContent=f?f+" saved":"Your saved apps";
 }
-requestAnimationFrame(splashTick);
+loadApks(counts).then(counts);syncFavs(()=>loadApks().then(counts));
 
-// Fallback safety to remove splash screen no matter what happens
-setTimeout(() => {
-    const splash = document.getElementById('splashScreen');
-    if (splash) splash.remove();
-}, 3000);
-
-document.addEventListener("DOMContentLoaded", function() {
-    try {
-        if (typeof requireApp === 'function' && !requireApp()) return;
-
-        const helloEl = document.getElementById("hello");
-        if (helloEl && typeof getUserName === 'function') {
-            helloEl.innerHTML = `Hello <b>${esc(getUserName())}</b> 👋`;
-        }
-
-        if (typeof setupInstall === 'function') setupInstall();
-
-        if (typeof idle === 'function') {
-            idle(function() {
-                if (typeof registerUser === 'function') registerUser().catch(() => {});
-                if (typeof watchBlocked === 'function') watchBlocked();
-            }, 1000);
-        }
-
-        (function renderQuickGrid() {
-            const grid = document.getElementById("quickGrid");
-            if (!grid) return;
-            const T = (href, ic, cls, t, sub, idAttr, ext) => 
-                `<a class="feature" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ''}><div class="ico ${cls}">${typeof icon === 'function' ? icon(ic, 22) : ''}</div><div class="tx"><b>${t}</b><small${idAttr ? ` id="${idAttr}"` : ""}>${sub}</small></div></a>`;
-            
-            grid.innerHTML =
-                T("apks.html", "crown", "", "ALL APK 👑", "Browse everything", "allCount") +
-                T("favourites.html", "heart", "c2", "Favourite APK", "Your saved apps", "favCount") +
-                T("apks.html", "android", "c3", "Mod APK", "Apps & games", "apkCount") +
-                T("apks.html", "globe", "c4", "Mod Site", "Useful sites", "") +
-                T(window.TELEGRAM_URL || "#", "plane", "c5", "Telegram", "Join the channel", "", true) +
-                T("chat.html", "chat", "c2", "Support", "Chat with admin", "");
-        })();
-
-        if (typeof himJoinPopup === 'function') {
-            setTimeout(() => himJoinPopup(), 1400);
-        }
-
-        function counts(d) {
-            if (!d || !Array.isArray(d)) return;
-            const n = d.length;
-            const favs = typeof getFavs === 'function' ? getFavs() : [];
-            const f = favs.filter(id => d.some(x => x.id === id)).length;
-            
-            const a = document.getElementById("allCount");
-            const b = document.getElementById("apkCount");
-            const c = document.getElementById("favCount");
-            
-            if (a && n) a.textContent = n + " apps";
-            if (b && n) b.textContent = n + " apps";
-            if (c) c.textContent = f ? f + " saved" : "Your saved apps";
-        }
-
-        if (typeof loadApks === 'function') {
-            loadApks(counts).then(counts).catch(() => {});
-            if (typeof syncFavs === 'function') {
-                syncFavs(() => loadApks().then(counts).catch(() => {}));
-            }
-        }
-
-        const state = { bi: 0, timer: null, sig: "" };
-        function renderBanners(arr) {
-            const track = document.getElementById("bannerTrack");
-            const dots = document.getElementById("bannerDots");
-            if (!track || !dots) return;
-
-            const defaultLogo = window.APP_LOGO || "icons/logo-96.png";
-            if (!arr || !arr.length) arr = [{ image: defaultLogo, title: "HIM APP" }];
-
-            const sig = JSON.stringify(arr.map(x => x.image));
-            if (sig === state.sig) return;
-            state.sig = sig;
-
-            clearInterval(state.timer);
-            state.bi = 0;
-            track.style.transform = "";
-
-            track.innerHTML = arr.map((x, i) => 
-                `<div class="banner-slide"><img src="${typeof esc === 'function' ? esc(x.image) : x.image}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="640" height="360" alt="${typeof esc === 'function' ? esc(x.title || "Banner") : "Banner"}" onerror="this.onerror=null;this.src='${defaultLogo}'"></div>`
-            ).join("");
-
-            dots.innerHTML = arr.length > 1 ? arr.map((_, i) => `<i class="dot ${i === 0 ? "active" : ""}"></i>`).join("") : "";
-
-            if (arr.length > 1) {
-                const go = i => {
-                    state.bi = (i + arr.length) % arr.length;
-                    track.style.transform = `translateX(-${state.bi * 100}%)`;
-                    [...dots.children].forEach((d, n) => d.classList.toggle("active", n === state.bi));
-                };
-                state.timer = setInterval(() => { if (!document.hidden) go(state.bi + 1); }, 4000);
-            }
-        }
-
-        if (typeof HIMData !== 'undefined' && HIMData.banners) {
-            HIMData.banners(d => renderBanners(d)).then(d => renderBanners(d)).catch(() => renderBanners([]));
-        } else {
-            renderBanners([]);
-        }
-
-    } catch (err) {
-        console.error("App Init Error:", err);
-    }
+const state={bi:0,timer:null,sig:""};
+function renderBanners(arr){
+  if(!arr.length)arr=[{image:APP_LOGO,title:"HIM APP"}];
+  const sig=JSON.stringify(arr.map(x=>x.image));if(sig===state.sig)return;state.sig=sig;
+  clearInterval(state.timer);state.bi=0;
+  const track=document.getElementById("bannerTrack"),dots=document.getElementById("bannerDots");
+  track.style.transform="";
+  track.innerHTML=arr.map((x,i)=>`<div class="banner-slide"><img src="${esc(x.image)}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async" width="640" height="360" alt="${esc(x.title||"Banner")}" onerror="this.onerror=null;this.src='${APP_LOGO}'"></div>`).join("");
+  dots.innerHTML=arr.length>1?arr.map((_,i)=>`<i class="dot ${i===0?"active":""}"></i>`).join(""):"";
+  if(arr.length>1){
+    const go=i=>{state.bi=(i+arr.length)%arr.length;track.style.transform=`translateX(-${state.bi*100}%)`;[...dots.children].forEach((d,n)=>d.classList.toggle("active",n===state.bi))};
+    state.timer=setInterval(()=>{if(!document.hidden)go(state.bi+1)},4000);
+    if(!track._sw){track._sw=1;let sx=0;track.addEventListener("touchstart",e=>sx=e.touches[0].clientX,{passive:true});track.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>35)go(state.bi+(dx<0?1:-1))},{passive:true})}
+  }
+}
+HIMData.banners(d=>renderBanners(d)).then(d=>renderBanners(d)).catch(()=>renderBanners([]));
 });
-</script>
-</body>
-</html>
+</script></body></html>
