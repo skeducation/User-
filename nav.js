@@ -211,7 +211,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(!bar||/TEST SERIES/.test(bar.textContent))return;
   const b=document.createElement("button");
   b.type="button";b.className="nav-item"+(/test-(series|play)/.test(location.pathname)?" active":"");
-  b.innerHTML="<span>✎</span>TEST SERIES";b.onclick=()=>nav("test-series.html");
+  b.innerHTML=`<span>${icon("trophy",22)}</span>TEST SERIES`;b.onclick=()=>nav("test-series.html");
   const chat=[...bar.children].find(x=>/CHAT/.test(x.textContent));
   chat?bar.insertBefore(b,chat):bar.appendChild(b);
 });
