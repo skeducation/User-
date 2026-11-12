@@ -3,12 +3,14 @@
 //   GET /api/data?p=apks|banners|testMeta|testSeries      GET /api/data?p=testQs&id=<testId>
 import { guard } from './_lib/bot.js';
 import { verifyIdToken, allowedUid, dbGet } from './_lib/fb.js';
+import { clientIp, isVpnIp } from './_lib/core.js';
 
 const OK = { apks: 1, banners: 1, testMeta: 1, testSeries: 1, testQs: 1 };
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ ok: false });
   if (!guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
+  if (await isVpnIp(clientIp(req))) return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   const p = String((req.query && req.query.p) || '');
   if (!OK[p]) return res.status(400).json({ ok: false, error: 'bad_path' });
   let path = p;
