@@ -5,6 +5,7 @@
 // Env: TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID  (a new report is sent to Telegram with a Resolve button; the control bot handles the click)
 import crypto from 'node:crypto';
 import { guard } from './_lib/bot.js';
+import { clientIp, isVpnIp } from './_lib/core.js';
 import { verifyIdToken, allowedUid, dbGet, dbSet } from './_lib/fb.js';
 
 const ID_RE = /^[-\w]{1,80}$/, TYPES = { wrong_question: 1, wrong_option: 1, formatting: 1, other: 1 };
@@ -24,6 +25,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ ok: false });
   if (!guard(req, res, { name: req.method === 'GET' ? 'tboard' : 'tpost', limit: req.method === 'GET' ? 60 : 20 })) return;
+  if (await isVpnIp(clientIp(req))) return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   const u = await verifyIdToken(req);
   if (!u) return res.status(401).json({ ok: false, error: 'login_required' });
   try {
