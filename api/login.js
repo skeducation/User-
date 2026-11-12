@@ -1,5 +1,5 @@
 // POST {loginId, password}  ->  {ok, sid, name, loginId}
-import { dbGet, dbPatch, send, readJson, clientIp, userAgent, accountKey, checkPw, makePw, dummyPw, isIpBlocked, throttleLeft, throttleFail, throttleClear, logAttempt, tg } from './_lib/core.js';
+import { dbGet, dbPatch, send, readJson, clientIp, userAgent, accountKey, checkPw, makePw, dummyPw, isIpBlocked, isVpnIp, throttleLeft, throttleFail, throttleClear, logAttempt, tg } from './_lib/core.js';
 import { createSession } from './_lib/user.js';
 
 export default async function handler(req, res) {
@@ -9,6 +9,7 @@ export default async function handler(req, res) {
     const id = String(b.loginId || '').trim().slice(0, 64), pw = String(b.password || '').slice(0, 128);
     if (!id || !pw) return send(res, 400, { ok: false, error: 'bad_request' });
     if (await isIpBlocked(ip)) return send(res, 403, { ok: false, error: 'ip_blocked' });
+    if (await isVpnIp(ip)) { await logAttempt({ type: 'user', ip, loginId: id.slice(0, 40), reason: 'vpn_blocked', ua: userAgent(req) }); return send(res, 403, { ok: false, error: 'vpn_blocked' }); }
     const wait = await throttleLeft('user', ip);
     if (wait) return send(res, 429, { ok: false, error: 'locked', wait });
 
