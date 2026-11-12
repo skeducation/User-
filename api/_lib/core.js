@@ -150,7 +150,7 @@ export async function isVpnIp(ip) {
     if (!r.ok) return false;
     const d = await r.json();
     if (d.success !== true || !d.security) return false;
-    const blocked = d.security.vpn === true;
+    const blocked = d.security.vpn === true || d.security.proxy === true || d.security.tor === true;
     _vpnCache.set(ip, { v: blocked, t: Date.now() });
     if (_vpnCache.size > 3000) _vpnCache.clear();
     return blocked;
