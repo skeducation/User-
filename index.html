@@ -303,8 +303,8 @@ try {
     if (!splashAlreadyShown && document.referrer) {
         const from = new URL(document.referrer);
         const sameSite = from.origin === location.origin;
-        const fromProfile = sameSite && /(?:^|\/)profile\.html$/i.test(from.pathname);
-        if (fromProfile) splashAlreadyShown = true;
+        const fromInternalPage = sameSite && !/(?:^|\/)(?:login|signup)\.html$/i.test(from.pathname);
+        if (fromInternalPage) splashAlreadyShown = true;
     }
 } catch(e) {}
 if (splashAlreadyShown) {
