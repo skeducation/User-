@@ -1,5 +1,6 @@
-// Serves the app list, banners and the Test Series data ONLY to signed-in, registered, non-blocked users
-// (Firebase ID token required). Firebase rules keep everything closed to everyone else.
+// Serves APKs, banners and Test Series content only after checking a Firebase ID token and
+// the registered/non-blocked account. Reads use the service account, so RTDB Rules do not
+// authorize this endpoint; these server-side checks are the access control.
 //   GET /api/data?p=apks|banners|testMeta|testSeries      GET /api/data?p=testQs&id=<testId>
 import { guard } from './_lib/bot.js';
 import { verifyIdToken, allowedUid, dbGet } from './_lib/fb.js';
