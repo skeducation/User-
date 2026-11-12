@@ -1,5 +1,5 @@
 // POST {loginId, password}  ->  {ok, sid, name, loginId}
-import { dbGet, dbPatch, send, readJson, clientIp, userAgent, accountKey, checkPw, makePw, dummyPw, isIpBlocked, isVpnIp, throttleLeft, throttleFail, throttleClear, logAttempt, tg, pushAdminAlert } from './_lib/core.js';
+import { dbGet, dbPatch, send, readJson, clientIp, userAgent, accountKey, checkPw, makePw, dummyPw, customToken, isIpBlocked, isVpnIp, throttleLeft, throttleFail, throttleClear, logAttempt, tg, pushAdminAlert } from './_lib/core.js';
 import { createSession } from './_lib/user.js';
 
 export default async function handler(req, res) {
@@ -33,6 +33,6 @@ export default async function handler(req, res) {
     await dbPatch(userPath, {name, loginId:id, userId:id, firstSeen:previousUser.firstSeen || now, lastSeen:now});
     const sid = await createSession(req, id, name);
     await pushAdminAlert('User Login', name + ' (' + id + ') successfully logged in.', 'login');
-    return send(res, 200, { ok: true, sid, name, loginId: id });
+    return send(res, 200, { ok: true, sid, name, loginId: id, token: customToken(accountKey(id), { user: true }) });
   } catch (e) { return send(res, 500, { ok: false, error: 'server' }); }
 }
