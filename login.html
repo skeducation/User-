@@ -92,6 +92,8 @@ $("loginForm").addEventListener("submit",async e=>{
     }
     toast(err.message==="BLOCKED"?"🚫 Your account is blocked.":
       err.message==="NOACC"?"❌ This Gmail is not registered yet. Please sign up first.":
+      err.message==="VPN_BLOCKED"?"🚫 VPN / proxy network is blocked. Turn it off and try again.":
+      err.message==="LOCKED"?"⏳ Too many attempts. Please try again after the lock expires.":
       bad?"❌ Wrong Gmail or Password.":
       c==="auth/too-many-requests"?"⏳ Too many attempts. Please try again after some time.":
       c==="auth/user-disabled"?"🚫 Your account is blocked.":
