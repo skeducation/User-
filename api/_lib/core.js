@@ -203,19 +203,23 @@ export function webConfig() {
 /* ---------------- Admin browser push alerts (Firebase Cloud Messaging) ---------------- */
 export async function pushAdminAlert(title, body, eventType) {
   try {
-    const projectId = String(process.env.FIREBASE_PROJECT_ID || '');
-    if (!projectId) return false;
+    const projectId = String(process.env.FIREBASE_PROJECT_ID || serviceAccount().project_id || '');
+    if (!projectId) throw new Error('Firebase project ID is missing');
     const tokens = await dbGet('admin_push_tokens');
     if (!tokens || typeof tokens !== 'object') return false;
     const access = await accessToken();
     const entries = Object.entries(tokens).filter(([, v]) => v && v.token).slice(0, 20);
+    let sent = 0;
     await Promise.all(entries.map(async ([key, v]) => {
       const r = await fetch('https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(projectId) + '/messages:send', {
         method: 'POST', headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: { token: v.token, notification: { title: String(title).slice(0, 80), body: String(body).slice(0, 180) }, data: { type: String(eventType || 'alert') }, webpush: { headers: { Urgency: 'high' }, notification: { icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: 'him-admin-' + String(eventType || 'alert') } } } })
       });
-      if (r.status === 404 || r.status === 400) { const j = await r.json().catch(() => ({})); if (/UNREGISTERED|registration-token-not-registered|invalid-registration-token/i.test(JSON.stringify(j))) await dbDel('admin_push_tokens/' + key).catch(() => {}); }
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) sent++;
+      else { console.error('FCM send rejected:', r.status, JSON.stringify(j).slice(0, 500)); if (r.status === 404 || r.status === 400) { if (/UNREGISTERED|registration-token-not-registered|invalid-registration-token/i.test(JSON.stringify(j))) await dbDel('admin_push_tokens/' + key).catch(() => {}); } }
     }));
-    return true;
+    if (!sent) console.error('FCM alert was not delivered to any registered admin device');
+    return sent > 0;
   } catch (e) { console.error('Admin push failed:', e && e.message); return false; }
 }
