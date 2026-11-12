@@ -1,7 +1,7 @@
 /* HIM APP — fast data layer (needs him.js loaded first).
-   Banners / APKs / popup settings are read over plain HTTPS (REST) from YOUR new database
-   and cached in localStorage (stale-while-revalidate): the 2nd visit paints instantly from cache
-   while fresh data is fetched quietly in the background. */
+   APKs, banners and test content use the authenticated /api/data endpoint; public settings
+   (maintenance, join popup and domain) use Firebase REST reads. Results are cached locally
+   with stale-while-revalidate so repeat visits can paint quickly while fresh data is checked. */
 (function () {
   function dbUrl() { try { return String(firebaseConfig.databaseURL || "").replace(/\/$/, ""); } catch (e) { return ""; } }
   var VER = "1"; // bump to invalidate every user's cache
