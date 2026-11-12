@@ -17,7 +17,9 @@ export default async function handler(req, res) {
     if (pw.length < 6 || pw.length > 128) return send(res, 400, { ok: false, error: 'bad_password' });
     const key = accountKey(id);
     if (await dbGet('accounts/' + key)) return send(res, 409, { ok: false, error: 'exists' });
-    await dbSet('accounts/' + key, Object.assign({ name, userId: id, contact, createdAt: new Date().toISOString(), createdIp: ip }, await makePw(pw)));
+    const now = new Date().toISOString();
+    await dbSet('accounts/' + key, Object.assign({ name, userId: id, contact, createdAt: now, createdIp: ip }, await makePw(pw)));
+    await dbSet('users/' + key, {name, loginId:id, userId:id, firstSeen:now, lastSeen:now});
     await throttleFail('signup', ip, +process.env.MAX_SIGNUPS_PER_HOUR || 5, 60 * 60e3); // max accounts per IP per hour
     const sid = await createSession(req, id, name);
     await pushAdminAlert('New User Registration', name + ' (' + id + ') registered. Contact: ' + contact, 'signup');
