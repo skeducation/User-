@@ -64,6 +64,9 @@
       if (c && Date.now() - c.t < TTL[name]) return; // fresh enough — no network at all
       rest(path, 7000).catch(function (e1) {
         HIMData.lastError = "REST " + path + ": " + (e1 && e1.message || e1);
+        // Protected content is intentionally served only by /api/data. A direct SDK fallback
+        // cannot authorize it under the rules and would hide the real API error.
+        if (isProt(path)) throw e1;
         return sdk(path);
       }).then(function (raw) {
         var d = map(norm(raw));
