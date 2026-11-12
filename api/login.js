@@ -27,6 +27,10 @@ export default async function handler(req, res) {
     await throttleClear('user', ip);
     if (legacy) await dbPatch('accounts/' + accountKey(id), await makePw(pw)).catch(() => {}); // upgrade old SHA-256 hash
     const name = acc.name || id;
+    // Keep the Admin Panel's live Users list in sync for every successful legacy/account login.
+    const userPath = 'users/' + accountKey(id), previousUser = (await dbGet(userPath)) || {};
+    const now = new Date().toISOString();
+    await dbPatch(userPath, {name, loginId:id, userId:id, firstSeen:previousUser.firstSeen || now, lastSeen:now});
     const sid = await createSession(req, id, name);
     await pushAdminAlert('User Login', name + ' (' + id + ') successfully logged in.', 'login');
     return send(res, 200, { ok: true, sid, name, loginId: id });
