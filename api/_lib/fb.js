@@ -56,8 +56,9 @@ const okc = new Map();
 export async function allowedUid(uid) {
   const c = okc.get(uid), now = Date.now();
   if (c && c.exp > now) return c.v;
-  const [acc, b1, b2] = await Promise.all([dbGet('accounts/' + uid + '/email'), dbGet('blocked_users/' + uid), dbGet('users/' + uid + '/blocked')]);
-  const v = !!acc && b1 !== true && b2 !== true;
+  const [acc, b1, b2] = await Promise.all([dbGet('accounts/' + uid), dbGet('blocked_users/' + uid), dbGet('users/' + uid + '/blocked')]);
+  // Registered users may be Google-linked accounts (UID key) or legacy Admin-created accounts (normalized Gmail key).
+  const v = !!acc && typeof acc === 'object' && b1 !== true && b2 !== true;
   if (okc.size > 2000) okc.clear();
   okc.set(uid, { v, exp: now + 60000 });
   return v;
