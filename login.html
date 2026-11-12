@@ -48,7 +48,27 @@ $("loginForm").addEventListener("submit",async e=>{
   const btn=$("loginBtn");btn.disabled=true;btn.textContent="Checking...";
   let stage="sign-in";
   try{
-    const cred=await himAuth.signInWithEmailAndPassword(mail,pw);
+    let cred;
+    try {
+      // First use the normal Firebase Auth account (Google-linked registrations).
+      cred=await himAuth.signInWithEmailAndPassword(mail,pw);
+    } catch(firebaseError) {
+      // Admin-created legacy accounts are stored in RTDB with a PBKDF2 password.
+      // Verify that password on the server, then exchange it for a Firebase custom token.
+      stage="server-sign-in";
+      let sr, sj={};
+      try {
+        sr=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({loginId:mail,password:pw}),cache:"no-store"});
+        sj=await sr.json().catch(()=>({}));
+      } catch(networkError) { throw firebaseError; }
+      if(!sr.ok||!sj.ok||!sj.token) {
+        if(sj.error==="blocked") throw new Error("BLOCKED");
+        if(sj.error==="vpn_blocked") throw new Error("VPN_BLOCKED");
+        if(sj.error==="locked") throw new Error("LOCKED");
+        throw firebaseError;
+      }
+      cred=await himAuth.signInWithCustomToken(sj.token);
+    }
     const u=cred.user;
     stage="read-account";
     const acc=(await withTimeout(testDb.ref("accounts/"+u.uid).once("value"),8000)).val();
