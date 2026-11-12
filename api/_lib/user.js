@@ -1,4 +1,4 @@
-import { dbGet, dbSet, dbPatch, sha, newSid, clientIp, userAgent, isIpBlocked, accountKey } from './core.js';
+import { dbGet, dbSet, dbPatch, sha, newSid, clientIp, userAgent, isIpBlocked, isVpnIp, accountKey } from './core.js';
 
 // Creates a login session. Only the HASH of the session id is stored in the database.
 export async function createSession(req, loginId, name) {
@@ -13,6 +13,7 @@ export async function checkSession(req, touch) {
   const h = sha(sid), s = await dbGet('sessions/' + h);
   if (!s) return { ok: false, reason: 'revoked' };
   if (await isIpBlocked(clientIp(req))) return { ok: false, reason: 'ip_blocked' };
+  if (await isVpnIp(clientIp(req))) return { ok: false, reason: 'vpn_blocked' };
   if (s.status !== 'active') return { ok: false, reason: 'blocked' };
   const acc = await dbGet('accounts/' + accountKey(s.loginId));
   if (!acc) return { ok: false, reason: 'revoked' };
