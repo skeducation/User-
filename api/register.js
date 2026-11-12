@@ -2,7 +2,7 @@
 // Called right after the user linked a password to their Google account.
 // Saves accounts/<uid> + users/<uid> (so every registered user shows in the admin panel), sends the welcome email.
 import { guard } from './_lib/bot.js';
-import { clientIp, isVpnIp } from './_lib/core.js';
+import { clientIp, isVpnIp, pushAdminAlert } from './_lib/core.js';
 import { verifyIdToken, dbGet, dbSet, dbPatch } from './_lib/fb.js';
 import { sendWelcome } from './_lib/mail.js';
 
@@ -34,6 +34,7 @@ export default async function handler(req, res) {
     const origin = 'https://' + String(req.headers.host || '');
     try { mail = await sendWelcome({ to: u.email, name, origin }); if (mail) await dbPatch('accounts/' + u.uid, { welcomeSent: true }); } catch (e) { console.error('welcome mail failed', e && e.message); }
     try { await tg('📱 HIM APP\n\n🆕 New signup\n👤 ' + name + '\n📧 ' + u.email); } catch (e) {}
+    await pushAdminAlert('New User Registration', name + ' (' + u.email + ') registered.', 'signup');
     return res.status(200).json({ ok: true, mail });
   } catch (e) { return res.status(502).json({ ok: false, error: 'server' }); }
 }
