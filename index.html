@@ -303,7 +303,7 @@ try {
     if (!splashAlreadyShown && document.referrer) {
         const from = new URL(document.referrer);
         const sameSite = from.origin === location.origin;
-        const fromProfile = sameSite && /(?:^|\\/)profile\\.html$/i.test(from.pathname);
+        const fromProfile = sameSite && /(?:^|\/)profile\.html$/i.test(from.pathname);
         if (fromProfile) splashAlreadyShown = true;
     }
 } catch(e) {}
