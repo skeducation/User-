@@ -30,7 +30,7 @@ async function accessToken() {
   const sa = serviceAccount(), now = Math.floor(Date.now() / 1000);
   const jwt = signJwt({
     iss: sa.client_email,
-    scope: 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email',
+    scope: 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/firebase.messaging',
     aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600
   }, sa.private_key);
   const r = await fetch('https://oauth2.googleapis.com/token', {
@@ -197,4 +197,25 @@ export function webConfig() {
     projectId: e.FIREBASE_PROJECT_ID || '', storageBucket: e.FIREBASE_STORAGE_BUCKET || '',
     messagingSenderId: e.FIREBASE_MESSAGING_SENDER_ID || '', appId: e.FIREBASE_APP_ID || ''
   };
+}
+
+
+/* ---------------- Admin browser push alerts (Firebase Cloud Messaging) ---------------- */
+export async function pushAdminAlert(title, body, eventType) {
+  try {
+    const projectId = String(process.env.FIREBASE_PROJECT_ID || '');
+    if (!projectId) return false;
+    const tokens = await dbGet('admin_push_tokens');
+    if (!tokens || typeof tokens !== 'object') return false;
+    const access = await accessToken();
+    const entries = Object.entries(tokens).filter(([, v]) => v && v.token).slice(0, 20);
+    await Promise.all(entries.map(async ([key, v]) => {
+      const r = await fetch('https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(projectId) + '/messages:send', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: { token: v.token, notification: { title: String(title).slice(0, 80), body: String(body).slice(0, 180) }, data: { type: String(eventType || 'alert') }, webpush: { headers: { Urgency: 'high' }, notification: { icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: 'him-admin-' + String(eventType || 'alert') } } } })
+      });
+      if (r.status === 404 || r.status === 400) { const j = await r.json().catch(() => ({})); if (/UNREGISTERED|registration-token-not-registered|invalid-registration-token/i.test(JSON.stringify(j))) await dbDel('admin_push_tokens/' + key).catch(() => {}); }
+    }));
+    return true;
+  } catch (e) { console.error('Admin push failed:', e && e.message); return false; }
 }
