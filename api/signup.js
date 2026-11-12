@@ -1,5 +1,5 @@
 // POST {name, loginId, contact, password}  ->  {ok, sid, name, loginId}
-import { dbGet, dbSet, send, readJson, clientIp, accountKey, makePw, isIpBlocked, throttleLeft, throttleFail, tg } from './_lib/core.js';
+import { dbGet, dbSet, send, readJson, clientIp, accountKey, makePw, isIpBlocked, isVpnIp, throttleLeft, throttleFail, tg } from './_lib/core.js';
 import { createSession } from './_lib/user.js';
 
 export default async function handler(req, res) {
@@ -8,6 +8,7 @@ export default async function handler(req, res) {
     const ip = clientIp(req), b = await readJson(req);
     const name = String(b.name || '').trim().slice(0, 40), id = String(b.loginId || '').trim(), contact = String(b.contact || '').trim().slice(0, 80), pw = String(b.password || '');
     if (await isIpBlocked(ip)) return send(res, 403, { ok: false, error: 'ip_blocked' });
+    if (await isVpnIp(ip)) return send(res, 403, { ok: false, error: 'vpn_blocked' });
     const wait = await throttleLeft('signup', ip);
     if (wait) return send(res, 429, { ok: false, error: 'locked', wait });
     if (!name || !id || !contact) return send(res, 400, { ok: false, error: 'bad_request' });
