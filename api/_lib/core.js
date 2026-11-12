@@ -135,6 +135,29 @@ export async function isIpBlocked(ip) {
   return v;
 }
 export const forgetIpCache = () => _blkCache.clear();
+// Best-effort VPN detection. Requires an IP intelligence response; temporary provider
+// outages fail open so ordinary users are not locked out. Results are cached per IP.
+const _vpnCache = new Map();
+export async function isVpnIp(ip) {
+  ip = String(ip || '').trim();
+  if (!ip || ip === 'unknown' || /^(127\\.|10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/.test(ip) || ip === '::1') return false;
+  const cached = _vpnCache.get(ip);
+  if (cached && Date.now() - cached.t < 5 * 60e3) return cached.v;
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    const url = 'https://ipwho.is/' + encodeURIComponent(ip) + '?fields=success,security';
+    const r = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+    if (!r.ok) return false;
+    const d = await r.json();
+    if (d.success !== true || !d.security) return false;
+    const blocked = d.security.vpn === true;
+    _vpnCache.set(ip, { v: blocked, t: Date.now() });
+    if (_vpnCache.size > 3000) _vpnCache.clear();
+    return blocked;
+  } catch (e) { return false; }
+  finally { clearTimeout(timer); }
+}
+
 
 // ns = "user" | "adm" | "secpw" | "signup" : separate counters
 export async function throttleLeft(ns, ip) {
