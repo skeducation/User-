@@ -294,6 +294,14 @@
 <button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
 <div class="install-banner" id="installBanner"><img src="icons/logo-96.png" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 <script>
+// Splash animation sirf app session ke pehle home visit par dikhayein.
+let splashAlreadyShown = false;
+try { splashAlreadyShown = sessionStorage.getItem("himSplashShown") === "1"; } catch(e) {}
+if (splashAlreadyShown) {
+    const splash = document.getElementById("splashScreen");
+    if (splash) splash.remove();
+} else {
+    try { sessionStorage.setItem("himSplashShown", "1"); } catch(e) {}
 const totalDuration = 10000; // 10 second (lag ho tab bhi exact 10s)
 const splashStart = performance.now();
 const pEl = document.getElementById('splashProgress');
@@ -321,6 +329,7 @@ function splashTick(now) {
     }
 }
 requestAnimationFrame(splashTick);
+}
 
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
