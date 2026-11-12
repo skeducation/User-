@@ -57,6 +57,10 @@ $("loginForm").addEventListener("submit",async e=>{
     localStorage.setItem("him_user_id",u.uid);
     stage="block-check";
     try{if(await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(x){if(x.message==="BLOCKED")throw x}
+    try{
+      const idToken=await u.getIdToken();
+      await withTimeout(fetch("/api/login-alert",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+idToken},body:"{}",keepalive:true}),5000);
+    }catch(alertError){console.warn("Admin login notification could not be sent:",alertError);}
     location.replace("index.html");
   }catch(err){
     const c=err&&err.code||"";
