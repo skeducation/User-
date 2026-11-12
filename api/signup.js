@@ -1,5 +1,5 @@
 // POST {name, loginId, contact, password}  ->  {ok, sid, name, loginId}
-import { dbGet, dbSet, send, readJson, clientIp, accountKey, makePw, isIpBlocked, isVpnIp, throttleLeft, throttleFail, tg } from './_lib/core.js';
+import { dbGet, dbSet, send, readJson, clientIp, accountKey, makePw, isIpBlocked, isVpnIp, throttleLeft, throttleFail, tg, pushAdminAlert } from './_lib/core.js';
 import { createSession } from './_lib/user.js';
 
 export default async function handler(req, res) {
@@ -20,6 +20,7 @@ export default async function handler(req, res) {
     await dbSet('accounts/' + key, Object.assign({ name, userId: id, contact, createdAt: new Date().toISOString(), createdIp: ip }, await makePw(pw)));
     await throttleFail('signup', ip, +process.env.MAX_SIGNUPS_PER_HOUR || 5, 60 * 60e3); // max accounts per IP per hour
     const sid = await createSession(req, id, name);
+    await pushAdminAlert('New User Registration', name + ' (' + id + ') registered. Contact: ' + contact, 'signup');
     tg('📱 HIM APP\n\n🆕 New signup\n👤 ' + name + '\n🆔 ' + id.slice(0, 80) + '\n🌐 ' + ip);
     return send(res, 200, { ok: true, sid, name, loginId: id });
   } catch (e) { return send(res, 500, { ok: false, error: 'server' }); }
