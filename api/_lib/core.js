@@ -140,7 +140,7 @@ export const forgetIpCache = () => _blkCache.clear();
 const _vpnCache = new Map();
 export async function isVpnIp(ip) {
   ip = String(ip || '').trim();
-  if (!ip || ip === 'unknown' || /^(127\\.|10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/.test(ip) || ip === '::1') return false;
+  if (!ip || ip === 'unknown' || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip) || ip === '::1') return false;
   const cached = _vpnCache.get(ip);
   if (cached && Date.now() - cached.t < 5 * 60e3) return cached.v;
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 2500);
