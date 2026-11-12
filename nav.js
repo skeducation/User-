@@ -1,4 +1,19 @@
 /* HIM APP — shared UI helpers (icons, nav, drawer, install, admin-message popup) */
+/* Basic inspection deterrent only; server-side authorization remains the real protection. */
+(function(){
+  if (window.__himInspectGuard) return;
+  window.__himInspectGuard = true;
+  document.addEventListener('contextmenu',function(e){
+    if (!e.target.closest('input,textarea,[contenteditable="true"]')) e.preventDefault();
+  },{capture:true});
+  document.addEventListener('keydown',function(e){
+    const k=String(e.key||'').toLowerCase();
+    if (k==='f12' || (e.ctrlKey&&e.shiftKey&&['i','j','c'].includes(k)) || (e.ctrlKey&&k==='u') || (e.metaKey&&e.altKey&&['i','j'].includes(k))) {
+      e.preventDefault();e.stopPropagation();
+    }
+  },true);
+})();
+
 const ICONS={
  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
  book:'<path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/>',
