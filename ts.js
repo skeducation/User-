@@ -18,7 +18,10 @@ function tsApplySeries(map) {
     if (s.deleted) { delete TS_CLASSES[k]; return; }
     const base = TS_CLASSES[k] || {}, col = /^#[0-9a-f]{6}$/i.test(s.color || "") ? s.color : null;
     let raw = s.subjects; if (raw && !Array.isArray(raw)) raw = Object.values(raw);
-    const subs = Array.isArray(raw) ? raw.filter(x => x && x.key && x.name).map(x => [String(x.key), String(x.name), x.emoji || "📝", /^#[0-9a-f]{6}$/i.test(x.color || "") ? x.color : "#5B7CFA", tsParseSubs(x.subs)]) : (base.subjects || []);
+    const subs = Array.isArray(raw) ? raw.filter(x => x && x.key && x.name).map(x => {
+      const cats = Array.isArray(x.categories) ? x.categories : (Array.isArray(x.subs) ? x.subs.map(c => Object.assign({},c,{subs:[]})) : []);
+      return [String(x.key), String(x.name), x.emoji || "📝", /^#[0-9a-f]{6}$/i.test(x.color || "") ? x.color : "#5B7CFA", tsParseCategories(cats)];
+    }) : (base.subjects || []);
     /* Class 10 migration: saved series may still hold Physics/Chemistry/Biology -> replace with Science + Social Science (other subjects & their subcategories kept) */
     if (k === "10" && Array.isArray(raw)) {
       const keep = subs.filter(x => !/^(physics|chemistry|biology)$/.test(x[0]) && x[0] !== "science" && x[0] !== "sst");
@@ -30,13 +33,21 @@ function tsApplySeries(map) {
     TS_CLASSES[k] = { label: s.label || base.label || k, tag: s.tag != null ? s.tag : (base.tag || ""), grad: col ? tsGrad(col) : (base.grad || tsGrad("#5B7CFA")), emoji: s.emoji || base.emoji || "", custom: !TS_BUILTIN[k], subjects: subs };
   });
 }
-/* subcategories of a subject (e.g. Hindi -> Poetry / Prose / Grammar): stored as subs:[{key,name}] -> [[key,name],...] */
+/* Subject -> categories -> subcategories. Legacy subject.subs is treated as categories. */
 function tsParseSubs(raw) {
   if (raw && !Array.isArray(raw)) raw = Object.values(raw);
   return Array.isArray(raw) ? raw.filter(x => x && x.key && x.name).map(x => [String(x.key), String(x.name)]) : [];
 }
-function tsSubsOf(cls, key) { const s = tsSubject(cls, key); return s[4] || []; }
-function tsSubName(cls, key, sk) { const f = tsSubsOf(cls, key).find(x => x[0] === sk); return f ? f[1] : ""; }
+function tsParseCategories(raw) {
+  if (raw && !Array.isArray(raw)) raw = Object.values(raw);
+  return Array.isArray(raw) ? raw.filter(x => x && x.key && x.name).map(x => [String(x.key), String(x.name), tsParseSubs(x.subs)]) : [];
+}
+function tsCategoriesOf(cls, key) { const s = tsSubject(cls, key); return s[4] || []; }
+function tsCategoryName(cls, key, ck) { const f = tsCategoriesOf(cls, key).find(x => x[0] === ck); return f ? f[1] : ""; }
+function tsSubcategoriesOf(cls, key, ck) { const c = tsCategoriesOf(cls, key).find(x => x[0] === ck); return c ? c[2] || [] : []; }
+/* Compatibility helpers for old test links where u= represented the category. */
+function tsSubsOf(cls, key) { return tsCategoriesOf(cls, key).map(x => [x[0],x[1]]); }
+function tsSubName(cls, key, sk) { return tsCategoryName(cls, key, sk); }
 /* whole-quiz time in minutes (admin sets it per test; default = 1 min per question, at least 5) */
 function durOf(meta, n) {
   const d = Math.round(+meta.duration); if (d > 0) return Math.min(600, d);
