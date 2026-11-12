@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
 const id=new URLSearchParams(location.search).get("id")||"",$=i=>document.getElementById(i),st=$("stage"),me=tsUid(),LET="ABCDEF";
 let meta=null,Q=null,A=null,timer=null,active=false,DUR=10,R=null;
-const back=()=>nav(meta?`test-series.html?c=${encodeURIComponent(meta.cls)}&s=${encodeURIComponent(meta.subject)}${meta.sub?"&u="+encodeURIComponent(meta.sub):""}`:"test-series.html");
+const back=()=>nav(meta?`test-series.html?c=${encodeURIComponent(meta.cls)}&s=${encodeURIComponent(meta.subject)}${(meta.category||meta.sub)?"&u="+encodeURIComponent(meta.category||meta.sub):""}${meta.subcategory?"&v="+encodeURIComponent(meta.subcategory):""}`:"test-series.html");
 window.leave=async function(){
   if(!active)return back();
   const ok=await himDialog({kind:"leave",title:"Leave this test?",text:"Your answers in this attempt will not be saved.",ok:"Leave Test",cancel:"Stay"});
@@ -43,7 +43,7 @@ function viewLast(){
 
 /* ---------- intro (instructions are in Hindi, italic) ---------- */
 function intro(){
-  const sub=tsSubject(meta.cls,meta.subject),b=tsBest()[id],sn=meta.sub?tsSubName(meta.cls,meta.subject,meta.sub):"",hasLast=!!loadLast();
+  const sub=tsSubject(meta.cls,meta.subject),b=tsBest()[id],catKey=meta.category||meta.sub||"",sn=catKey?tsCategoryName(meta.cls,meta.subject,catKey):"",subn=meta.subcategory?((tsSubcategoriesOf(meta.cls,meta.subject,catKey).find(x=>x[0]===meta.subcategory)||[])[1]||""):"",hasLast=!!loadLast();
   const rules=[
     `पूरा टेस्ट हल करने के लिए कुल <b>${DUR} मिनट</b> का समय निर्धारित है।`,
     "समय समाप्त होते ही टेस्ट अपने-आप जमा हो जाएगा।",
@@ -54,7 +54,7 @@ function intro(){
     "टेस्ट जमा करने के बाद आपको अपना परिणाम और गलत प्रश्नों की सूची दिखाई जाएगी।",
     "यदि आपको कोई प्रश्न या उसका उत्तर गलत लगे, तो प्रश्न के ऊपर दिए गए <b>⚠️ बटन</b> से उसे तुरंत <b>रिपोर्ट</b> करें। टेस्ट के बाद उत्तर देखते समय भी आप रिपोर्ट कर सकते हैं।"
   ];
-  st.innerHTML=`<div class="tq-intro" style="--c:${sub[3]}"><div class="em">${sub[2]}</div><h2>${esc(meta.chapter)}</h2><div class="sub">${esc((TS_CLASSES[meta.cls]||{}).label||"")} • ${esc(sub[1])}${sn?" • "+esc(sn):""}</div>
+  st.innerHTML=`<div class="tq-intro" style="--c:${sub[3]}"><div class="em">${sub[2]}</div><h2>${esc(meta.chapter)}</h2><div class="sub">${esc((TS_CLASSES[meta.cls]||{}).label||"")} • ${esc(sub[1])}${sn?" • "+esc(sn):""}${subn?" • "+esc(subn):""}</div>
   <div class="tq-stats"><div class="tq-stat" style="animation-delay:.05s"><b>${Q.length}</b><small>Questions</small></div><div class="tq-stat" style="animation-delay:.12s"><b>${DUR}</b><small>Minutes</small></div><div class="tq-stat" style="animation-delay:.19s"><b>${b?b.score+"/"+b.total:"—"}</b><small>Best score</small></div></div>
   <div class="tq-rules-box"><div class="tq-rules-h">निर्देश</div><ol class="tq-rules hi">${rules.map(r=>`<li>${r}</li>`).join("")}</ol></div>
   <button class="tq-big" id="go">${icon("flag",20)} Start Test</button>
