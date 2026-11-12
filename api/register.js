@@ -2,6 +2,7 @@
 // Called right after the user linked a password to their Google account.
 // Saves accounts/<uid> + users/<uid> (so every registered user shows in the admin panel), sends the welcome email.
 import { guard } from './_lib/bot.js';
+import { clientIp, isVpnIp } from './_lib/core.js';
 import { verifyIdToken, dbGet, dbSet, dbPatch } from './_lib/fb.js';
 import { sendWelcome } from './_lib/mail.js';
 
@@ -15,6 +16,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   if (!guard(req, res, { name: 'register', limit: 15 })) return;
+  if (await isVpnIp(clientIp(req))) return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   const u = await verifyIdToken(req);
   if (!u) return res.status(401).json({ ok: false, error: 'login_required' });
   // must be a real Google sign-in with a password attached
