@@ -296,7 +296,17 @@
 <script>
 // Splash animation sirf app session ke pehle home visit par dikhayein.
 let splashAlreadyShown = false;
-try { splashAlreadyShown = sessionStorage.getItem("himSplashShown") === "1"; } catch(e) {}
+try {
+    splashAlreadyShown = sessionStorage.getItem("himSplashShown") === "1";
+    // Internal navigation (especially Profile → Home) is not a fresh app launch.
+    // Keep the splash for the app's initial entry, including login/signup → Home.
+    if (!splashAlreadyShown && document.referrer) {
+        const from = new URL(document.referrer);
+        const sameSite = from.origin === location.origin;
+        const fromProfile = sameSite && /(?:^|\\/)profile\\.html$/i.test(from.pathname);
+        if (fromProfile) splashAlreadyShown = true;
+    }
+} catch(e) {}
 if (splashAlreadyShown) {
     const splash = document.getElementById("splashScreen");
     if (splash) splash.remove();
