@@ -118,8 +118,8 @@ try {
 
   const uid = getUserId(), ref = testDb.ref("chats/" + uid), msgs = document.getElementById("messages"), $ = id => document.getElementById(id);
   let reply = null, typingTimer = null, pendingPhoto = null, cache = {};
-  function chatUrlFromText(value){const m=String(value||"").match(/https?:\\/\\/[^\\s<>"']+/i);return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
-  function linkifyChatText(value){const escFn=typeof esc==="function"?esc:s=>String(s||"");return escFn(value||"").replace(/https?:\\/\\/[^\\s<>"']+/gi,url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?`<a href="${escFn(clean)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">${url}</a>`:url})}
+  function chatUrlFromText(value){const m=String(value||"").match(new RegExp("https?://[^\\s<>\"']+","i"));return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
+  function linkifyChatText(value){const escFn=typeof esc==="function"?esc:s=>String(s||"");return escFn(value||"").replace(new RegExp("https?://[^\\s<>\"']+","gi"),url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?'<a href="'+escFn(clean)+'" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">'+url+'</a>':url})}
 
 
   if($("replyIco") && typeof icon === "function") $("replyIco").innerHTML = icon("reply", 15);
