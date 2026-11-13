@@ -27,6 +27,7 @@
 .replybar button, .photo-pending button { border:0; background:none; color:var(--muted); cursor:pointer; display:flex; }
 .chat-bubble .reply { font-size:10.5px; opacity:.75; border-left:3px solid currentColor; padding-left:7px; margin-bottom:5px; }
 .photo { max-width:230px; max-height:260px; border-radius:10px; display:block; margin-bottom:5px; }
+.chat-video{display:block;width:min(100%,320px);max-height:260px;border-radius:10px;margin:6px 0;background:#000}
 .photo-pending { display:none; padding:8px 14px; background:var(--surface2); border-top:1px solid var(--line); font-size:12px; color:var(--muted); align-items:center; justify-content:space-between; }
 .photo-pending.show { display:flex; }
 </style>
@@ -117,6 +118,9 @@ try {
 
   const uid = getUserId(), ref = testDb.ref("chats/" + uid), msgs = document.getElementById("messages"), $ = id => document.getElementById(id);
   let reply = null, typingTimer = null, pendingPhoto = null, cache = {};
+  function chatUrlFromText(value){const m=String(value||"").match(/https?:\\/\\/[^\\s<>"']+/i);return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
+  function linkifyChatText(value){const escFn=typeof esc==="function"?esc:s=>String(s||"");return escFn(value||"").replace(/https?:\\/\\/[^\\s<>"']+/gi,url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?`<a href="${escFn(clean)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">${url}</a>`:url})}
+
 
   if($("replyIco") && typeof icon === "function") $("replyIco").innerHTML = icon("reply", 15);
   if($("replyX") && typeof icon === "function") $("replyX").innerHTML = icon("x", 15);
@@ -161,14 +165,18 @@ try {
       const mine = m.sender === "user";
       const seen = mine && (m.user_read || (adminReadUntil && adminReadUntil >= m.timestamp));
       const escFn = typeof esc === "function" ? esc : s => s;
-      const imgCheck = typeof isImageUrl === "function" ? isImageUrl(m.link_url) : false;
+      const messageUrl = safeUrl(m.link_url || chatUrlFromText(m.text));
+      const imgCheck = !!messageUrl && typeof isImageUrl === "function" && isImageUrl(messageUrl);
+      const videoCheck = !!messageUrl && typeof isVideoUrl === "function" && isVideoUrl(messageUrl);
+      const linkedText = linkifyChatText(m.text || "");
 
       html += `<div class="bubble chat-bubble ${mine ? "me" : ""}" data-key="${escFn(k)}">` +
                 `${m.broadcast ? '<small style="display:block;color:var(--brand1);font-weight:700;margin-bottom:4px">BROADCAST</small>' : ""}` +
                 `${m.reply_to ? `<div class="reply">${escFn(m.reply_to.text || "")}</div>` : ""}` +
-                `${m.link_url && imgCheck ? `<img class="photo" src="${escFn(m.link_url)}" loading="lazy" decoding="async" alt="">` : ""}` +
-                `<div>${escFn(m.text || "")}</div>` +
-                `${m.link_url && !imgCheck ? `<a href="${escFn(m.link_url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;font-size:11px">${escFn(m.link_title || "Open link")}</a>` : ""}` +
+                `${imgCheck ? `<img class="photo" src="${escFn(messageUrl)}" loading="lazy" decoding="async" alt="">` : ""}` +
+                `${videoCheck ? `<video class="chat-video" src="${escFn(messageUrl)}" controls playsinline preload="metadata"></video>` : ""}` +
+                `<div>${linkedText}</div>` +
+                `${m.link_url && !imgCheck && !videoCheck ? `<a href="${escFn(messageUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;font-size:11px">${escFn(m.link_title || "Open link")}</a>` : ""}` +
                 `<small>${time(m.timestamp)}${mine ? (seen ? " ✓✓" : " ✓") : ""}</small>` +
               `</div>`;
     });
@@ -330,8 +338,8 @@ try {
         e.target.value = "";
         return;
       }
-      if(f.size > 10 * 1024 * 1024) {
-        if(typeof toast === "function") toast("Photo must be smaller than 10 MB", "error");
+      if(f.size > 4 * 1024 * 1024) {
+        if(typeof toast === "function") toast("Photo must be smaller than 4 MB", "error");
         e.target.value = "";
         return;
       }
