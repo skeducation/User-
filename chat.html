@@ -164,6 +164,7 @@ try {
       const imgCheck = typeof isImageUrl === "function" ? isImageUrl(m.link_url) : false;
 
       html += `<div class="bubble chat-bubble ${mine ? "me" : ""}" data-key="${escFn(k)}">` +
+                `${m.broadcast ? '<small style="display:block;color:var(--brand1);font-weight:700;margin-bottom:4px">BROADCAST</small>' : ""}` +
                 `${m.reply_to ? `<div class="reply">${escFn(m.reply_to.text || "")}</div>` : ""}` +
                 `${m.link_url && imgCheck ? `<img class="photo" src="${escFn(m.link_url)}" loading="lazy" decoding="async" alt="">` : ""}` +
                 `<div>${escFn(m.text || "")}</div>` +
