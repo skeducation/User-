@@ -78,6 +78,21 @@
 <body><div class="app"><header class="topbar"><div class="brand"><img src="icons/logo-96.png" width="36" height="36" alt="HIM APP"><div><span>Profile</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" aria-label="Back" onclick="nav('index.html')">←</button></header>
 <main class="content pf">
 <section class="pf-hero"><div class="pf-av" id="pfAv">U</div><div class="pf-who"><h2 id="pName"></h2><small id="pLoginId"></small><span class="pf-chip">HIM APP member</span></div></section>
+<section class="pf-card" id="profileEdit">
+  <h3 class="pf-h">Edit Public Profile</h3>
+  <div style="display:flex;align-items:center;gap:14px;margin:10px 0 14px">
+    <img id="profilePhotoPreview" alt="Profile photo" style="display:none;width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid var(--brand1)">
+    <div id="profilePhotoFallback" class="pf-av" style="width:76px;height:76px;font-size:26px">U</div>
+    <div><b>Profile photo</b><small style="display:block;color:var(--muted);margin-top:4px">Visible to other users in GROUP DISCUSS and Admin Panel</small></div>
+  </div>
+  <form id="profileEditForm">
+    <div class="field"><label for="profileNameInput">Your name</label><input id="profileNameInput" maxlength="40" required autocomplete="name" placeholder="Enter your name"></div>
+    <div class="field"><label for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></div>
+    <small style="display:block;color:var(--muted);margin:6px 0 12px">Image limit: 4 MB. Your Login ID and password will not change.</small>
+    <button class="primary" id="saveProfileBtn" type="submit">Save Profile</button>
+    <div id="profileSaveStatus" role="status" style="font-size:12px;margin-top:8px"></div>
+  </form>
+</section>
 <section class="pf-stats two"><div><b id="stTotal">0</b><small>Total app</small></div><div><b id="stFav">0</b><small>Favorite app</small></div></section>
 
 <!-- DYNAMIC LIVE CALENDAR, DATE & TIME BOX -->
@@ -158,6 +173,46 @@ if(requireApp()){
  $("pName").textContent=name;
  $("pfAv").textContent=[...name.trim()][0]?[...name.trim()][0].toUpperCase():"U";
  $("pLoginId").textContent="ID: "+(getUserLoginId()||"-");
+ const profileNameInput=$("profileNameInput"),profilePhotoInput=$("profilePhotoInput"),profilePhotoPreview=$("profilePhotoPreview"),profilePhotoFallback=$("profilePhotoFallback"),profileSaveStatus=$("profileSaveStatus"),saveProfileBtn=$("saveProfileBtn");
+ let savedPhoto=localStorage.getItem("him_user_photo")||"";
+ const paintProfile=(nm,photo)=>{
+   const first=[...(String(nm||"User").trim())][0]||"U";
+   $("pName").textContent=nm||"User";$("pfAv").innerHTML=photo?'<img src="'+esc(photo)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':esc(first.toUpperCase());
+   profilePhotoFallback.textContent=first.toUpperCase();
+   if(photo){profilePhotoPreview.src=photo;profilePhotoPreview.style.display="block";profilePhotoFallback.style.display="none"}
+   else{profilePhotoPreview.style.display="none";profilePhotoFallback.style.display="flex"}
+ };
+ paintProfile(name,savedPhoto);profileNameInput.value=name;
+ if(testDb){
+   testDb.ref("public_profiles/"+getUserId()).once("value").then(s=>{
+     const d=s.val()||{},nm=d.displayName||getUserName()||name,photo=d.photoUrl||savedPhoto;
+     savedPhoto=photo;profileNameInput.value=nm;paintProfile(nm,photo);
+     if(photo)localStorage.setItem("him_user_photo",photo);
+   }).catch(()=>{});
+ }
+ profilePhotoInput.onchange=()=>{
+   const file=profilePhotoInput.files&&profilePhotoInput.files[0];if(!file)return;
+   if(!file.type.startsWith("image/")||file.size>4*1024*1024){profilePhotoInput.value="";toast("Choose an image smaller than 4 MB","error");return}
+   const reader=new FileReader();reader.onload=()=>{profilePhotoPreview.src=reader.result;profilePhotoPreview.style.display="block";profilePhotoFallback.style.display="none"};reader.readAsDataURL(file);
+ };
+ $("profileEditForm").onsubmit=async e=>{
+   e.preventDefault();const nm=profileNameInput.value.trim(),uid=getUserId();
+   if(nm.length<2||nm.length>40){toast("Name must be 2-40 characters","error");return}
+   saveProfileBtn.disabled=true;saveProfileBtn.textContent="Saving…";profileSaveStatus.textContent="";
+   try{
+     let photo=savedPhoto;const file=profilePhotoInput.files&&profilePhotoInput.files[0];
+     if(file)photo=await uploadImageFile(file);
+     const now=new Date().toISOString(),updates={};
+     updates["public_profiles/"+uid]={displayName:nm,photoUrl:photo||null,updatedAt:now};
+     updates["users/"+uid+"/name"]=nm;updates["users/"+uid+"/profilePhoto"]=photo||null;
+     updates["chats/"+uid+"/user_name"]=nm;updates["chats/"+uid+"/user_photo"]=photo||null;
+     await testDb.ref().update(updates);
+     localStorage.setItem("him_user_name",nm);if(photo)localStorage.setItem("him_user_photo",photo);else localStorage.removeItem("him_user_photo");
+     savedPhoto=photo;paintProfile(nm,photo);profilePhotoInput.value="";
+     profileSaveStatus.textContent="✓ Profile updated. Your name and photo are now shared.";toast("Profile updated successfully");
+   }catch(err){console.error("Profile save:",err);profileSaveStatus.textContent="Could not save profile. Please try again.";toast("Profile update failed: "+(err.message||"Database or upload error"),"error")}
+   finally{saveProfileBtn.disabled=false;saveProfileBtn.textContent="Save Profile"}
+ };
  function stats(d){$("stTotal").textContent=d.length;$("stFav").textContent=getFavs().filter(id=>d.some(x=>x.id===id)).length}
  loadApks(stats).then(stats);syncFavs(()=>loadApks().then(stats));
  const T=(href,ic,t,c)=>`<a class="pf-tile" href="${href}" style="--c:${c}"><span class="pf-ic">${icon(ic,22)}</span><b>${t}</b></a>`;
