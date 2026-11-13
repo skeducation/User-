@@ -35,9 +35,14 @@ function initFirebase() {
     db = firebase.database();
     testDb = db;
     himAuth.onAuthStateChanged(function (u) {
-      if (u) { try { localStorage.setItem("him_user_id", u.uid); } catch (e) {} }
-      else if (localStorage.getItem("him_logged_in") === "1" && !/(login|signup)\.html$/.test(location.pathname)) {
-        logoutSession(); location.replace("signup.html");
+      if (u) {
+        try { localStorage.setItem("him_user_id", u.uid); } catch (e) {}
+        if (!/(login|signup)\.html$/.test(location.pathname)) startAppPresence(u);
+      } else {
+        stopAppPresence();
+        if (localStorage.getItem("him_logged_in") === "1" && !/(login|signup)\.html$/.test(location.pathname)) {
+          logoutSession(); location.replace("signup.html");
+        }
       }
       _authRes();
     });
@@ -49,6 +54,34 @@ window.himToken = async function () {
   try { return himAuth && himAuth.currentUser ? await himAuth.currentUser.getIdToken() : ""; } catch (e) { return ""; }
 };
 document.addEventListener("DOMContentLoaded", initFirebase);
+/* App-wide online presence: authenticated users stay visible in Admin > Users. */
+let appPresenceRef=null, appPresenceTimer=null, appPresenceConnRef=null, appPresenceUid="";
+function stopAppPresence(){
+  if(appPresenceTimer){clearInterval(appPresenceTimer);appPresenceTimer=null;}
+  if(appPresenceConnRef){try{appPresenceConnRef.off();}catch(e){}appPresenceConnRef=null;}
+  if(appPresenceRef){try{appPresenceRef.update({online:false,onlineAt:0,lastSeen:new Date().toISOString()}).catch(()=>{});}catch(e){}}
+  appPresenceRef=null;appPresenceUid="";
+}
+function startAppPresence(user){
+  if(!user||!testDb||!user.uid)return;
+  if(appPresenceUid===user.uid&&appPresenceRef)return;
+  if(appPresenceUid&&appPresenceUid!==user.uid)stopAppPresence();
+  const uid=user.uid,ref=testDb.ref("users/"+uid),connected=testDb.ref(".info/connected");
+  appPresenceUid=uid;appPresenceRef=ref;appPresenceConnRef=connected;
+  const markOnline=()=>{
+    const now=new Date().toISOString();
+    ref.onDisconnect().update({online:false,onlineAt:0,lastSeen:now}).then(()=>{
+      ref.update({online:true,onlineAt:firebase.database.ServerValue.TIMESTAMP,lastSeen:now}).catch(e=>console.warn("Presence update:",e&&e.message));
+    }).catch(e=>console.warn("Presence disconnect setup:",e&&e.message));
+  };
+  connected.on("value",snap=>{if(snap.val()===true)markOnline();});
+  if(appPresenceTimer)clearInterval(appPresenceTimer);
+  appPresenceTimer=setInterval(()=>{
+    if(document.visibilityState==="hidden")return;
+    ref.update({online:true,onlineAt:firebase.database.ServerValue.TIMESTAMP,lastSeen:new Date().toISOString()}).catch(()=>{});
+  },45000);
+}
+
 
 const APP_NAME = "HIM APP";
 const APP_BY = "BY HIMANSHU";
