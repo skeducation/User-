@@ -149,57 +149,81 @@ try {
     } catch(e) { return ""; }
   };
 
+  let olderMessages={},liveMessages={},hasOlderMessages=true,loadingOlderMessages=false;
   function render(data, adminReadUntil) {
-    cache = data || {};
-    const box = msgs;
-    if(!box) return;
-
-    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 140 || box.querySelector(".empty");
-    const arr = Object.entries(cache).sort((a, b) => String(a[1].timestamp || "").localeCompare(String(b[1].timestamp || "")));
-    let lastDate = null, html = "";
-
-    arr.forEach(([k, m]) => {
-      if(!m) return;
-      const dl = dateLabel(m.timestamp);
-      if(dl && dl !== lastDate) { html += `<div class="date-sep">${dl}</div>`; lastDate = dl; }
-      const mine = m.sender === "user";
-      const seen = mine && (m.user_read || (adminReadUntil && adminReadUntil >= m.timestamp));
-      const escFn = typeof esc === "function" ? esc : s => s;
-      const messageUrl = safeUrl(m.link_url || chatUrlFromText(m.text));
-      const imgCheck = !!messageUrl && typeof isImageUrl === "function" && isImageUrl(messageUrl);
-      const videoCheck = !!messageUrl && typeof isVideoUrl === "function" && isVideoUrl(messageUrl);
-      const linkedText = linkifyChatText(m.text || "");
-
-      html += `<div class="bubble chat-bubble ${mine ? "me" : ""}" data-key="${escFn(k)}">` +
-                `${m.broadcast ? '<small style="display:block;color:var(--brand1);font-weight:700;margin-bottom:4px">BROADCAST</small>' : ""}` +
-                `${m.reply_to ? `<div class="reply">${escFn(m.reply_to.text || "")}</div>` : ""}` +
-                `${imgCheck ? `<img class="photo" src="${escFn(messageUrl)}" loading="lazy" decoding="async" alt="">` : ""}` +
-                `${videoCheck ? `<video class="chat-video" src="${escFn(messageUrl)}" controls playsinline preload="metadata"></video>` : ""}` +
-                `<div>${linkedText}</div>` +
-                `${m.link_url && !imgCheck && !videoCheck ? `<a href="${escFn(messageUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;font-size:11px">${escFn(m.link_title || "Open link")}</a>` : ""}` +
-                `<small>${time(m.timestamp)}${mine ? (seen ? " ✓✓" : " ✓") : ""}</small>` +
-              `</div>`;
+    liveMessages=data||{};
+    cache=Object.assign({},olderMessages,liveMessages);
+    const box=msgs;
+    if(!box)return;
+    const near=box.scrollHeight-box.scrollTop-box.clientHeight<140||box.querySelector(".empty");
+    const arr=Object.entries(cache).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+    let lastDate=null,html=arr.length>=100&&hasOlderMessages?'<button type="button" id="loadOlderMessages" class="mini secondary" style="display:block;margin:4px auto 12px">Load older messages</button>':"";
+    arr.forEach(([k,m])=>{
+      if(!m)return;
+      const dl=dateLabel(m.timestamp);
+      if(dl&&dl!==lastDate){html+=`<div class="date-sep">${dl}</div>`;lastDate=dl}
+      const mine=m.sender==="user";
+      const seen=mine&&(m.user_read||(adminReadUntil&&adminReadUntil>=m.timestamp));
+      const escFn=typeof esc==="function"?esc:s=>String(s||"");
+      const messageUrl=safeUrl(m.link_url||chatUrlFromText(m.text));
+      const imgCheck=!!messageUrl&&typeof isImageUrl==="function"&&isImageUrl(messageUrl);
+      const videoCheck=!!messageUrl&&typeof isVideoUrl==="function"&&isVideoUrl(messageUrl);
+      const linkedText=linkifyChatText(m.text||"");
+      html+=`<div class="bubble chat-bubble ${mine?"me":""}" data-key="${escFn(k)}">`+
+       `${m.broadcast?'<small style="display:block;color:var(--brand1);font-weight:700;margin-bottom:4px">BROADCAST</small>':""}`+
+       `${m.reply_to?`<div class="reply">${escFn(m.reply_to.text||"")}</div>`:""}`+
+       `${imgCheck?`<img class="photo" src="${escFn(messageUrl)}" loading="lazy" decoding="async" alt="">`:""}`+
+       `${videoCheck?`<video class="chat-video" src="${escFn(messageUrl)}" controls playsinline preload="metadata"></video>`:""}`+
+       `<div>${linkedText}</div>`+
+       `${m.link_url&&!imgCheck&&!videoCheck?`<a href="${escFn(messageUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;font-size:11px">${escFn(m.link_title||"Open link")}</a>`:""}`+
+       `<small>${time(m.timestamp)}${mine?(seen?" ✓✓":" ✓"):""}</small></div>`;
     });
-
-    box.innerHTML = arr.length ? html : '<div class="empty">Start a chat with the admin 👋</div>';
-    if(near) box.scrollTop = box.scrollHeight;
+    box.innerHTML=arr.length?html:'<div class="empty">Start a chat with the admin 👋</div>';
+    const olderBtn=$("loadOlderMessages");
+    if(olderBtn)olderBtn.onclick=loadOlderMessages;
+    if(near)box.scrollTop=box.scrollHeight;
+  }
+  async function loadOlderMessages(){
+    if(loadingOlderMessages||!hasOlderMessages)return;
+    const arr=Object.entries(cache).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+    if(!arr.length)return;
+    const oldest=arr[0][1].timestamp;if(!oldest)return;
+    loadingOlderMessages=true;
+    const box=msgs,oldHeight=box.scrollHeight,oldTop=box.scrollTop;
+    const btn=$("loadOlderMessages");if(btn){btn.disabled=true;btn.textContent="Loading…"}
+    try{
+      const snap=await ref.child("messages").orderByChild("timestamp").endAt(oldest).limitToLast(101).once("value");
+      const found=snap.val()||{},fresh=Object.entries(found).filter(([k])=>!cache[k]);
+      if(!fresh.length)hasOlderMessages=false;
+      else fresh.forEach(([k,m])=>{olderMessages[k]=m});
+      render(liveMessages,latestAdminReadUntil);
+      box.scrollTop=box.scrollHeight-oldHeight+oldTop;
+    }catch(e){if(typeof toast==="function")toast("Older messages load failed","error")}
+    finally{loadingOlderMessages=false}
   }
 
-  /* Robust single listener for messages & presence */
-  ref.on("value", s => {
-    const d = s.val() || {};
-    render(d.messages, d.admin_read_until);
-
-    const presEl = $("presence");
-    if(presEl) {
-      const typing = d.admin_typing && (Date.now() - new Date(d.admin_typing).getTime() < 4000);
-      presEl.innerHTML = typing ? '<span class="typing-dots"><span></span><span></span><span></span></span> typing...' : (d.online ? "Admin online" : "Admin support");
+  /* Separate lightweight metadata listeners from the bounded message window. */
+  let latestAdminReadUntil=null;
+  const chatState={};
+  const updatePresenceAndRead=()=>{
+    const presEl=$("presence");
+    if(presEl){
+      const typing=chatState.admin_typing&&(Date.now()-new Date(chatState.admin_typing).getTime()<4000);
+      presEl.innerHTML=typing?'<span class="typing-dots"><span></span><span></span><span></span></span> typing...':(chatState.online?"Admin online":"Admin support");
     }
-
-    if(d.last_sender === "admin" && d.last_timestamp && (!d.user_read_until || d.user_read_until < d.last_timestamp)) {
-      const targetTime = new Date(Math.max(Date.now(), Date.parse(d.last_timestamp) || Date.now())).toISOString();
-      ref.update({ user_read_until: targetTime }).catch(() => {});
+    latestAdminReadUntil=chatState.admin_read_until||null;
+    if(chatState.last_sender==="admin"&&chatState.last_timestamp&&(!chatState.user_read_until||chatState.user_read_until<chatState.last_timestamp)){
+      const targetTime=new Date(Math.max(Date.now(),Date.parse(chatState.last_timestamp)||Date.now())).toISOString();
+      ref.update({user_read_until:targetTime}).catch(()=>{});
     }
+  };
+  ["admin_typing","online","admin_read_until","last_sender","last_timestamp","user_read_until"].forEach(key=>{
+    ref.child(key).on("value",snap=>{chatState[key]=snap.val();updatePresenceAndRead()});
+  });
+  const recentMessages=ref.child("messages").orderByChild("timestamp").limitToLast(100);
+  recentMessages.on("value",snap=>render(snap.val()||{},latestAdminReadUntil),err=>{
+    console.error("Chat messages:",err);
+    if(msgs)msgs.innerHTML='<div class="empty">Messages load failed. Check your connection.</div>';
   });
 
   if(typeof getUserName === "function") {
