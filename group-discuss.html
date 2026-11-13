@@ -18,7 +18,7 @@
 .group-page{height:calc(100dvh - 64px - 64px);min-height:300px;display:flex;flex-direction:column;max-width:900px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .group-page .messages{flex:1;min-height:0;overflow:auto;padding:12px}
 .group-page .chat-compose{flex-shrink:0}
-.group-tag{display:inline-flex;vertical-align:middle;margin-left:5px;padding:2px 6px;border-radius:6px;background:rgba(124,92,255,.18);color:var(--brand1);font-size:9px;font-weight:800;letter-spacing:.3px}
+.group-tag{display:inline-flex;vertical-align:middle;margin-left:5px;padding:2px 6px;border-radius:6px;background:#fff;color:#e11d48;font-size:9px;font-weight:900;letter-spacing:.3px}
 .group-photo{display:block;max-width:min(260px,70vw);max-height:280px;border-radius:10px;margin:5px 0}
 .group-note{padding:8px 12px;color:var(--muted);font-size:11px;text-align:center;border-bottom:1px solid var(--line)}
 @media(max-width:600px){.group-page{height:calc(100dvh - 62px - 58px);border-radius:0;border-left:0;border-right:0}.group-page .chat-compose{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
@@ -72,7 +72,7 @@ document.addEventListener("DOMContentLoaded",function(){
    const tag=m.uid==="admin"?"ADMIN":tagFor(m.uid);
    const photo=m.photo_url?'<img class="group-photo" loading="lazy" decoding="async" src="'+escText(cleanUrl(m.photo_url))+'" alt="Photo">':"";
    const link=m.link_url?'<a href="'+escText(cleanUrl(m.link_url))+'" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:underline;margin-top:5px">Open link</a>':"";
-   return '<div class="bubble '+(m.uid===uid?"me":"")+'" data-key="'+escText(key)+'"><b style="font-size:11px">'+escText(m.sender_name||"User")+'</b>'+(tag?'<span class="group-tag">'+escText(tag)+'</span>':"")+'<div style="margin-top:4px;overflow-wrap:anywhere">'+linkify(m.text||"")+'</div>'+photo+link+'<small>'+escText(new Date(m.timestamp||Date.now()).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</small></div>';
+   return '<div class="bubble '+(tag?"":"me")+'" data-key="'+escText(key)+'"><b style="font-size:11px">'+escText(m.sender_name||"User")+'</b>'+(tag?'<span class="group-tag">♥ '+escText(tag)+'</span>':"")+'<div style="margin-top:4px;overflow-wrap:anywhere">'+linkify(m.text||"")+'</div>'+photo+link+'<small>'+escText(new Date(m.timestamp||Date.now()).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</small></div>';
   }).join("")||'<div class="empty">No messages yet. Start the discussion 👋</div>';
   box.innerHTML=html;
   const older=$("loadOlderGroup");if(older)older.onclick=loadOlderGroupMessages;
@@ -105,7 +105,7 @@ document.addEventListener("DOMContentLoaded",function(){
  async function send(){
   const input=$("groupText"),text=input.value.trim();if(!text&&!pendingPhoto)return;
   const hasLink=/https?:\/\//i.test(text);
-  if(hasLink&&!myRole){toast("Only OWNER / ADMIN tagged users can send links","error");return}
+  if(hasLink&&!myRole){toast("Only tagged users can send links","error");return}
   const btn=$("groupSend");btn.disabled=true;
   try{
    const data={uid,sender_name:name,timestamp:new Date().toISOString(),kind:pendingPhoto?"photo":"text",text:text|| (pendingPhoto?"📷 Photo":"")};
