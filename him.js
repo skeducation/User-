@@ -230,6 +230,7 @@ async function authFailMsgAsync(err){
 }
 
 function isImageUrl(url){return /\.(png|jpe?g|gif|webp|bmp)(\?.*)?$|ibb\.co|imgbb\.com/i.test(url||"");}
+function isVideoUrl(url){return /\.(mp4|webm|ogg|m4v)(\?.*)?$/i.test(String(url||""));}
 
 function himYmd(d){const z=n=>String(n).padStart(2,"0");d=d||new Date();return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
 
