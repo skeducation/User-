@@ -62,17 +62,37 @@ document.addEventListener("DOMContentLoaded",function(){
  const urlPattern=/https?:\/\/[^\s<>"']+/gi;
  function linkify(s){return escText(s).replace(urlPattern,u=>{const clean=cleanUrl(u.replace(/[),.!?]+$/,""));return clean?'<a href="'+escText(clean)+'" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;overflow-wrap:anywhere">'+u+'</a>':u})}
  function tagFor(id){return roleMap[id]||""}
- function render(snapshot){
+ let olderGroupMessages={},liveGroupMessages={},hasOlderGroup=true,loadingOlderGroup=false;
+ function renderData(){
   const box=$("groupMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<130||box.querySelector(".empty");
-  const rows=[];snapshot.forEach(ch=>{const m=ch.val();if(m)rows.push([ch.key,m])});
-  rows.sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
-  box.innerHTML=rows.map(([key,m])=>{
+  const merged=Object.assign({},olderGroupMessages,liveGroupMessages);
+  const rows=Object.entries(merged).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+  let html=rows.length>=100&&hasOlderGroup?'<button type="button" id="loadOlderGroup" class="mini secondary" style="display:block;margin:4px auto 12px">Load older messages</button>':"";
+  html+=rows.map(([key,m])=>{
    const tag=m.uid==="admin"?"ADMIN":tagFor(m.uid);
    const photo=m.photo_url?'<img class="group-photo" loading="lazy" decoding="async" src="'+escText(cleanUrl(m.photo_url))+'" alt="Photo">':"";
    const link=m.link_url?'<a href="'+escText(cleanUrl(m.link_url))+'" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:underline;margin-top:5px">Open link</a>':"";
    return '<div class="bubble '+(m.uid===uid?"me":"")+'" data-key="'+escText(key)+'"><b style="font-size:11px">'+escText(m.sender_name||"User")+'</b>'+(tag?'<span class="group-tag">'+escText(tag)+'</span>':"")+'<div style="margin-top:4px;overflow-wrap:anywhere">'+linkify(m.text||"")+'</div>'+photo+link+'<small>'+escText(new Date(m.timestamp||Date.now()).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</small></div>';
   }).join("")||'<div class="empty">No messages yet. Start the discussion 👋</div>';
+  box.innerHTML=html;
+  const older=$("loadOlderGroup");if(older)older.onclick=loadOlderGroupMessages;
   if(near)box.scrollTop=box.scrollHeight;
+ }
+ function render(snapshot){liveGroupMessages=snapshot.val()||{};renderData()}
+ async function loadOlderGroupMessages(){
+  if(loadingOlderGroup||!hasOlderGroup)return;
+  const merged=Object.assign({},olderGroupMessages,liveGroupMessages);
+  const rows=Object.entries(merged).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+  if(!rows.length)return;const oldest=rows[0][1].timestamp;if(!oldest)return;
+  loadingOlderGroup=true;const box=$("groupMessages"),oldHeight=box.scrollHeight,oldTop=box.scrollTop;
+  const btn=$("loadOlderGroup");if(btn){btn.disabled=true;btn.textContent="Loading…"}
+  try{
+   const snap=await messages.orderByChild("timestamp").endAt(oldest).limitToLast(101).once("value");
+   const found=snap.val()||{},fresh=Object.entries(found).filter(([k])=>!merged[k]);
+   if(!fresh.length)hasOlderGroup=false;else fresh.forEach(([k,m])=>{olderGroupMessages[k]=m});
+   renderData();box.scrollTop=box.scrollHeight-oldHeight+oldTop;
+  }catch(e){toast("Older group messages failed to load","error")}
+  finally{loadingOlderGroup=false}
  }
  function refreshTags(){const box=$("groupMessages");if(box)messages.orderByChild("timestamp").limitToLast(100).once("value").then(render).catch(()=>{})}
  roles.on("value",s=>{roleMap=s.val()||{};myRole=roleMap[uid]||"";$("groupStatus").textContent=myRole?("Your tag: "+myRole+" · Everyone can discuss"):"Everyone in one group";refreshTags()});
