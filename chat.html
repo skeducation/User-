@@ -227,7 +227,7 @@ try {
   });
 
   if(typeof getUserName === "function") {
-    ref.update({ user_name: getUserName(), online: true, last_seen: new Date().toISOString() }).catch(() => {});
+    ref.update({ user_name: getUserName(), user_photo: localStorage.getItem("him_user_photo") || "", online: true, last_seen: new Date().toISOString() }).catch(() => {});
   }
   ref.onDisconnect().update({ online: false, last_seen: new Date().toISOString() });
 
@@ -334,7 +334,7 @@ try {
 
       await ref.child("messages").push(data);
       if(typeof getUserName === "function") {
-        await ref.update({ user_name: getUserName(), last_message: data.text, last_sender: "user", last_timestamp: ts, user_typing: null });
+        await ref.update({ user_name: getUserName(), user_photo: localStorage.getItem("him_user_photo") || "", last_message: data.text, last_sender: "user", last_timestamp: ts, user_typing: null });
       }
 
       if(input) input.value = "";
