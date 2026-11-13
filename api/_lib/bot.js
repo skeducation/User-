@@ -21,10 +21,15 @@ export function guard(req, res, { name, limit = 60, allowNav = false }) {
   if (ua.length < 20 || BAD_UA.test(ua)) return deny(res, 403, 'bot');
 
   // A real browser tells us the request comes from OUR OWN page. curl / scripts / 3rd-party panels usually do not.
-  const sfs = h['sec-fetch-site'];
-  let ok = false;
-  if (sfs) ok = sfs === 'same-origin' || sfs === 'same-site' || (allowNav && sfs === 'none');
-  else { try { ok = new URL(h.origin || h.referer || '').host === h.host; } catch (e) { ok = false; } }
+  const sfs = String(h['sec-fetch-site'] || '').toLowerCase();
+  const host = String(h.host || '').toLowerCase();
+  let sourceHost = '';
+  try { sourceHost = new URL(h.origin || h.referer || '').host.toLowerCase(); } catch (e) {}
+  // Require an exact host match when Origin/Referer is present. This also supports
+  // installed PWAs whose fetch metadata may be "none", without accepting cross-site posts.
+  const exactSource = !!host && !!sourceHost && sourceHost === host;
+  const ok = sfs === 'cross-site' ? false :
+    (exactSource || (sfs === 'same-origin' && !sourceHost) || (allowNav && sfs === 'none' && !sourceHost));
   if (!ok) return deny(res, 403, 'bot');
 
   // rate limit per IP + endpoint (1 minute window)
