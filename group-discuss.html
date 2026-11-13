@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GROUP DISCUSS - HIM APP</title>
+<meta name="theme-color" content="#0A0A18">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<script src="/api/config"></script>
+<script src="him.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script defer src="nav.js"></script>
+<style>
+.group-page{height:calc(100dvh - 64px - 64px);min-height:300px;display:flex;flex-direction:column;max-width:900px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.group-page .messages{flex:1;min-height:0;overflow:auto;padding:12px}
+.group-page .chat-compose{flex-shrink:0}
+.group-tag{display:inline-flex;vertical-align:middle;margin-left:5px;padding:2px 6px;border-radius:6px;background:rgba(124,92,255,.18);color:var(--brand1);font-size:9px;font-weight:800;letter-spacing:.3px}
+.group-photo{display:block;max-width:min(260px,70vw);max-height:280px;border-radius:10px;margin:5px 0}
+.group-note{padding:8px 12px;color:var(--muted);font-size:11px;text-align:center;border-bottom:1px solid var(--line)}
+@media(max-width:600px){.group-page{height:calc(100dvh - 62px - 58px);border-radius:0;border-left:0;border-right:0}.group-page .chat-compose{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+ <div class="brand"><img src="icons/logo-96.png" width="36" height="36" alt="HIM APP"><div><span>GROUP DISCUSS</span><small id="groupStatus" style="display:block;color:var(--muted);font-size:11px">Everyone in one group</small></div></div>
+ <button type="button" class="icon-btn" onclick="nav('index.html')" aria-label="Back">←</button>
+</header>
+<div class="group-page">
+ <div class="group-note">One shared group · Everyone can read messages · Last 100 messages load first</div>
+ <div class="messages" id="groupMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:48px;width:60%"></div><div class="skel" style="height:48px;width:50%;margin-left:auto"></div></div></div>
+ <div class="photo-pending" id="groupPhotoPending" style="display:none;padding:8px 12px;background:var(--surface2);align-items:center;justify-content:space-between"><span id="groupPhotoName">Photo selected</span><button type="button" id="groupPhotoCancel">×</button></div>
+ <div class="chat-compose">
+  <button type="button" class="icon-btn" id="groupPhotoBtn" aria-label="Attach photo">📷</button>
+  <input id="groupPhoto" type="file" accept="image/*" hidden>
+  <input id="groupText" type="text" placeholder="Message everyone…" autocomplete="off" maxlength="4000">
+  <button type="button" class="primary" id="groupSend" aria-label="Send">➤</button>
+ </div>
+</div>
+<nav class="bottom-nav">
+ <button type="button" class="nav-item" onclick="nav('index.html')"><span>⌂</span>HOME</button>
+ <button type="button" class="nav-item" onclick="nav('apks.html')"><span>▣</span>ALL APKS</button>
+ <button type="button" class="nav-item active"><span>👥</span>GROUP</button>
+ <button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button>
+ <button type="button" class="nav-item" onclick="nav('profile.html')"><span>●</span>PROFILE</button>
+</nav>
+</div>
+<div id="toast"></div>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+ if(typeof requireApp==="function"&&!requireApp())return;
+ if(!testDb){document.getElementById("groupMessages").innerHTML='<div class="empty">Database not ready. Please reload.</div>';return}
+ const $=id=>document.getElementById(id),uid=getUserId(),name=getUserName()||"User";
+ const root=testDb.ref("group_discuss"),messages=root.child("messages"),roles=root.child("roles");
+ let myRole="",pendingPhoto=null,roleMap={};
+ const escText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
+ const cleanUrl=s=>typeof safeUrl==="function"?safeUrl(s):"";
+ const urlPattern=/https?:\/\/[^\s<>"']+/gi;
+ function linkify(s){return escText(s).replace(urlPattern,u=>{const clean=cleanUrl(u.replace(/[),.!?]+$/,""));return clean?'<a href="'+escText(clean)+'" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;overflow-wrap:anywhere">'+u+'</a>':u})}
+ function tagFor(id){return roleMap[id]||""}
+ function render(snapshot){
+  const box=$("groupMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<130||box.querySelector(".empty");
+  const rows=[];snapshot.forEach(ch=>{const m=ch.val();if(m)rows.push([ch.key,m])});
+  rows.sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+  box.innerHTML=rows.map(([key,m])=>{
+   const tag=tagFor(m.uid)||m.sender_role||"";
+   const photo=m.photo_url?'<img class="group-photo" loading="lazy" decoding="async" src="'+escText(cleanUrl(m.photo_url))+'" alt="Photo">':"";
+   const link=m.link_url?'<a href="'+escText(cleanUrl(m.link_url))+'" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:underline;margin-top:5px">Open link</a>':"";
+   return '<div class="bubble '+(m.uid===uid?"me":"")+'" data-key="'+escText(key)+'"><b style="font-size:11px">'+escText(m.sender_name||"User")+'</b>'+(tag?'<span class="group-tag">'+escText(tag)+'</span>':"")+'<div style="margin-top:4px;overflow-wrap:anywhere">'+linkify(m.text||"")+'</div>'+photo+link+'<small>'+escText(new Date(m.timestamp||Date.now()).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</small></div>';
+  }).join("")||'<div class="empty">No messages yet. Start the discussion 👋</div>';
+  if(near)box.scrollTop=box.scrollHeight;
+ }
+ function refreshTags(){const box=$("groupMessages");if(box)messages.orderByChild("timestamp").limitToLast(100).once("value").then(render).catch(()=>{})}
+ roles.on("value",s=>{roleMap=s.val()||{};myRole=roleMap[uid]||"";$("groupStatus").textContent=myRole?("Your tag: "+myRole+" · Everyone can discuss"):"Everyone in one group";refreshTags()});
+ const recent=messages.orderByChild("timestamp").limitToLast(100);
+ recent.on("value",render,err=>{$("groupMessages").innerHTML='<div class="empty">Group messages could not load: '+escText(err.message||"Permission/network error")+'</div>'});
+ function clearPhoto(){pendingPhoto=null;$("groupPhoto").value="";$("groupPhotoPending").style.display="none"}
+ $("groupPhotoBtn").onclick=()=>$("groupPhoto").click();
+ $("groupPhotoCancel").onclick=clearPhoto;
+ $("groupPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^image\//i.test(f.type)||f.size>4*1024*1024){toast("Choose an image smaller than 4 MB","error");clearPhoto();return}pendingPhoto=f;$("groupPhotoName").textContent=f.name;$("groupPhotoPending").style.display="flex"};
+ async function send(){
+  const input=$("groupText"),text=input.value.trim();if(!text&&!pendingPhoto)return;
+  const hasLink=/https?:\/\//i.test(text);
+  if(hasLink&&!myRole){toast("Only OWNER / ADMIN tagged users can send links","error");return}
+  const btn=$("groupSend");btn.disabled=true;
+  try{
+   const data={uid,sender_name:name,timestamp:new Date().toISOString(),kind:pendingPhoto?"photo":"text",text:text|| (pendingPhoto?"📷 Photo":"")};
+   if(pendingPhoto){const url=await uploadImageFile(pendingPhoto);data.photo_url=url}
+   await messages.push(data);
+   input.value="";clearPhoto();
+  }catch(e){toast(e.message||"Message send failed","error")}
+  finally{btn.disabled=false}
+ }
+ $("groupSend").onclick=send;
+ $("groupText").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
+ window.addEventListener("beforeunload",()=>{recent.off("value",render);roles.off()});
+});
+</script>
+</body>
+</html>
