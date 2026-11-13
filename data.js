@@ -4,7 +4,7 @@
    with stale-while-revalidate so repeat visits can paint quickly while fresh data is checked. */
 (function () {
   function dbUrl() { try { return String(firebaseConfig.databaseURL || "").replace(/\/$/, ""); } catch (e) { return ""; } }
-  var VER = "2"; // bump to invalidate every user's cache
+  var VER = "1"; // bump to invalidate every user's cache
   var TTL = { banners: 10 * 60e3, apks: 3 * 60e3, joinPopup: 10 * 60e3, testMeta: 2 * 60e3, testSeries: 2 * 60e3 };
   var inflight = {};
 
