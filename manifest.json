@@ -9,8 +9,8 @@
   "display_override": ["standalone"],
   "prefer_related_applications": false,
   "orientation": "portrait-primary",
-  "background_color": "#0A0A18",
-  "theme_color": "#0A0A18",
+  "background_color": "#f8fcff",
+  "theme_color": "#f8fcff",
   "icons": [
     {
       "src": "icons/him-apps-bear.svg",
