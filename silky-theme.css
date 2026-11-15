@@ -389,3 +389,61 @@ html[data-theme="light"] .ts-hero,
 html[data-theme="dark"] .ts-hero{
   border:2px solid rgba(35,91,135,.38) !important;
 }
+
+
+/* Performance pass — keep the silky look while reducing GPU/compositing work. */
+html[data-theme="light"] *,
+html[data-theme="dark"] *{
+  -webkit-tap-highlight-color:transparent;
+}
+html[data-theme="light"] .topbar,
+html[data-theme="dark"] .topbar,
+html[data-theme="light"] .atabs,
+html[data-theme="dark"] .atabs,
+html[data-theme="light"] .drawer,
+html[data-theme="dark"] .drawer,
+html[data-theme="light"] .drawer-back,
+html[data-theme="dark"] .drawer-back{
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+html[data-theme="light"] .feature,
+html[data-theme="dark"] .feature,
+html[data-theme="light"] .page-card,
+html[data-theme="dark"] .page-card,
+html[data-theme="light"] .ts-hero,
+html[data-theme="dark"] .ts-hero,
+html[data-theme="light"] .ts-class,
+html[data-theme="dark"] .ts-class,
+html[data-theme="light"] .ts-sub,
+html[data-theme="dark"] .ts-sub,
+html[data-theme="light"] .ts-test,
+html[data-theme="dark"] .ts-test,
+html[data-theme="light"] .bottom-nav,
+html[data-theme="dark"] .bottom-nav{
+  contain:paint;
+}
+html[data-theme="light"] .ts-hero,
+html[data-theme="dark"] .ts-hero{
+  animation:none !important;
+}
+html[data-theme="light"] .ts-hero::before,
+html[data-theme="dark"] .ts-hero::before,
+html[data-theme="light"] .ts-hero::after,
+html[data-theme="dark"] .ts-hero::after,
+html[data-theme="light"] .ts-hero .big,
+html[data-theme="dark"] .ts-hero .big,
+html[data-theme="light"] .ts-class::before,
+html[data-theme="dark"] .ts-class::before,
+html[data-theme="light"] .ts-start::after,
+html[data-theme="dark"] .ts-start::after{
+  animation:none !important;
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    scroll-behavior:auto !important;
+    transition-duration:.01ms !important;
+  }
+}
