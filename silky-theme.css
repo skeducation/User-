@@ -351,3 +351,41 @@ html[data-theme="light"] .nav-item,
 html[data-theme="dark"] .nav-item{
   outline-color:var(--ice-line);
 }
+
+
+/* Stronger readable text and separators on Test Series cards. */
+html[data-theme="light"] .ts-class,
+html[data-theme="dark"] .ts-class,
+html[data-theme="light"] .ts-sub,
+html[data-theme="dark"] .ts-sub,
+html[data-theme="light"] .ts-test,
+html[data-theme="dark"] .ts-test{
+  border:2px solid rgba(35,91,135,.42) !important;
+}
+html[data-theme="light"] .ts-class .n,
+html[data-theme="dark"] .ts-class .n,
+html[data-theme="light"] .ts-class b,
+html[data-theme="dark"] .ts-class b,
+html[data-theme="light"] .ts-class small,
+html[data-theme="dark"] .ts-class small,
+html[data-theme="light"] .ts-sub b,
+html[data-theme="dark"] .ts-sub b,
+html[data-theme="light"] .ts-sub small,
+html[data-theme="dark"] .ts-sub small,
+html[data-theme="light"] .ts-test b,
+html[data-theme="dark"] .ts-test b,
+html[data-theme="light"] .ts-test small,
+html[data-theme="dark"] .ts-test small{
+  color:#173f66 !important;
+  font-weight:700 !important;
+  opacity:1 !important;
+  text-shadow:none !important;
+}
+html[data-theme="light"] .ts-class .n,
+html[data-theme="dark"] .ts-class .n{
+  font-weight:800 !important;
+}
+html[data-theme="light"] .ts-hero,
+html[data-theme="dark"] .ts-hero{
+  border:2px solid rgba(35,91,135,.38) !important;
+}
