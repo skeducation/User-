@@ -7,7 +7,7 @@ const CACHE = "him-app-v12";
 const CORE = [
   "./", "index.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html", "group-discuss.html", "test-series.html", "test-play.html", "ts.js", "quiz-parser.js",
   "style.css", "data.js", "him.js", "nav.js", "manifest.json",
-  "icons/him-apps-bear.svg?v=3?v=3"
+  "icons/him-apps-bear.svg?v=3"
 ];
 
 self.addEventListener("install", e => {
