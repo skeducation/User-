@@ -21,6 +21,7 @@
 <button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
 <div class="install-banner" id="installBanner"><img src="icons/him-apps-bear.svg" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 
+<script>
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
 document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋`;
