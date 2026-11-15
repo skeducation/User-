@@ -89,7 +89,6 @@
 
   /* ---- Test Series: testMeta/<id> list (active only, newest first), testSeries overrides, questions, server API ---- */
   function metaMap(r) {
-    r = r || {};
     return Object.keys(r).map(function (k) { var o = r[k]; o.id = k; return o; })
       .filter(function (t) { return t.active !== false && t.cls && t.subject; })
       .map(function (t) { if (String(t.cls) === "10" && /^(physics|chemistry|biology)$/.test(t.subject)) t.subject = "science"; return t; })
