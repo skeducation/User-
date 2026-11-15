@@ -91,7 +91,7 @@ function setupInstall(){
   x?.addEventListener("click",()=>{b.style.display="none";localStorage.setItem("him_install_dismissed","1")});
 }
 function registerServiceWorker(){
-  if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(err=>console.warn("SW registration failed:",err)));
+  if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(reg=>reg.update()).catch(err=>console.warn("SW registration failed:",err)));
 }
 registerServiceWorker();
 function requireLogin(){if(!isLoggedIn()){location.replace("signup.html");return false}return true}
