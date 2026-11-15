@@ -311,7 +311,7 @@ function shareUrl(){
 }
 
 function themeInit(){
-  const t=localStorage.getItem("him_theme")||"dark";
+  const t=localStorage.getItem("him_theme")||"light";
   document.documentElement.dataset.theme=t;
 }
 function toggleTheme(){
