@@ -90,7 +90,6 @@
   /* ---- Test Series: testMeta/<id> list (active only, newest first), testSeries overrides, questions, server API ---- */
   function metaMap(r) {
     r = r || {};
-    if (window.HIM_BUILTIN_TESTS) window.HIM_BUILTIN_TESTS.forEach(function (t) { if (t && t.id && !r[t.id]) r[t.id] = t; });
     return Object.keys(r).map(function (k) { var o = r[k]; o.id = k; return o; })
       .filter(function (t) { return t.active !== false && t.cls && t.subject; })
       .map(function (t) { if (String(t.cls) === "10" && /^(physics|chemistry|biology)$/.test(t.subject)) t.subject = "science"; return t; })
@@ -106,7 +105,7 @@
   window.HIMData = {
     testMeta: function (cb) { return swr("testMeta", "testMeta", metaMap, cb); },
     testSeries: function (cb) { return swr("testSeries", "testSeries", function (r) { return r; }, cb); },
-    testQs: function (id) { if (window.HIM_BUILTIN_TEST_QS && window.HIM_BUILTIN_TEST_QS[id]) return Promise.resolve(window.HIM_BUILTIN_TEST_QS[id]); return rest("testQs/" + id, 15000); },
+    testQs: function (id) { return rest("testQs/" + id, 15000); },
     api: tsApi,
     banners: function (cb) { return swr("banners", "banners", function (r) { return Object.values(r).filter(function (x) { return x && x.image; }); }, cb); },
     /* APKs / mod sites added from the admin panel (him.html): apks/<id> */
