@@ -1,385 +1,71 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chat - HIM APP</title>
 <meta name="theme-color" content="#0A0A18">
-<meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place.">
+<meta name="description" content="HIM APP chat - private admin support and group discussion.">
 <link rel="icon" href="icons/him-apps-bear.svg?v=3">
 <link rel="apple-touch-icon" href="icons/him-apps-bear.svg?v=3">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
-
-<script src="/api/config"></script>
 <script src="him.js"></script>
-<script src="data.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script defer src="nav.js"></script>
-
 <style>
-.replybar { display:none; padding:8px 14px; background:var(--surface2); border-top:1px solid var(--line); font-size:12px; align-items:center; gap:8px; }
-.replybar.show { display:flex; }
-.replybar .rt { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); }
-.replybar button, .photo-pending button { border:0; background:none; color:var(--muted); cursor:pointer; display:flex; }
-.chat-bubble .reply { font-size:10.5px; opacity:.75; border-left:3px solid currentColor; padding-left:7px; margin-bottom:5px; }
-.photo { max-width:230px; max-height:260px; border-radius:10px; display:block; margin-bottom:5px; }
-.chat-video{display:block;width:min(100%,320px);max-height:260px;border-radius:10px;margin:6px 0;background:#000}
-.photo-pending { display:none; padding:8px 14px; background:var(--surface2); border-top:1px solid var(--line); font-size:12px; color:var(--muted); align-items:center; justify-content:space-between; }
-.photo-pending.show { display:flex; }
+.chat-choice{max-width:620px;margin:0 auto;padding:18px 0 110px}
+.chat-choice-hero{padding:22px 18px;border-radius:24px;background:var(--brand-grad);color:#fff;box-shadow:0 12px 28px rgba(108,77,245,.35);margin-bottom:18px}
+.chat-choice-hero h1{margin:0 0 6px;font-size:24px}.chat-choice-hero p{margin:0;font-size:12.5px;opacity:.9}
+.chat-choice-list{display:grid;gap:14px}
+.chat-choice-card{display:flex;align-items:center;gap:14px;width:100%;padding:18px;text-align:left;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--text);box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,border-color .15s}
+.chat-choice-card:active{transform:scale(.98)}
+.chat-choice-card:hover{border-color:var(--brand1)}
+.chat-choice-icon{width:54px;height:54px;flex:0 0 54px;border-radius:17px;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--brand-grad)}
+.chat-choice-card.group .chat-choice-icon{background:linear-gradient(135deg,#FBBF24,#F59E0B)}
+.chat-choice-text{min-width:0;flex:1}.chat-choice-text b{display:block;font-size:16px;margin-bottom:4px}.chat-choice-text small{display:block;color:var(--muted);font-size:11.5px;line-height:1.45}
+.chat-choice-go{font-size:26px;color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="topbar">
-    <div class="brand">
-      <img src="icons/him-apps-bear.svg?v=3" width="36" height="36" alt="HIM APP" onerror="this.onerror=null;this.src='icons/him-apps-bear.svg?v=3'">
-      <div>
-        <span>HIM APP Support</span>
-        <small style="display:block;color:var(--muted);font-size:11px;font-weight:600" id="presence">Admin support</small>
-      </div>
-    </div>
-    <button type="button" class="icon-btn" onclick="nav('index.html')">←</button>
-  </header>
-
-  <div class="chat-page">
-    <div class="messages" id="messages">
-      <div class="skel-list" style="padding:12px">
-        <div class="skel" style="min-height:44px;width:60%"></div>
-        <div class="skel" style="min-height:44px;width:45%;margin-left:auto"></div>
-        <div class="skel" style="min-height:44px;width:55%"></div>
-      </div>
-    </div>
-
-    <div class="replybar" id="replybar">
-      <span id="replyIco"></span>
-      <span class="rt" id="replytext"></span>
-      <button type="button" onclick="cancelReply()" aria-label="Cancel reply" id="replyX"></button>
-    </div>
-
-    <div class="photo-pending" id="photoPending">
-      <span>Photo selected — tap the send button</span>
-      <button type="button" onclick="cancelPhoto()" aria-label="Remove photo" id="photoX"></button>
-    </div>
-
-    <div class="chat-compose">
-      <button type="button" class="icon-btn" id="photoBtn" aria-label="Attach photo"></button>
-      <input id="photo" type="file" accept="image/*" hidden>
-      <input id="text" type="text" placeholder="Type a message..." autocomplete="off">
-      <button type="button" class="primary" id="send" aria-label="Send"></button>
-    </div>
+<header class="topbar">
+ <div class="brand"><img src="icons/him-apps-bear.svg?v=3" width="36" height="36" alt="HIM APP"><div><span>Chat</span><small>CONNECT WITH HIM APP</small></div></div>
+ <button type="button" class="icon-btn" onclick="nav('index.html')" aria-label="Back">←</button>
+</header>
+<main class="content">
+ <div class="chat-choice">
+  <section class="chat-choice-hero">
+   <h1>Chat & Discussion</h1>
+   <p>Choose how you want to connect.</p>
+  </section>
+  <div class="chat-choice-list">
+   <button type="button" class="chat-choice-card" onclick="nav('private-chat.html')">
+    <span class="chat-choice-icon" data-icon="chat"></span>
+    <span class="chat-choice-text"><b>Chat with Admin</b><small>Private chat with admin. Your messages are visible only in your support conversation.</small></span>
+    <span class="chat-choice-go">›</span>
+   </button>
+   <button type="button" class="chat-choice-card group" onclick="nav('group-discuss.html')">
+    <span class="chat-choice-icon" data-icon="users"></span>
+    <span class="chat-choice-text"><b>Group Discussion</b><small>Join the shared group discussion and talk with other users.</small></span>
+    <span class="chat-choice-go">›</span>
+   </button>
   </div>
-
-  <nav class="bottom-nav">
-    <button type="button" class="nav-item" onclick="nav('index.html')"><span data-icon="home"></span>HOME</button>
-    <button type="button" class="nav-item" onclick="nav('apks.html')"><span data-icon="book"></span>ALL APKS</button>
-    <button type="button" class="nav-item" onclick="nav('test-series.html')"><span data-icon="trophy"></span>TEST SERIES</button>
-    <button type="button" class="nav-item active"><span data-icon="chat"></span>CHAT</button>
-    <button type="button" class="nav-item" onclick="nav('profile.html')"><span data-icon="user"></span>PROFILE</button>
-  </nav>
+ </div>
+</main>
+<nav class="bottom-nav">
+ <button type="button" class="nav-item" onclick="nav('index.html')"><span data-icon="home"></span>HOME</button>
+ <button type="button" class="nav-item" onclick="nav('apks.html')"><span data-icon="book"></span>ALL APKS</button>
+ <button type="button" class="nav-item active"><span data-icon="chat"></span>CHAT</button>
+ <button type="button" class="nav-item" onclick="nav('profile.html')"><span data-icon="user"></span>PROFILE</button>
+</nav>
 </div>
-
-<div class="sheet-back" id="sheetBack">
-  <div class="sheet" role="menu">
-    <div class="sheet-preview" id="sheetPreview"></div>
-    <button type="button" data-a="reply"></button>
-    <button type="button" data-a="copy"></button>
-    <button type="button" data-a="del" class="del"></button>
-  </div>
-</div>
-
 <div id="toast"></div>
-
 <script>
-// Fallback confirmation logic (Prevents crash if askConfirm is missing)
-window.askConfirm = window.askConfirm || function(title, msg) {
-  return Promise.resolve(confirm(`${title}\n${msg}`));
-};
-
-document.addEventListener("DOMContentLoaded", function() {
-
-if(typeof requireApp === "function" && !requireApp()) return;
-
-try {
-  if(typeof idle === "function") {
-    idle(function(){
-      if(typeof watchBlocked === "function") watchBlocked();
-      if(typeof registerUser === "function") registerUser().catch(()=>{});
-    }, 1500);
-  }
-
-  if(!testDb) {
-    console.warn("Database not ready yet.");
-    return;
-  }
-
-  const uid = getUserId(), ref = testDb.ref("chats/" + uid), msgs = document.getElementById("messages"), $ = id => document.getElementById(id);
-  let reply = null, typingTimer = null, pendingPhoto = null, cache = {};
-  function chatUrlFromText(value){const m=String(value||"").match(new RegExp("https?://[^\\s<>\"']+","i"));return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
-  function linkifyChatText(value){const escFn=typeof esc==="function"?esc:s=>String(s||"");return escFn(value||"").replace(new RegExp("https?://[^\\s<>\"']+","gi"),url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?'<a href="'+escFn(clean)+'" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">'+url+'</a>':url})}
-
-
-  if($("replyIco") && typeof icon === "function") $("replyIco").innerHTML = icon("reply", 15);
-  if($("replyX") && typeof icon === "function") $("replyX").innerHTML = icon("x", 15);
-  if($("photoX") && typeof icon === "function") $("photoX").innerHTML = icon("x", 15);
-  if($("photoBtn") && typeof icon === "function") $("photoBtn").innerHTML = icon("camera", 18);
-  if($("send") && typeof icon === "function") $("send").innerHTML = icon("send", 17);
-
-  const btnReply = document.querySelector('[data-a=reply]');
-  const btnCopy = document.querySelector('[data-a=copy]');
-  const btnDel = document.querySelector('[data-a=del]');
-
-  if(btnReply && typeof icon === "function") btnReply.innerHTML = icon("reply", 18) + "Reply";
-  if(btnCopy && typeof icon === "function") btnCopy.innerHTML = icon("copy", 18) + "Copy";
-  if(btnDel && typeof icon === "function") btnDel.innerHTML = icon("trash", 18) + "Delete";
-
-  const time = t => {
-    try { return new Date(t).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}); } catch(e) { return ""; }
-  };
-  const dateLabel = t => {
-    try {
-      const d = new Date(t), n = new Date(), y = new Date(n);
-      y.setDate(n.getDate() - 1);
-      if(d.toDateString() === n.toDateString()) return "Today";
-      if(d.toDateString() === y.toDateString()) return "Yesterday";
-      return d.toLocaleDateString([], {day: "numeric", month: "short"});
-    } catch(e) { return ""; }
-  };
-
-  let olderMessages={},liveMessages={},hasOlderMessages=true,loadingOlderMessages=false;
-  function render(data, adminReadUntil) {
-    liveMessages=data||{};
-    cache=Object.assign({},olderMessages,liveMessages);
-    const box=msgs;
-    if(!box)return;
-    const near=box.scrollHeight-box.scrollTop-box.clientHeight<140||box.querySelector(".empty");
-    const arr=Object.entries(cache).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
-    let lastDate=null,html=arr.length>=100&&hasOlderMessages?'<button type="button" id="loadOlderMessages" class="mini secondary" style="display:block;margin:4px auto 12px">Load older messages</button>':"";
-    arr.forEach(([k,m])=>{
-      if(!m)return;
-      const dl=dateLabel(m.timestamp);
-      if(dl&&dl!==lastDate){html+=`<div class="date-sep">${dl}</div>`;lastDate=dl}
-      const mine=m.sender==="user";
-      const seen=mine&&(m.user_read||(adminReadUntil&&adminReadUntil>=m.timestamp));
-      const escFn=typeof esc==="function"?esc:s=>String(s||"");
-      const messageUrl=safeUrl(m.link_url||chatUrlFromText(m.text));
-      const imgCheck=!!messageUrl&&typeof isImageUrl==="function"&&isImageUrl(messageUrl);
-      const videoCheck=!!messageUrl&&typeof isVideoUrl==="function"&&isVideoUrl(messageUrl);
-      const linkedText=linkifyChatText(m.text||"");
-      html+=`<div class="bubble chat-bubble ${mine?"me":""}" data-key="${escFn(k)}">`+
-       `${m.broadcast?'<small style="display:block;color:var(--brand1);font-weight:700;margin-bottom:4px">BROADCAST</small>':""}`+
-       `${m.reply_to?`<div class="reply">${escFn(m.reply_to.text||"")}</div>`:""}`+
-       `${imgCheck?`<img class="photo" src="${escFn(messageUrl)}" loading="lazy" decoding="async" alt="">`:""}`+
-       `${videoCheck?`<video class="chat-video" src="${escFn(messageUrl)}" controls playsinline preload="metadata"></video>`:""}`+
-       `<div>${linkedText}</div>`+
-       `${m.link_url&&!imgCheck&&!videoCheck?`<a href="${escFn(messageUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;font-size:11px">${escFn(m.link_title||"Open link")}</a>`:""}`+
-       `<small>${time(m.timestamp)}${mine?(seen?" ✓✓":" ✓"):""}</small></div>`;
-    });
-    box.innerHTML=arr.length?html:'<div class="empty">Start a chat with the admin 👋</div>';
-    const olderBtn=$("loadOlderMessages");
-    if(olderBtn)olderBtn.onclick=loadOlderMessages;
-    if(near)box.scrollTop=box.scrollHeight;
-  }
-  async function loadOlderMessages(){
-    if(loadingOlderMessages||!hasOlderMessages)return;
-    const arr=Object.entries(cache).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
-    if(!arr.length)return;
-    const oldest=arr[0][1].timestamp;if(!oldest)return;
-    loadingOlderMessages=true;
-    const box=msgs,oldHeight=box.scrollHeight,oldTop=box.scrollTop;
-    const btn=$("loadOlderMessages");if(btn){btn.disabled=true;btn.textContent="Loading…"}
-    try{
-      const snap=await ref.child("messages").orderByChild("timestamp").endAt(oldest).limitToLast(101).once("value");
-      const found=snap.val()||{},fresh=Object.entries(found).filter(([k])=>!cache[k]);
-      if(!fresh.length)hasOlderMessages=false;
-      else fresh.forEach(([k,m])=>{olderMessages[k]=m});
-      render(liveMessages,latestAdminReadUntil);
-      box.scrollTop=box.scrollHeight-oldHeight+oldTop;
-    }catch(e){if(typeof toast==="function")toast("Older messages load failed","error")}
-    finally{loadingOlderMessages=false}
-  }
-
-  /* Separate lightweight metadata listeners from the bounded message window. */
-  let latestAdminReadUntil=null;
-  const chatState={};
-  const updatePresenceAndRead=()=>{
-    const presEl=$("presence");
-    if(presEl){
-      const typing=chatState.admin_typing&&(Date.now()-new Date(chatState.admin_typing).getTime()<4000);
-      presEl.innerHTML=typing?'<span class="typing-dots"><span></span><span></span><span></span></span> typing...':(chatState.online?"Admin online":"Admin support");
-    }
-    latestAdminReadUntil=chatState.admin_read_until||null;
-    if(chatState.last_sender==="admin"&&chatState.last_timestamp&&(!chatState.user_read_until||chatState.user_read_until<chatState.last_timestamp)){
-      const targetTime=new Date(Math.max(Date.now(),Date.parse(chatState.last_timestamp)||Date.now())).toISOString();
-      ref.update({user_read_until:targetTime}).catch(()=>{});
-    }
-  };
-  ["admin_typing","online","admin_read_until","last_sender","last_timestamp","user_read_until"].forEach(key=>{
-    ref.child(key).on("value",snap=>{chatState[key]=snap.val();updatePresenceAndRead()});
-  });
-  const recentMessages=ref.child("messages").orderByChild("timestamp").limitToLast(100);
-  recentMessages.on("value",snap=>render(snap.val()||{},latestAdminReadUntil),err=>{
-    console.error("Chat messages:",err);
-    if(msgs)msgs.innerHTML='<div class="empty">Messages load failed. Check your connection.</div>';
-  });
-
-  if(typeof getUserName === "function") {
-    ref.update({ user_name: getUserName(), user_photo: localStorage.getItem("him_user_photo") || "", online: true, last_seen: new Date().toISOString() }).catch(() => {});
-  }
-  ref.onDisconnect().update({ online: false, last_seen: new Date().toISOString() });
-
-  /* Message Actions */
-  let sel = null;
-  if(msgs) {
-    msgs.addEventListener("click", e => {
-      const b = e.target.closest(".bubble");
-      if(!b) return;
-      const k = b.dataset.key, m = cache[k];
-      if(!m) return;
-      sel = { key: k, m };
-      if($("sheetPreview")) $("sheetPreview").textContent = m.text || "Photo";
-      if(btnDel) btnDel.style.display = m.sender === "user" ? "flex" : "none";
-      if($("sheetBack")) $("sheetBack").classList.add("open");
-    });
-  }
-
-  const sheetBackEl = $("sheetBack");
-  if(sheetBackEl) {
-    sheetBackEl.addEventListener("click", async e => {
-      const a = e.target.closest("button[data-a]");
-      if(!a) {
-        if(e.target === sheetBackEl) sheetBackEl.classList.remove("open");
-        return;
-      }
-      sheetBackEl.classList.remove("open");
-      if(!sel) return;
-      const { key, m } = sel;
-
-      if(a.dataset.a === "reply") {
-        reply = { text: m.text || "Photo" };
-        if($("replytext")) $("replytext").textContent = reply.text;
-        if($("replybar")) $("replybar").classList.add("show");
-        if($("text")) $("text").focus();
-      } else if(a.dataset.a === "copy") {
-        try {
-          await navigator.clipboard.writeText(m.text || "");
-          if(typeof toast === "function") toast("Copied");
-        } catch(err) {
-          if(typeof toast === "function") toast("Copy failed", "error");
-        }
-      } else if(a.dataset.a === "del") {
-        const confirmed = await window.askConfirm("Delete this message?", "It will be removed for the admin too.");
-        if(!confirmed) return;
-        try {
-          await ref.child("messages/" + key).remove();
-          if(typeof refreshChatMeta === "function") await refreshChatMeta(ref);
-          if(typeof toast === "function") toast("Message deleted");
-        } catch(err) {
-          if(typeof toast === "function") toast("Delete failed", "error");
-        }
-      }
-    });
-  }
-
-  window.cancelReply = () => {
-    reply = null;
-    if($("replybar")) $("replybar").classList.remove("show");
-  };
-
-  window.cancelPhoto = () => {
-    pendingPhoto = null;
-    if($("photo")) $("photo").value = "";
-    if($("photoPending")) $("photoPending").classList.remove("show");
-  };
-
-  const textInput = $("text");
-  if(textInput) {
-    textInput.addEventListener("input", () => {
-      ref.update({ user_typing: new Date().toISOString() }).catch(() => {});
-      clearTimeout(typingTimer);
-      typingTimer = setTimeout(() => ref.update({ user_typing: null }).catch(() => {}), 2500);
-    });
-    textInput.onkeydown = e => { if(e.key === "Enter") send(); };
-  }
-
-  async function uploadPhoto(file) {
-    if(typeof uploadImageFile === "function") return await uploadImageFile(file);
-    throw new Error("Upload handler unavailable");
-  }
-
-  async function send() {
-    const input = $("text"), text = input ? input.value.trim() : "";
-    if(!text && !pendingPhoto) return;
-
-    const button = $("send");
-    if(button) button.disabled = true;
-
-    try {
-      const ts = new Date().toISOString();
-      let data = { sender: "user", text: text || "📷 Photo", timestamp: ts, user_read: false };
-
-      if(pendingPhoto) {
-        data.link_title = "Photo";
-        data.link_url = await uploadPhoto(pendingPhoto);
-        window.cancelPhoto();
-      }
-
-      if(reply) {
-        data.reply_to = { sender: "admin", text: reply.text };
-        window.cancelReply();
-      }
-
-      await ref.child("messages").push(data);
-      if(typeof getUserName === "function") {
-        await ref.update({ user_name: getUserName(), user_photo: localStorage.getItem("him_user_photo") || "", last_message: data.text, last_sender: "user", last_timestamp: ts, user_typing: null });
-      }
-
-      if(input) input.value = "";
-      if(typeof notifyTelegram === "function") {
-        notifyTelegram("message", { userName: (typeof getUserName === "function" ? getUserName() : "User"), messageText: data.text }).catch(() => {});
-      }
-    } catch(e) {
-      console.error("Chat send failed:", e);
-      if(typeof toast === "function") toast("Message send failed", "error");
-    } finally {
-      if(button) button.disabled = false;
-    }
-  }
-
-  if($("send")) $("send").onclick = send;
-  if($("photoBtn") && $("photo")) $("photoBtn").onclick = () => $("photo").click();
-
-  const photoInput = $("photo");
-  if(photoInput) {
-    photoInput.onchange = e => {
-      const f = e.target.files[0];
-      if(!f) return;
-      if(!f.type.startsWith("image/")) {
-        if(typeof toast === "function") toast("Please select an image file", "error");
-        e.target.value = "";
-        return;
-      }
-      if(f.size > 4 * 1024 * 1024) {
-        if(typeof toast === "function") toast("Photo must be smaller than 4 MB", "error");
-        e.target.value = "";
-        return;
-      }
-      pendingPhoto = f;
-      if($("photoPending")) $("photoPending").classList.add("show");
-    };
-  }
-
-  window.addEventListener("beforeunload", () => {
-    ref.update({ online: false, last_seen: new Date().toISOString() }).catch(() => {});
-  });
-
-} catch(err) {
-  console.error("Chat Error:", err);
-}
-
+document.addEventListener("DOMContentLoaded",function(){
+ if(typeof requireApp==="function"&&!requireApp())return;
+ document.querySelectorAll("[data-icon]").forEach(el=>{
+   if(typeof icon==="function") el.innerHTML=icon(el.dataset.icon,22);
+ });
 });
 </script>
 </body>
