@@ -230,3 +230,13 @@ document.addEventListener("DOMContentLoaded",()=>{
   const chat=[...bar.children].find(x=>/CHAT/.test(x.textContent));
   chat?bar.insertBefore(b,chat):bar.appendChild(b);
 });
+
+
+/* Silky White UI theme loader */
+(function(){
+  try{
+    if(!document.querySelector('link[data-silky-theme]')){
+      const l=document.createElement('link');l.rel='stylesheet';l.href='silky-theme.css';l.dataset.silkyTheme='1';document.head.appendChild(l);
+    }
+  }catch(e){}
+})();
