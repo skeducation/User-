@@ -20,53 +20,6 @@
 <div class="drawer-section">Mods</div><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="android"></i><b>Mod APKs</b></button><button class="drawer-link" onclick="nav('apks.html')"><i data-icon="globe"></i><b>Mod Sites</b></button><button class="link" onclick="openExternal(TELEGRAM_URL)"><i data-icon="plane"></i><b>Telegram</b></button>
 <button class="drawer-link" style="color:var(--danger);margin-top:18px" onclick="doLogout()"><i data-icon="logout"></i><b>Logout</b></button></aside></div>
 <div class="install-banner" id="installBanner"><img src="icons/him-apps-bear.svg" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
-<script>
-// Splash animation sirf app session ke pehle home visit par dikhayein.
-let splashAlreadyShown = false;
-try {
-    splashAlreadyShown = sessionStorage.getItem("himSplashShown") === "1";
-    // Internal navigation (especially Profile → Home) is not a fresh app launch.
-    // Keep the splash for the app's initial entry, including login/signup → Home.
-    if (!splashAlreadyShown && document.referrer) {
-        const from = new URL(document.referrer);
-        const sameSite = from.origin === location.origin;
-        const fromInternalPage = sameSite && !/(?:^|\/)(?:login|signup)\.html$/i.test(from.pathname);
-        if (fromInternalPage) splashAlreadyShown = true;
-    }
-} catch(e) {}
-if (splashAlreadyShown) {
-    const splash = document.getElementById("splashScreen");
-    if (splash) splash.remove();
-} else {
-    try { sessionStorage.setItem("himSplashShown", "1"); } catch(e) {}
-const totalDuration = 10000; // 10 second (lag ho tab bhi exact 10s)
-const splashStart = performance.now();
-const pEl = document.getElementById('splashProgress');
-const pBarFill = document.getElementById('progressBarFill');
-let lastPct = -1;
-
-function splashTick(now) {
-    const p = Math.min(1, (now - splashStart) / totalDuration);
-    const pct = Math.floor(p * 100);
-    if (pct !== lastPct) {
-        lastPct = pct;
-        if (pEl) pEl.textContent = pct + '%';
-        if (pBarFill) pBarFill.style.transform = 'scaleX(' + p + ')';
-    }
-    if (p < 1) {
-        requestAnimationFrame(splashTick);
-    } else {
-        setTimeout(() => {
-            const splash = document.getElementById('splashScreen');
-            if (splash) {
-                splash.style.opacity = '0';
-                setTimeout(() => splash.remove(), 600);
-            }
-        }, 200);
-    }
-}
-requestAnimationFrame(splashTick);
-}
 
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
