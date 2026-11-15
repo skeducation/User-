@@ -159,3 +159,195 @@ html[data-theme="dark"] .feature,html[data-theme="dark"] .banner,html[data-theme
 html[data-theme="dark"] .pf-card,html[data-theme="dark"] .stat,html[data-theme="dark"] .admin-row{
   border-radius:20px;
 }
+
+
+/* HIM APP — same silky-white UI in every device/system mode. */
+
+/* HIM APP — Silky White / Polar Ice UI
+   Visual-only theme layer. Existing DOM, features and behavior remain unchanged. */
+:root[data-theme="dark"]{
+  --ice-bg:#f4f9ff;
+  --ice-card:rgba(255,255,255,.78);
+  --ice-card-strong:rgba(255,255,255,.92);
+  --ice-line:rgba(80,145,220,.18);
+  --ice-blue:#1687ff;
+  --ice-blue-2:#63c7ff;
+  --ice-text:#102b4f;
+  --ice-muted:#66809f;
+  --ice-shadow:0 12px 35px rgba(83,151,220,.16);
+}
+html[data-theme="dark"],html[data-theme="dark"] body{
+  background:
+    radial-gradient(circle at 10% 0%,rgba(188,229,255,.7),transparent 34%),
+    radial-gradient(circle at 100% 15%,rgba(216,238,255,.9),transparent 35%),
+    linear-gradient(145deg,#fbfdff 0%,#edf7ff 48%,#f8fcff 100%) !important;
+  color:var(--ice-text) !important;
+}
+html[data-theme="dark"] body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.45;
+  background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 2px,transparent 3px);
+  background-size:44px 44px;
+}
+html[data-theme="dark"] .app{background:transparent !important}
+html[data-theme="dark"] .topbar{
+  background:linear-gradient(135deg,rgba(255,255,255,.94),rgba(232,247,255,.82)) !important;
+  border-bottom:1px solid var(--ice-line) !important;
+  box-shadow:0 8px 25px rgba(73,143,215,.12) !important;
+  backdrop-filter:blur(22px);
+}
+html[data-theme="dark"] .brand span,html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3,
+html[data-theme="dark"] .pf-t b,html[data-theme="dark"] .pf-h{color:var(--ice-text) !important}
+html[data-theme="dark"] .brand small,html[data-theme="dark"] small,html[data-theme="dark"] .muted{color:var(--ice-muted) !important}
+html[data-theme="dark"] .icon-btn,
+html[data-theme="dark"] .feature,
+html[data-theme="dark"] .banner,
+html[data-theme="dark"] .bottom-nav,
+html[data-theme="dark"] .drawer,
+html[data-theme="dark"] .pf-card,
+html[data-theme="dark"] .pf-stats,
+html[data-theme="dark"] .pf-row,
+html[data-theme="dark"] .pf-tile,
+html[data-theme="dark"] .live-datetime-card,
+html[data-theme="dark"] .group-note,
+html[data-theme="dark"] .chat-page,
+html[data-theme="dark"] .group-page,
+html[data-theme="dark"] .ts-hero,
+html[data-theme="dark"] .ts-class,
+html[data-theme="dark"] .ts-sub,
+html[data-theme="dark"] .ts-test,
+html[data-theme="dark"] .page-card,
+html[data-theme="dark"] .admin-section > .page-card,
+html[data-theme="dark"] .stat,
+html[data-theme="dark"] .quick-actions,
+html[data-theme="dark"] .chat-side,
+html[data-theme="dark"] .chat-window,
+html[data-theme="dark"] .admin-list,
+html[data-theme="dark"] .admin-row,
+html[data-theme="dark"] .urow,
+html[data-theme="dark"] .messages{
+  background:linear-gradient(145deg,rgba(255,255,255,.93),rgba(239,249,255,.76)) !important;
+  border-color:var(--ice-line) !important;
+  box-shadow:var(--ice-shadow),inset 0 1px 0 rgba(255,255,255,.95) !important;
+  backdrop-filter:blur(18px);
+}
+html[data-theme="dark"] .feature:hover,
+html[data-theme="dark"] .pf-tile:hover,
+html[data-theme="dark"] .admin-row:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(62,143,220,.2),inset 0 1px 0 #fff !important}
+html[data-theme="dark"] .banner{overflow:hidden;border-radius:24px !important}
+html[data-theme="dark"] .banner img{filter:saturate(1.04) contrast(1.02)}
+html[data-theme="dark"] .bottom-nav{
+  border-radius:22px 22px 0 0 !important;
+  background:rgba(255,255,255,.88) !important;
+  box-shadow:0 -12px 35px rgba(59,134,211,.16) !important;
+}
+html[data-theme="dark"] .nav-item{color:#587493 !important}
+html[data-theme="dark"] .nav-item.active{color:var(--ice-blue) !important;text-shadow:0 0 14px rgba(22,135,255,.25)}
+html[data-theme="dark"] .primary,
+html[data-theme="dark"] button.primary,
+html[data-theme="dark"] .ts-start,
+html[data-theme="dark"] .go,
+html[data-theme="dark"] .ts-board-btn{
+  background:linear-gradient(135deg,#0e86ff,#5fcaff) !important;
+  color:#fff !important;
+  border:1px solid rgba(255,255,255,.7) !important;
+  box-shadow:0 9px 22px rgba(18,132,244,.3),inset 0 1px 0 rgba(255,255,255,.65) !important;
+}
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select,
+html[data-theme="dark"] .search{
+  background:rgba(255,255,255,.88) !important;
+  color:var(--ice-text) !important;
+  border-color:var(--ice-line) !important;
+  box-shadow:inset 0 1px 0 #fff,0 6px 18px rgba(86,150,215,.08) !important;
+}
+html[data-theme="dark"] .pf-hero,
+html[data-theme="dark"] .ts-hero{
+  background:linear-gradient(135deg,rgba(222,244,255,.95),rgba(255,255,255,.9)) !important;
+  border:1px solid rgba(89,164,230,.22) !important;
+  box-shadow:0 18px 40px rgba(69,143,212,.16),inset 0 1px 0 #fff !important;
+}
+html[data-theme="dark"] .pf-av{box-shadow:0 0 0 5px rgba(255,255,255,.85),0 10px 30px rgba(55,143,224,.22) !important}
+html[data-theme="dark"] .pf-chip,html[data-theme="dark"] .ts-chip{
+  background:rgba(255,255,255,.72) !important;color:#1d78c9 !important;border-color:rgba(70,150,220,.2) !important;
+}
+html[data-theme="dark"] .bubble{box-shadow:0 7px 20px rgba(60,125,190,.1) !important}
+html[data-theme="dark"] .bubble.mine{background:linear-gradient(135deg,#dff4ff,#bfe8ff) !important;color:#10365b !important}
+html[data-theme="dark"] .bubble:not(.mine){background:rgba(255,255,255,.9) !important;color:#173654 !important}
+html[data-theme="dark"] .drawer-back{background:rgba(19,57,91,.22) !important;backdrop-filter:blur(8px)}
+html[data-theme="dark"] .drawer{background:linear-gradient(160deg,#fff,#eef8ff) !important}
+html[data-theme="dark"] .drawer-link{color:#214568 !important}
+html[data-theme="dark"] .section-head h2{color:#173c62 !important}
+html[data-theme="dark"] .hello{color:#42627f !important}
+html[data-theme="dark"] .footer-credit{color:#7190aa !important}
+
+/* Admin shell: same glass/ice language, without changing its existing sections. */
+html[data-theme="dark"] .admin{
+  background:
+    radial-gradient(circle at 0 0,rgba(185,229,255,.55),transparent 30%),
+    linear-gradient(145deg,#fbfdff,#edf7ff) !important;
+}
+html[data-theme="dark"] .admin .topbar{position:sticky;top:0;z-index:20}
+html[data-theme="dark"] .atabs{
+  background:rgba(255,255,255,.78) !important;
+  border:1px solid var(--ice-line) !important;
+  box-shadow:0 10px 28px rgba(71,143,213,.12) !important;
+  backdrop-filter:blur(18px);
+}
+html[data-theme="dark"] .atab{
+  color:#56728e !important;border-radius:14px !important;
+}
+html[data-theme="dark"] .atab.active{
+  color:#087be7 !important;background:linear-gradient(135deg,#e6f7ff,#fff) !important;
+  box-shadow:0 7px 18px rgba(51,139,219,.14) !important;
+}
+html[data-theme="dark"] .admin-section .page-card h2,
+html[data-theme="dark"] .admin-section .stat b{color:#143c63 !important}
+html[data-theme="dark"] .quick-actions .secondary,
+html[data-theme="dark"] .mini.secondary{
+  background:rgba(255,255,255,.85) !important;color:#26557d !important;border-color:var(--ice-line) !important;
+}
+html[data-theme="dark"] .chat-user.active,
+html[data-theme="dark"] .urow.active{
+  background:linear-gradient(135deg,#e4f6ff,#fff) !important;
+  box-shadow:inset 4px 0 0 #1687ff !important;
+}
+html[data-theme="dark"] .chat-head{background:rgba(255,255,255,.9) !important;border-bottom:1px solid var(--ice-line) !important}
+html[data-theme="dark"] .chat-compose{background:rgba(255,255,255,.82) !important}
+html[data-theme="dark"] .tag-blocked{background:#fff0f0 !important}
+html[data-theme="dark"] .danger{background:linear-gradient(135deg,#ff6a78,#ff9b9b) !important;color:#fff !important}
+html[data-theme="dark"] .skel{background:linear-gradient(90deg,#edf5fb,#fff,#edf5fb) !important}
+
+/* Keep the existing dark-mode option working; only polish its surfaces. */
+html[data-theme="dark"] .feature,html[data-theme="dark"] .banner,html[data-theme="dark"] .page-card,
+html[data-theme="dark"] .pf-card,html[data-theme="dark"] .stat,html[data-theme="dark"] .admin-row{
+  border-radius:20px;
+}
+
+
+/* Visible separators/lines on white surfaces. */
+:root[data-theme="light"],:root[data-theme="dark"]{
+  --ice-line:rgba(45,105,160,.30);
+}
+html[data-theme="light"] *,html[data-theme="dark"] *{
+  border-color:var(--ice-line);
+}
+html[data-theme="light"] hr,html[data-theme="dark"] hr{
+  border:0;
+  border-top:1px solid var(--ice-line) !important;
+  opacity:1 !important;
+}
+html[data-theme="light"] .pf-row+.pf-row,
+html[data-theme="dark"] .pf-row+.pf-row,
+html[data-theme="light"] .chat-head,
+html[data-theme="dark"] .chat-head,
+html[data-theme="light"] .chat-compose,
+html[data-theme="dark"] .chat-compose{
+  border-color:var(--ice-line) !important;
+}
+html[data-theme="light"] .atab,
+html[data-theme="dark"] .atab,
+html[data-theme="light"] .nav-item,
+html[data-theme="dark"] .nav-item{
+  outline-color:var(--ice-line);
+}
