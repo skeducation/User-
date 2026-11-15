@@ -1,5 +1,6 @@
 /* SK Education — Test Series shared helpers (subjects, best scores, leaderboard UI, count-up, confetti) */
 const TS_CLASSES = {
+  "11": { label: "Class 11th", tag: "Bihar Board • Intermediate", grad: "linear-gradient(135deg,#0EA5E9,#14B8A6)", subjects: [["political_science", "Political Science", "🏛️", "#0EA5E9"]] },
   "10": { label: "Class 10th", tag: "Bihar Board • Matric", grad: "linear-gradient(135deg,#5B7CFA,#8B5CF6)", subjects: [
     ["science", "Science", "🔬", "#34B47C"], ["sst", "Social Science", "🌍", "#F5A524"],
     ["hindi", "Hindi", "📖", "#EC4899"], ["sanskrit", "Sanskrit", "🕉️", "#F97316"], ["math", "Math", "📐", "#06B6D4"]] },
