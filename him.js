@@ -329,6 +329,7 @@ function updateThemeButtons(){
     b.setAttribute("aria-label",b.title);
   });
 }
+themeInit();
 document.addEventListener("DOMContentLoaded",themeInit);
 
 function idle(fn,timeout){ if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:timeout||2500}); else setTimeout(fn,600); }
