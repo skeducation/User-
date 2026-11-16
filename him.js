@@ -310,25 +310,14 @@ function shareUrl(){
   return testDb ? withTimeout(testDb.ref("settings/domain").once("value")).then(s=>s.val()||location.origin).catch(()=>location.origin) : Promise.resolve(location.origin);
 }
 
-function themeInit(){
-  const t=localStorage.getItem("him_theme")||"light";
-  document.documentElement.dataset.theme=t;
-}
-function toggleTheme(){
-  const t=document.documentElement.dataset.theme==="dark"?"light":"dark";
-  document.documentElement.dataset.theme=t;
-  localStorage.setItem("him_theme",t);
-  updateThemeButtons();
-  if(window.tgSyncColors)window.tgSyncColors();
-}
-function updateThemeButtons(){
-  document.querySelectorAll(".sk-theme-toggle").forEach(b=>{
-    const light=document.documentElement.dataset.theme==="light";
-    if(typeof icon==="function")b.innerHTML=icon(light?"moon":"sun",19);else b.textContent=light?"🌙":"☀️";
-    b.title=light?"Dark mode":"Light mode";
-    b.setAttribute("aria-label",b.title);
-  });
-}
+const HIM_THEMES=["light","dark","sandalwood","forest-emerald","ocean-deep","sakura-blossom","dracula-midnight","lavender-mist","cyberpunk-neon","system"];
+function resolveTheme(t){if(t==="system")return window.matchMedia&&window.matchMedia("(prefers-color-scheme:dark)").matches?"system-dark":"system-light";return t||"light";}
+function applyTheme(t,save){const chosen=HIM_THEMES.includes(t)?t:"light";if(save)localStorage.setItem("him_theme",chosen);document.documentElement.dataset.theme=resolveTheme(chosen);document.documentElement.dataset.themeName=chosen;updateThemeButtons();if(window.tgSyncColors)window.tgSyncColors();}
+function themeInit(){applyTheme(localStorage.getItem("him_theme")||"light",false);}
+function setTheme(t){applyTheme(t,true);}
+function toggleTheme(){const cur=localStorage.getItem("him_theme")||"light";setTheme(cur==="dark"?"light":"dark");}
+function updateThemeButtons(){document.querySelectorAll(".sk-theme-toggle").forEach(b=>{const t=localStorage.getItem("him_theme")||"light";const dark=(resolveTheme(t)||"").includes("dark");if(typeof icon==="function")b.innerHTML=icon(dark?"sun":"moon",19);else b.textContent=dark?"☀️":"🌙";b.title=dark?"Light mode":"Dark mode";b.setAttribute("aria-label",b.title);});}
+if(window.matchMedia){const mq=window.matchMedia("(prefers-color-scheme:dark)");mq.addEventListener?.("change",()=>{if((localStorage.getItem("him_theme")||"light")==="system")themeInit()});}
 themeInit();
 document.addEventListener("DOMContentLoaded",themeInit);
 
