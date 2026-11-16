@@ -52,7 +52,11 @@
 <script>
 document.addEventListener("DOMContentLoaded",function(){
  if(typeof requireApp==="function"&&!requireApp())return;
- if(!testDb){document.getElementById("groupMessages").innerHTML='<div class="empty">Database not ready. Please reload.</div>';return}
+ if(!testDb){
+   const wait=window.himAuthReady||Promise.resolve();
+   wait.then(function(){ if(testDb) location.reload(); else document.getElementById("groupMessages").innerHTML='<div class="empty">Chat service is not connected yet. Please try again.</div>'; }).catch(()=>{});
+   return;
+ }
  const $=id=>document.getElementById(id),uid=getUserId(),name=getUserName()||"User";
  const root=testDb.ref("group_discuss"),messages=root.child("messages"),roles=root.child("roles");
  let myRole="",pendingPhoto=null,roleMap={},publicProfiles={};
