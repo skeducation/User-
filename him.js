@@ -1,7 +1,7 @@
 /* HIM APP — configuration (him.js)  BY HIMANSHU
    No secrets in this file. Firebase config comes from Vercel Environment Variables via /api/config. */
 const firebaseConfig = window.__HIM_CONFIG || {};
-const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey);
+const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
 
 // Watchdog: Firebase SDK (gstatic.com) load na ho / config set na ho to user ko saaf message dikhao.
 (function () {
@@ -53,7 +53,17 @@ window.himToken = async function () {
   await window.himAuthReady;
   try { return himAuth && himAuth.currentUser ? await himAuth.currentUser.getIdToken() : ""; } catch (e) { return ""; }
 };
-document.addEventListener("DOMContentLoaded", initFirebase);
+document.addEventListener("DOMContentLoaded", function () {
+  // Firebase SDK files are deferred, so normally they are ready by DOMContentLoaded.
+  // Retry briefly on slow mobile/PWA loads instead of leaving testDb permanently null.
+  let tries = 0;
+  const boot = function () {
+    if (testDb || tries++ >= 20) return;
+    if (HIM_READY && typeof firebase !== "undefined") initFirebase();
+    else if (tries < 20) setTimeout(boot, 250);
+  };
+  boot();
+});
 /* App-wide online presence: authenticated users stay visible in Admin > Users. */
 let appPresenceRef=null, appPresenceTimer=null, appPresenceConnRef=null, appPresenceUid="";
 function stopAppPresence(){
