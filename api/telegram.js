@@ -15,7 +15,9 @@ export default async function handler(req, res) {
   try {
     if (b.type === 'photo' && b.photoUrl) {
       const f = new URLSearchParams({ chat_id: chat, photo: String(b.photoUrl), caption: head + '💬 New Photo\n👤 ' + who + idLine });
-      await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: f });
+      const tr = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: f });
+      const tj = await tr.json().catch(() => ({}));
+      if (!tr.ok || !tj.ok) return res.status(502).json({ ok: false, error: tj.description || 'Telegram sendPhoto failed' });
       return res.status(200).json({ ok: true });
     }
     let text;
@@ -24,6 +26,6 @@ export default async function handler(req, res) {
     else text = head + '💬 New Message\n👤 ' + who + idLine + '\n\n' + String(b.messageText || '').slice(0, 3400);
     const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text }) });
     const j = await r.json();
-    return res.status(r.ok && j.ok ? 200 : 502).json({ ok: !!(r.ok && j.ok) });
+    return res.status(r.ok && j.ok ? 200 : 502).json({ ok: !!(r.ok && j.ok), error: r.ok && j.ok ? undefined : (j.description || 'Telegram sendMessage failed') });
   } catch (e) { return res.status(502).json({ ok: false }); }
 }
