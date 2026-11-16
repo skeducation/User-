@@ -343,7 +343,10 @@ try {
 
       if(input) input.value = "";
       if(typeof notifyTelegram === "function") {
-        notifyTelegram("message", { userName: (typeof getUserName === "function" ? getUserName() : "User"), messageText: data.text }).catch(() => {});
+        try {
+          const tg = await notifyTelegram("message", { userName: (typeof getUserName === "function" ? getUserName() : "User"), messageText: data.text });
+          if(tg && !tg.ok) console.warn("Telegram notification failed:", tg.error || tg.status);
+        } catch(e) { console.warn("Telegram notification failed:", e); }
       }
     } catch(e) {
       console.error("Chat send failed:", e);
