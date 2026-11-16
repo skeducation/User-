@@ -1373,3 +1373,9 @@ button.primary,.primary{border-radius:16px;min-height:48px;font-weight:800;backg
 .banner-slide img{width:100%;height:100%;object-fit:cover}
 .brand img{object-fit:contain!important;overflow:visible}
 .svg-ico{overflow:visible;flex:none}
+
+.banner-promo{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:18px 20px;background:linear-gradient(135deg,#edf7ff,#cde9ff);color:#173f66;overflow:hidden}
+.promo-brand{display:flex;align-items:center;gap:10px}.promo-brand img{width:48px;height:48px;border-radius:14px;object-fit:contain;background:#fff}.promo-brand b{display:block;font-size:20px}.promo-brand small{display:block;font-size:11px;color:#3f5f7e;margin-top:2px}
+.promo-pills{display:flex;gap:8px;flex-wrap:wrap}.promo-pills span{padding:7px 11px;border-radius:999px;background:var(--brand-grad);color:#fff;font-size:10px;font-weight:800}.promo-pills span+span{background:#fff;color:#24577f;border:1px solid #8bbde9}
+.promo-label{font-size:10px;font-weight:800;margin-top:2px}.promo-list{display:flex;gap:6px;flex-wrap:wrap}.promo-list em{font-style:normal;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.78);font-size:9px;font-weight:700;color:#456b89;border:1px solid rgba(80,145,220,.18)}
+@media(max-width:420px){.banner-promo{padding:13px 14px;gap:6px}.promo-brand img{width:40px;height:40px}.promo-brand b{font-size:17px}.promo-pills span{padding:6px 8px;font-size:9px}.promo-list{max-height:42px;overflow:hidden}}
