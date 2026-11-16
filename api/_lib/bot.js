@@ -29,7 +29,7 @@ export function guard(req, res, { name, limit = 60, allowNav = false }) {
   // installed PWAs whose fetch metadata may be "none", without accepting cross-site posts.
   const exactSource = !!host && !!sourceHost && sourceHost === host;
   const ok = sfs === 'cross-site' ? false :
-    (exactSource || (sfs === 'same-origin' && !sourceHost) || (allowNav && sfs === 'none' && !sourceHost));
+    (exactSource || (sfs === 'same-origin' && !sourceHost) || (sfs === 'none' && !sourceHost));
   if (!ok) return deny(res, 403, 'bot');
 
   // rate limit per IP + endpoint (1 minute window)
