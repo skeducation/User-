@@ -6,8 +6,8 @@
 <title>Chat - HIM APP</title>
 <meta name="theme-color" content="#0A0A18">
 <meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place.">
-<link rel="icon" href="icons/him-apps-bear.svg?v=3">
-<link rel="apple-touch-icon" href="icons/him-apps-bear.svg?v=3">
+<link rel="icon" href="icons/him-apps-new.svg">
+<link rel="apple-touch-icon" href="icons/him-apps-new.svg">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
@@ -36,7 +36,7 @@
 <div class="app">
   <header class="topbar">
     <div class="brand">
-      <img src="icons/him-apps-bear.svg?v=3" width="36" height="36" alt="HIM APP" onerror="this.onerror=null;this.src='icons/him-apps-bear.svg?v=3'">
+      <img src="icons/him-apps-new.svg" width="36" height="36" alt="HIM APP" onerror="this.onerror=null;this.src='icons/him-apps-new.svg'">
       <div>
         <span>HIM APP Support</span>
         <small style="display:block;color:var(--muted);font-size:11px;font-weight:600" id="presence">Admin support</small>
@@ -75,7 +75,7 @@
 
   <nav class="bottom-nav">
     <button type="button" class="nav-item" onclick="nav('index.html')"><span data-icon="home"></span>HOME</button>
-    <button type="button" class="nav-item" onclick="nav('apks.html')"><span data-icon="book"></span>ALL APKS</button>
+    <button type="button" class="nav-item" onclick="nav('apks.html')"><span data-icon="book"></span>FREE BATCHES</button>
     <button type="button" class="nav-item" onclick="nav('test-series.html')"><span data-icon="trophy"></span>TEST SERIES</button>
     <button type="button" class="nav-item active"><span data-icon="chat"></span>CHAT</button>
     <button type="button" class="nav-item" onclick="nav('profile.html')"><span data-icon="user"></span>PROFILE</button>
@@ -220,7 +220,7 @@ try {
   ["admin_typing","online","admin_read_until","last_sender","last_timestamp","user_read_until"].forEach(key=>{
     ref.child(key).on("value",snap=>{chatState[key]=snap.val();updatePresenceAndRead()});
   });
-  const recentMessages=ref.child("messages").orderByChild("timestamp").limitToLast(100);
+  const recentMessages=ref.child("messages").orderByChild("timestamp").limitToLast(50);
   recentMessages.on("value",snap=>render(snap.val()||{},latestAdminReadUntil),err=>{
     console.error("Chat messages:",err);
     if(msgs)msgs.innerHTML='<div class="empty">Messages load failed. Check your connection.</div>';
