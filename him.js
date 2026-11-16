@@ -14,10 +14,22 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && fire
     document.body.appendChild(b);
   }
   window.addEventListener("load", function () {
-    if (!HIM_READY) return banner("⚙️ Database not set yet. Add the FIREBASE_* environment variables in Vercel.", false);
+    // Do not show a configuration warning merely because /api/config or the
+    // Firebase SDK is a little slow on mobile. Firebase initialization below
+    // retries for several seconds. Only warn if Firebase is genuinely still
+    // unavailable after that retry window.
     setTimeout(function () {
-      if (typeof firebase === "undefined") banner("⚠️ The app could not connect. Check your internet connection, or turn off any VPN / ad-blocker and try again.", true);
-    }, 6000);
+      if (typeof testDb !== "undefined" && testDb) return;
+      if (!HIM_READY) {
+        banner("⚙️ Database connection is not available yet. Please refresh once.", true);
+        return;
+      }
+      if (typeof firebase === "undefined") {
+        banner("⚠️ Firebase could not load. Check your internet connection, or turn off any VPN / ad-blocker.", true);
+        return;
+      }
+      banner("⚠️ Database connection could not be started. Please reload the app.", true);
+    }, 9000);
   });
 })();
 
