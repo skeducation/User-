@@ -60,7 +60,7 @@ function renderBanners(arr){
   const promo={promo:true,title:"HIM APPS — FREE BATCHES & TEST SERIES"};
   arr=[promo].concat(arr||[]);
   if(!arr.length)arr=[promo];
-  const sig=JSON.stringify(arr.map(x=>x.image));if(sig===state.sig)return;state.sig=sig;
+  const sig=JSON.stringify({imgs:arr.map(x=>x.image||"promo"),labels:window.__HIM_SERIES_LABELS||[]});if(sig===state.sig)return;state.sig=sig;
   clearInterval(state.timer);state.bi=0;
   const track=document.getElementById("bannerTrack"),dots=document.getElementById("bannerDots");
   track.style.transform="";
