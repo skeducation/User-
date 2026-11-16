@@ -1,22 +1,8 @@
 // Firebase web config - Fully Secured and Blocked from Direct Browser Access
-import { guard } from './_lib/bot.js';
-
 export default function handler(req, res) {
-  // 1. allowNav ko false kar diya taaki direct browser navigation block ho jaye
-  if (!guard(req, res, { name: 'config', limit: +process.env.RATE_DATA || 120, allowNav: false })) return;
-
-  // 2. Referer Check: Ye ensure karega ki request sirf aapki apni website se aayi hai
-  const referer = req.headers.referer || '';
-  const host = req.headers.host || '';
-  
-  // Agar request website ke domain se match nahi karti, toh access deny kar dein
-  let refHost = '';
-  try { refHost = new URL(referer).host; } catch (e) {}
-  if (refHost !== host) {
-    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    return res.status(403).send('// Access Denied');
-  }
-
+  // Firebase Web configuration is client-side configuration, so it must be
+  // available to the browser. Keep this endpoint free of Referer/Origin checks
+  // that can break PWAs, installed apps, and some mobile browsers.
   const e = process.env;
   const c = { 
     apiKey: e.FIREBASE_API_KEY || '', 
