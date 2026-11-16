@@ -112,7 +112,11 @@ try {
   }
 
   if(!testDb) {
-    console.warn("Database not ready yet.");
+    const wait = window.himAuthReady || Promise.resolve();
+    wait.then(function(){
+      if(testDb) location.reload();
+      else if(typeof toast==="function") toast("Chat service is still connecting. Please try again.", "error");
+    }).catch(()=>{});
     return;
   }
 
