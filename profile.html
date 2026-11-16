@@ -109,7 +109,7 @@
 
 <div class="pf-tiles" id="pfTiles"></div>
 <section class="pf-card"><h3 class="pf-h">Settings</h3>
-  <div class="pf-row"><div class="pf-ic" id="icTheme"></div><div class="pf-t"><b>Dark mode</b><small>Switch between light and dark theme</small></div><button type="button" class="pf-switch" id="themeToggleBtn" role="switch" aria-checked="true" aria-label="Dark mode"><i></i></button></div>
+  <button type="button" class="pf-row pf-btn" id="themeSelectBtn"><div class="pf-ic" id="icTheme"></div><div class="pf-t"><b>Theme</b><small id="currentThemeName">Choose your app theme</small></div><span class="pf-go">›</span></button>
   <button type="button" class="pf-row pf-btn" id="shareBtn"><div class="pf-ic" id="icShare"></div><div class="pf-t"><b>Share HIM APP</b><small>Invite your friends</small></div><span class="pf-go">›</span></button>
 </section>
 <section class="pf-card" id="rate"><h3 class="pf-h">Rate HIM APP</h3>
@@ -217,11 +217,12 @@ if(requireApp()){
  loadApks(stats).then(stats);syncFavs(()=>loadApks().then(stats));
  const T=(href,ic,t,c)=>`<a class="pf-tile" href="${href}" style="--c:${c}"><span class="pf-ic">${icon(ic,22)}</span><b>${t}</b></a>`;
  $("pfTiles").innerHTML=T("apks.html","crown","ALL APK","#8B6CFF")+T("favourites.html","heart","Favourite APK","#FF4D79")+T("chat.html","chat","Support","#34B47C")+T("apks.html","globe","Mod Site","#38BDF8");
- $("icTheme").innerHTML=icon("moon",20);$("icShare").innerHTML=icon("share",20);$("icChat").innerHTML=icon("chat",18);$("icTg").innerHTML=icon("plane",18);
+ $("icTheme").innerHTML=icon("palette",20);$("icShare").innerHTML=icon("share",20);
+ const themeNames={"light":"Light Mode","dark":"Dark Mode","sandalwood":"Sandalwood","forest-emerald":"Forest Emerald","ocean-deep":"Ocean Deep","sakura-blossom":"Sakura Blossom","dracula-midnight":"Dracula Midnight","lavender-mist":"Lavender Mist","cyberpunk-neon":"Cyberpunk Neon","system":"System Default"};
+ const themeNameEl=$("currentThemeName");if(themeNameEl)themeNameEl.textContent=themeNames[localStorage.getItem("him_theme")||"light"]||"Light Mode";$("themeSelectBtn").onclick=()=>nav("theme.html");$("icChat").innerHTML=icon("chat",18);$("icTg").innerHTML=icon("plane",18);
  $("logoutBtn").innerHTML=icon("logout",18)+" Logout";$("logoutBtn").onclick=()=>doLogout();
  $("shareBtn").onclick=()=>openShare();
- const sw=$("themeToggleBtn"),syncSw=()=>sw.setAttribute("aria-checked",document.documentElement.dataset.theme==="dark"?"true":"false");
- syncSw();sw.onclick=()=>{toggleTheme();syncSw()};
+
  let rating=0;
  const starEls=[...document.querySelectorAll("#stars .star")];
  function paintStars(n){starEls.forEach(s=>s.classList.toggle("filled",Number(s.dataset.n)<=n))}
