@@ -5,7 +5,7 @@
 (function () {
   function dbUrl() { try { return String(firebaseConfig.databaseURL || "").replace(/\/$/, ""); } catch (e) { return ""; } }
   var VER = "1"; // bump to invalidate every user's cache
-  var TTL = { banners: 10 * 60e3, apks: 3 * 60e3, joinPopup: 10 * 60e3, testMeta: 2 * 60e3, testSeries: 2 * 60e3 };
+  var TTL = { banners: 10 * 60e3, apks: 3 * 60e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
   var inflight = {};
 
   function cget(k) { try { return JSON.parse(localStorage.getItem("himc" + VER + ":" + k)); } catch (e) { return null; } }
