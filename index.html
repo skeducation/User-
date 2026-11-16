@@ -47,21 +47,26 @@ function counts(d){
 }
 loadApks(counts).then(counts);
 HIMData.testSeries(map=>{
-  const labels=Object.values(map||{}).map(s=>s&&String(s.label||s.tag||"")).filter(Boolean);
+  const labels=Array.from(new Set(Object.values(map||{}).map(s=>s&&String(s.label||s.tag||"")).filter(Boolean))).slice(0,6);
+  window.__HIM_SERIES_LABELS=labels;
   const t=document.getElementById("testCount"); if(t) t.textContent=(labels.length||"")+(labels.length?" series":"Available tests");
+  renderBanners(window.__HIM_BANNERS||[]);
 }).catch(()=>{});
 syncFavs(()=>loadApks().then(counts));
 
 const state={bi:0,timer:null,sig:""};
 function renderBanners(arr){
-  const promo={image:"icons/him-apps-free-banner.svg",title:"HIM APPS — FREE BATCHES & TEST SERIES"};
+  window.__HIM_BANNERS=arr||[];
+  const promo={promo:true,title:"HIM APPS — FREE BATCHES & TEST SERIES"};
   arr=[promo].concat(arr||[]);
   if(!arr.length)arr=[promo];
   const sig=JSON.stringify(arr.map(x=>x.image));if(sig===state.sig)return;state.sig=sig;
   clearInterval(state.timer);state.bi=0;
   const track=document.getElementById("bannerTrack"),dots=document.getElementById("bannerDots");
   track.style.transform="";
-  track.innerHTML=arr.map((x,i)=>`<div class="banner-slide"><img src="${esc(x.image)}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async" width="1260" height="480" alt="${esc(x.title||"Banner")}" onerror="this.onerror=null;this.src='${APP_LOGO}'"></div>`).join("");
+  track.innerHTML=arr.map((x,i)=>x.promo
+  ? `<div class="banner-slide banner-promo"><div class="promo-brand"><img src="icons/him-apps-new.svg" alt="HIM APPS"><div><b>HIM APPS</b><small>FREE batches • Test Series</small></div></div><div class="promo-pills"><span>ALL BATCHES FREE</span><span>TEST SERIES</span></div><div class="promo-label">Available institutes / series</div><div class="promo-list">${(window.__HIM_SERIES_LABELS&&window.__HIM_SERIES_LABELS.length?window.__HIM_SERIES_LABELS:["Class 10","Class 12","Science","Maths","Hindi","English"]).map(v=>`<em>${esc(v)}</em>`).join("")}</div></div>`
+  : `<div class="banner-slide"><img src="${esc(x.image)}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async" width="1260" height="480" alt="${esc(x.title||"Banner")}" onerror="this.onerror=null;this.src='${APP_LOGO}'"></div>`).join("");
   dots.innerHTML=arr.length>1?arr.map((_,i)=>`<i class="dot ${i===0?"active":""}"></i>`).join(""):"";
   if(arr.length>1){
     const go=i=>{state.bi=(i+arr.length)%arr.length;track.style.transform=`translateX(-${state.bi*100}%)`;[...dots.children].forEach((d,n)=>d.classList.toggle("active",n===state.bi))};
