@@ -4,7 +4,8 @@ import { verifyIdToken } from './_lib/fb.js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   if (!guard(req, res, { name: 'tg', limit: 20 })) return;
-  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
+  const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  const chat = String(process.env.TELEGRAM_CHAT_ID || '').trim();
   if (!token || !chat) return res.status(503).json({ ok: false, error: 'Telegram env missing' });
   let b = req.body;
   try { if (typeof b === 'string') b = JSON.parse(b || '{}'); } catch (e) { b = {}; }
@@ -25,7 +26,11 @@ export default async function handler(req, res) {
     else if (b.type === 'rating') text = head + '⭐ New rating: ' + (b.stars || '') + '/5\n👤 ' + who + (b.review ? '\n\n' + String(b.review).slice(0, 500) : '');
     else text = head + '💬 New Message\n👤 ' + who + idLine + '\n\n' + String(b.messageText || '').slice(0, 3400);
     const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text }) });
-    const j = await r.json();
-    return res.status(r.ok && j.ok ? 200 : 502).json({ ok: !!(r.ok && j.ok), error: r.ok && j.ok ? undefined : (j.description || 'Telegram sendMessage failed') });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) {
+      console.error('Telegram sendMessage failed:', r.status, j);
+      return res.status(502).json({ ok: false, error: j.description || `Telegram HTTP ${r.status}` });
+    }
+    return res.status(200).json({ ok: true });
   } catch (e) { return res.status(502).json({ ok: false }); }
 }
