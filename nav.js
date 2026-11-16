@@ -116,7 +116,7 @@ function saveWebsiteError(){}
 
 /* ---- Replace emoji glyphs in shared chrome with SVG icons ---- */
 function enhanceUI(){
-  const navMap={"HOME":"home","ALL APK":"apps","ALL APKS":"apps","TEST SERIES":"trophy","GROUP DISCUSS":"users","CHAT":"chat","PROFILE":"user"};
+  const navMap={"HOME":"home","ALL APK":"apps","ALL APKS":"apps","FREE BATCHES":"apps","TEST SERIES":"trophy","GROUP DISCUSS":"users","CHAT":"chat","PROFILE":"user"};
   document.querySelectorAll(".bottom-nav .nav-item").forEach(b=>{
     const label=(b.lastChild?.textContent||"").trim().toUpperCase(),n=navMap[label],s=b.querySelector("span");
     if(n&&s){s.innerHTML=icon(n,22);if(n==="chat"&&!b.querySelector(".nav-badge"))s.insertAdjacentHTML("beforeend",'<i class="nav-badge" id="navChatBadge" hidden></i>')}
@@ -218,6 +218,26 @@ function himJoinPopup(opts){
 /* ---- daily visit marker: every logged-in user page counts the user as "came today" (throttled, runs after first paint) ---- */
 document.addEventListener("DOMContentLoaded",()=>{
   try{ if(isLoggedIn()&&!/(him|login|signup)\.html$/.test(location.pathname)) idle(()=>registerUser().catch(()=>{}),2500); }catch(e){}
+});
+
+/* ---- Keep the five-item user navigation consistent everywhere ---- */
+document.addEventListener("DOMContentLoaded",()=>{
+  const bar=document.querySelector(".bottom-nav"); if(!bar)return;
+  const hasText=t=>[...bar.querySelectorAll(".nav-item")].some(x=>x.textContent.trim().toUpperCase().includes(t));
+  [...bar.querySelectorAll(".nav-item")].forEach(b=>{
+    const raw=b.textContent.trim().toUpperCase();
+    if(raw.includes("ALL APK")){b.innerHTML='<span>'+icon("apps",22)+'</span>FREE BATCHES';b.onclick=()=>nav("apks.html");}
+  });
+  if(!hasText("TEST SERIES")){
+    const b=document.createElement("button");b.type="button";b.className="nav-item"+(/test-(series|play)/.test(location.pathname)?" active":"");
+    b.innerHTML='<span>'+icon("trophy",22)+'</span>TEST SERIES';b.onclick=()=>nav("test-series.html");
+    const free=[...bar.children].find(x=>x.textContent.includes("FREE BATCHES")); free?bar.insertBefore(b,free):bar.appendChild(b);
+  }
+  if(!hasText("FREE BATCHES")){
+    const b=document.createElement("button");b.type="button";b.className="nav-item";
+    b.innerHTML='<span>'+icon("apps",22)+'</span>FREE BATCHES';b.onclick=()=>nav("apks.html");
+    const chat=[...bar.children].find(x=>/CHAT/.test(x.textContent)); chat?bar.insertBefore(b,chat):bar.appendChild(b);
+  }
 });
 
 /* ---- Test Series tab in the bottom bar (added once, on every page that has the bar) ---- */
