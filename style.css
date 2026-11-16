@@ -1384,3 +1384,14 @@ button.primary,.primary{border-radius:16px;min-height:48px;font-weight:800;backg
 .banner-slide{aspect-ratio:21/8!important;display:flex;align-items:center;justify-content:center;background:var(--surface2);overflow:hidden}
 .banner-slide img{object-fit:contain!important;object-position:center!important;width:100%!important;height:100%!important}
 .sk-theme-toggle{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 42px!important;width:42px!important;height:42px!important}
+
+/* Admin banner: fill the slot without cropping the uploaded artwork. The same creative is softly blurred behind it. */
+.banner-slide{aspect-ratio:21/8!important;display:flex!important;align-items:center;justify-content:center;position:relative;overflow:hidden;background:var(--surface2)!important}
+.banner-slide .banner-fill{position:absolute;inset:-18px;background-image:var(--banner-bg);background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(18px);transform:scale(1.08);opacity:.42}
+.banner-slide .banner-fill:after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.10)}
+.banner-slide img{position:relative;z-index:1;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;background:transparent!important}
+.banner-slide.banner-error .banner-fill{display:none}
+.himanshu-glow,.made-himanshu{background:linear-gradient(90deg,#ff2d75,#8b5cf6,#00c6ff,#ffd43b,#ff2d75);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;font-weight:900;animation:himanshuLight 3.2s linear infinite;text-shadow:0 0 14px color-mix(in srgb,var(--brand1) 32%,transparent);letter-spacing:1.2px}
+.made-himanshu{display:block;font-size:12px;line-height:1.8}
+@keyframes himanshuLight{0%{background-position:0% 50%;filter:brightness(1)}50%{background-position:100% 50%;filter:brightness(1.45)}100%{background-position:0% 50%;filter:brightness(1)}}
+@media (prefers-reduced-motion:reduce){.himanshu-glow,.made-himanshu{animation:none}}
