@@ -85,7 +85,7 @@ input,select,textarea{font-family:inherit}
 .banner{position:relative;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);margin:4px 0 22px;background:var(--surface2)}
 .banner-track{display:flex;transition:transform .45s ease}
 .banner-slide{min-width:100%;position:relative;aspect-ratio:16/9;background:var(--surface2)}
-.banner-slide img{width:100%;height:100%;object-fit:cover;display:block}
+.banner-slide img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;background:var(--surface2)}
 .dots{display:flex;gap:6px;justify-content:center;padding:10px 0 2px;background:var(--surface)}
 .dot{width:6px;height:6px;border-radius:50%;background:var(--line);transition:.2s}
 .dot.active{width:16px;border-radius:4px;background:var(--brand1)}
@@ -1370,16 +1370,17 @@ button.primary,.primary{border-radius:16px;min-height:48px;font-weight:800;backg
 .feature .tx{min-width:0;max-width:100%}
 .feature b,.feature small{display:block;max-width:100%;overflow:visible;text-overflow:clip;white-space:normal}
 .banner-slide{aspect-ratio:21/8!important}
-.banner-slide img{width:100%;height:100%;object-fit:cover}
+.banner-slide img{width:100%;height:100%;object-fit:contain;object-position:center;background:var(--surface2)}
 .brand img{object-fit:contain!important;overflow:visible}
 .svg-ico{overflow:visible;flex:none}
 
-.banner-promo{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:18px 20px;background:linear-gradient(135deg,#edf7ff,#cde9ff);color:#173f66;overflow:hidden}
-.promo-brand{display:flex;align-items:center;gap:10px}.promo-brand img{width:48px;height:48px;border-radius:14px;object-fit:contain;background:#fff}.promo-brand b{display:block;font-size:20px}.promo-brand small{display:block;font-size:11px;color:#3f5f7e;margin-top:2px}
-.promo-pills{display:flex;gap:8px;flex-wrap:wrap}.promo-pills span{padding:7px 11px;border-radius:999px;background:var(--brand-grad);color:#fff;font-size:10px;font-weight:800}.promo-pills span+span{background:#fff;color:#24577f;border:1px solid #8bbde9}
-.promo-label{font-size:10px;font-weight:800;margin-top:2px}.promo-list{display:flex;gap:6px;flex-wrap:wrap}.promo-list em{font-style:normal;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.78);font-size:9px;font-weight:700;color:#456b89;border:1px solid rgba(80,145,220,.18)}
-@media(max-width:420px){.banner-promo{padding:13px 14px;gap:6px}.promo-brand img{width:40px;height:40px}.promo-brand b{font-size:17px}.promo-pills span{padding:6px 8px;font-size:9px}.promo-list{max-height:42px;overflow:hidden}}
+.promo-brand img{width:40px;height:40px}.promo-brand b{font-size:17px}.promo-pills span{padding:6px 8px;font-size:9px}.promo-list{max-height:42px;overflow:hidden}}
 
 /* Exact icon visibility: never crop any part of the HIM APPS artwork */
 .brand img{width:40px!important;height:40px!important;object-fit:contain!important;object-position:center!important;border-radius:11px!important;display:block!important;flex:0 0 40px!important}
 .promo-brand img{object-fit:contain!important;object-position:center!important}
+
+/* Admin banner: fixed slot, never crop any part of the uploaded creative */
+.banner-slide{aspect-ratio:21/8!important;display:flex;align-items:center;justify-content:center;background:var(--surface2);overflow:hidden}
+.banner-slide img{object-fit:contain!important;object-position:center!important;width:100%!important;height:100%!important}
+.sk-theme-toggle{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 42px!important;width:42px!important;height:42px!important}
