@@ -4,11 +4,14 @@
 .home-bottom-nav{min-height:78px;padding:10px 3px calc(10px + var(--safe-b));}
 .home-bottom-nav .nav-item{flex:1 1 0;min-width:0;font-size:clamp(7px,2.15vw,9px);gap:3px;padding:6px 1px;letter-spacing:0;white-space:nowrap;overflow:hidden;}
 .home-bottom-nav .nav-item span{height:25px;display:flex;align-items:center;justify-content:center;flex:0 0 25px;} .home-bottom-nav .nav-item .svg-ico{display:block;width:21px;height:21px;} .home-bottom-nav .nav-item b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:700;}
+
+/* Home theme quick menu */
+.theme-menu-wrap{position:relative;display:flex;align-items:center}.home-theme-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:1200;width:190px;padding:7px;border:1px solid color-mix(in srgb,var(--brand1) 25%,var(--border));border-radius:15px;background:var(--surface);box-shadow:0 12px 30px rgba(0,0,0,.22);backdrop-filter:blur(14px)}.home-theme-menu[hidden]{display:none}.home-theme-menu button{width:100%;display:flex;align-items:center;gap:10px;border:0;border-radius:11px;background:transparent;color:var(--text);padding:10px 11px;text-align:left;font:inherit;cursor:pointer}.home-theme-menu button:active{background:color-mix(in srgb,var(--brand1) 12%,transparent)}.home-theme-menu button span{width:22px;text-align:center}.home-theme-menu button b{font-size:12px}.home-theme-menu .theme-all{margin-top:3px;border-top:1px solid var(--border);border-radius:0;padding-top:12px}.home-theme-menu .theme-all i{margin-left:auto;font-style:normal;font-size:20px;color:var(--muted)}
 </style>
 </head>
 <body>
 
-<div class="app"><header class="topbar"><div class="brand"><img src="icons/him-exact-128.svg?v=20261116-3" width="36" height="36" alt="HIM APP"><div><span>HIM APP</span><small class="himanshu-glow">BY HIMANSHU</small></div></div><button class="icon-btn sk-theme-toggle" type="button" aria-label="Change theme" onclick="toggleTheme()"></button><button class="icon-btn menu-btn" type="button" aria-label="Menu" onclick="openDrawer()">☰</button></header>
+<div class="app"><header class="topbar"><div class="brand"><img src="icons/him-exact-128.svg?v=20261116-3" width="36" height="36" alt="HIM APP"><div><span>HIM APP</span><small class="himanshu-glow">BY HIMANSHU</small></div></div><div class="theme-menu-wrap"><button class="icon-btn sk-theme-toggle" type="button" aria-label="Theme options" onclick="toggleHomeThemeMenu(event)"></button><div class="home-theme-menu" id="homeThemeMenu" hidden><button type="button" onclick="setTheme('light');closeHomeThemeMenu()"><span>☀️</span><b>Day Mode</b></button><button type="button" onclick="setTheme('dark');closeHomeThemeMenu()"><span>🌙</span><b>Night Mode</b></button><button type="button" class="theme-all" onclick="nav('theme.html')"><span>🎨</span><b>Theme Selection</b><i>›</i></button></div></div><button class="icon-btn menu-btn" type="button" aria-label="Menu" onclick="openDrawer()">☰</button></header>
 <main class="content"><div class="hello" id="hello"></div>
 <section class="banner"><div class="banner-track" id="bannerTrack"><div class="banner-slide skel"></div></div><div class="dots" id="bannerDots"></div></section>
 <div class="section-head"><h2>Quick Access</h2></div><div class="six-grid" id="quickGrid"></div>
@@ -22,6 +25,10 @@
 <div class="install-banner" id="installBanner"><img src="icons/him-exact-128.svg?v=20261116-3" width="40" height="40" alt=""><div class="grow"><b>Install HIM APP</b><small>Add it to your home screen like an app</small></div><button id="installBtn">Install</button><button class="x" id="installClose">×</button></div><div id="toast"></div>
 
 <script>
+function toggleHomeThemeMenu(e){if(e)e.stopPropagation();const m=document.getElementById("homeThemeMenu");if(!m)return;m.hidden=!m.hidden;}
+function closeHomeThemeMenu(){const m=document.getElementById("homeThemeMenu");if(m)m.hidden=true;}
+document.addEventListener("click",function(e){if(!e.target.closest(".theme-menu-wrap"))closeHomeThemeMenu()},{passive:true});
+
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
 document.getElementById("hello").innerHTML=`Hello <b>${esc(getUserName())}</b> 👋`;
@@ -46,11 +53,11 @@ function counts(d){
   if(a&&n)a.textContent=n+" apps";if(b&&n)b.textContent=n+" apps";if(c)c.textContent=f?f+" saved":"Your saved apps";
 }
 loadApks(counts).then(counts);
+syncFavs(()=>{const f=document.getElementById("favCount");if(f){const n=getFavs().length;f.textContent=n?n+" saved":"Your saved apps";}});
 HIMData.testSeries(map=>{
   const labels=Array.from(new Set(Object.values(map||{}).map(s=>s&&String(s.label||s.tag||"")).filter(Boolean))).slice(0,6);
   const t=document.getElementById("testCount"); if(t) t.textContent=(labels.length||"")+(labels.length?" series":"Available tests");
 }).catch(()=>{});
-syncFavs(()=>loadApks().then(counts));
 
 const state={bi:0,timer:null,sig:""};
 function renderBanners(arr){
