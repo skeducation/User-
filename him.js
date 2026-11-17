@@ -117,9 +117,8 @@ window.openExternal = function (url) {
     const clean = safeUrl(url);
     if (!clean) return;
 
-    // Try the in-app iframe first. Sites that explicitly block embedding
-    // (X-Frame-Options / CSP frame-ancestors) automatically fall back to
-    // the existing external-browser behavior.
+    // Open the destination inside the app first. This is the reliable
+    // behavior that was working before the automatic frame-block fallback.
     let box = document.getElementById("himExternalViewer");
     if (!box) {
       box = document.createElement("div");
@@ -145,26 +144,10 @@ window.openExternal = function (url) {
       document.body.appendChild(box);
 
       const frame = box.querySelector(".him-ext-frame");
-      let fallbackTimer = null;
-      let loaded = false;
-
-      const fallback = function () {
-        if (loaded) return;
-        try { if (document.fullscreenElement) document.exitFullscreen(); } catch (_) {}
-        box.remove();
-        try { location.href = clean; } catch (_) {}
-      };
-
-      frame.addEventListener("load", function () {
-        loaded = true;
-        if (fallbackTimer) clearTimeout(fallbackTimer);
-      });
-
       box.querySelector(".him-ext-back").addEventListener("click", function () {
-        try { frame.contentWindow.history.back(); } catch (_) { fallback(); }
+        try { if (frame.contentWindow) frame.contentWindow.history.back(); } catch (_) {}
       });
       box.querySelector(".him-ext-reload").addEventListener("click", function () {
-        loaded = false;
         try { frame.contentWindow.location.reload(); } catch (_) { frame.src = frame.src; }
       });
       box.querySelector(".him-ext-close").addEventListener("click", function () {
@@ -177,28 +160,6 @@ window.openExternal = function (url) {
     frame.src = clean;
     box.style.display = "flex";
 
-    // If the site blocks framing, the iframe cannot expose the page to us.
-    // Give normal/low-security embeddable pages time to load; otherwise use
-    // the exact old external-browser behavior.
-    let loaded = false;
-    const onload = function () {
-      loaded = true;
-      try {
-        if (frame.contentDocument && frame.contentDocument.title) {
-          // Same-origin pages are confirmed loaded.
-        }
-      } catch (_) {}
-    };
-    frame.addEventListener("load", onload, {once:true});
-
-    const fallbackTimer = setTimeout(function () {
-      if (!loaded) {
-        try { if (document.fullscreenElement) document.exitFullscreen(); } catch (_) {}
-        box.remove();
-        try { location.href = clean; } catch (_) {}
-      }
-    }, 2500);
-
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       try {
         const p = document.documentElement.requestFullscreen({navigationUI:"hide"});
@@ -206,7 +167,7 @@ window.openExternal = function (url) {
       } catch (_) {}
     }
   } catch(e) {
-    try { location.href = url; } catch(_) {}
+    try { location.href = clean || url; } catch(_) {}
   }
 };
 window.haptic = function (k) { try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [20, 40, 20] : 8); } catch (e) {} };
