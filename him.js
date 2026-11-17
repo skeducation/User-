@@ -257,7 +257,12 @@ function lockClear(n){}
 function fmtWait(sec){return sec>=60?Math.ceil(sec/60)+" minute":sec+" second"}
 
 function safeUrl(u){
-  try{u=String(u||"").trim();if(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u))u="https://"+u;const x=new URL(u);return(x.protocol==="https:"||x.protocol==="http:")?x.href:""}catch(e){return""}
+  try{
+    u=String(u||"").trim();
+    if(!u)return"";
+    const x=new URL(u, location.href);
+    return(x.protocol==="https:"||x.protocol==="http:")?x.href:"";
+  }catch(e){return""}
 }
 function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}}
 
@@ -455,7 +460,20 @@ function bindApkList(list){
 
 document.addEventListener("click",e=>{
   const a=e.target.closest&&e.target.closest("a[target=_blank]");
-  if(a&&a.href&&/^https?:/i.test(a.href)){e.preventDefault();openExternal(a.href)}
+  if(!a||!a.href||!/^(https?:|mailto:|tel:)/i.test(a.href))return;
+  if(/^https?:/i.test(a.href)){
+    const dest=safeUrl(a.href);
+    if(!dest)return;
+    // Do not hijack links that point back to the current app itself.
+    // Let the browser handle those normally so real app routes never become
+    // an iframe of the current 404 route.
+    try{
+      const u=new URL(dest);
+      if(u.origin===location.origin){return;}
+    }catch(_){return;}
+    e.preventDefault();
+    openExternal(dest);
+  }
 });
 
 /* ---------- SECURITY VERIFICATION (MATH ADDITION) LOGIC ---------- */
