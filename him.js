@@ -117,9 +117,9 @@ window.openExternal = function (url) {
     const clean = safeUrl(url);
     if (!clean) return;
 
-    // Open every external link inside an app-owned fullscreen surface.
-    // This keeps the destination URL out of Chrome's visible address bar
-    // when the browser supports fullscreen from the user's click gesture.
+    // Try the in-app iframe first. Sites that explicitly block embedding
+    // (X-Frame-Options / CSP frame-ancestors) automatically fall back to
+    // the existing external-browser behavior.
     let box = document.getElementById("himExternalViewer");
     if (!box) {
       box = document.createElement("div");
@@ -145,12 +145,26 @@ window.openExternal = function (url) {
       document.body.appendChild(box);
 
       const frame = box.querySelector(".him-ext-frame");
+      let fallbackTimer = null;
+      let loaded = false;
+
+      const fallback = function () {
+        if (loaded) return;
+        try { if (document.fullscreenElement) document.exitFullscreen(); } catch (_) {}
+        box.remove();
+        try { location.href = clean; } catch (_) {}
+      };
+
+      frame.addEventListener("load", function () {
+        loaded = true;
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+      });
+
       box.querySelector(".him-ext-back").addEventListener("click", function () {
-        try {
-          if (frame.contentWindow) frame.contentWindow.history.back();
-        } catch (_) {}
+        try { frame.contentWindow.history.back(); } catch (_) { fallback(); }
       });
       box.querySelector(".him-ext-reload").addEventListener("click", function () {
+        loaded = false;
         try { frame.contentWindow.location.reload(); } catch (_) { frame.src = frame.src; }
       });
       box.querySelector(".him-ext-close").addEventListener("click", function () {
@@ -163,7 +177,28 @@ window.openExternal = function (url) {
     frame.src = clean;
     box.style.display = "flex";
 
-    // Must be called while the original link click still has user activation.
+    // If the site blocks framing, the iframe cannot expose the page to us.
+    // Give normal/low-security embeddable pages time to load; otherwise use
+    // the exact old external-browser behavior.
+    let loaded = false;
+    const onload = function () {
+      loaded = true;
+      try {
+        if (frame.contentDocument && frame.contentDocument.title) {
+          // Same-origin pages are confirmed loaded.
+        }
+      } catch (_) {}
+    };
+    frame.addEventListener("load", onload, {once:true});
+
+    const fallbackTimer = setTimeout(function () {
+      if (!loaded) {
+        try { if (document.fullscreenElement) document.exitFullscreen(); } catch (_) {}
+        box.remove();
+        try { location.href = clean; } catch (_) {}
+      }
+    }, 2500);
+
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       try {
         const p = document.documentElement.requestFullscreen({navigationUI:"hide"});
