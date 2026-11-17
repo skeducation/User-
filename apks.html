@@ -21,4 +21,55 @@ document.getElementById("search").addEventListener("input",()=>{clearTimeout(t);
 syncFavs(render);
 HIMData.apks(d=>{items=d;render()}).then(d=>{items=d;render()}).catch(()=>{list.innerHTML=stateHtml("Could not load","Check your internet connection.",retryBtn())});
 });
+</script><style>
+.vip-ov{position:fixed;inset:0;z-index:9999;background:rgba(4,8,18,.78);display:flex;align-items:flex-end;justify-content:center;padding:14px}
+.vip-ov[hidden]{display:none}
+.vip-card{width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.vip-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.vip-head h2{margin:0;font-size:19px}.vip-x{border:0;background:var(--surface2);color:var(--text);width:34px;height:34px;border-radius:50%;font-size:22px}
+.vip-plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.vip-plan{border:1px solid var(--line);border-radius:15px;padding:13px;background:var(--surface2)}.vip-plan b{display:block;font-size:18px}.vip-plan small{color:var(--muted);display:block;margin-top:3px}.vip-pay{padding:13px;border-radius:15px;background:color-mix(in srgb,var(--brand1) 9%,var(--surface2));border:1px solid color-mix(in srgb,var(--brand1) 25%,var(--line));line-height:1.65;font-size:13px}.vip-pay strong{font-size:15px}.vip-action{width:100%;border:0;border-radius:12px;padding:12px 14px;margin-top:9px;background:var(--brand1);color:#fff;font-weight:800}.vip-input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--text);outline:none}.vip-note{font-size:11.5px;color:var(--muted);line-height:1.5;margin:9px 0 0}
+@media(min-width:700px){.vip-ov{align-items:center}.vip-card{max-height:86vh}}
+</style><div class="vip-ov" id="vipOverlay" hidden>
+<div class="vip-card" role="dialog" aria-modal="true">
+<div class="vip-head"><h2>👑 VIP Access</h2><button class="vip-x" id="vipClose" type="button" aria-label="Close">×</button></div>
+<p id="vipBatchName" style="margin:7px 0 0;font-weight:700"></p>
+<div class="vip-plans"><div class="vip-plan"><b>₹99</b><small>1 Site</small></div><div class="vip-plan"><b>₹399</b><small>All VIP Access</small></div></div>
+<div class="vip-pay">Payment karein:<br><strong>583510110003576</strong><br>Payment screenshot verify karwane ke liye:<br><strong>6203326390</strong></div>
+<button class="vip-action" id="vipWhatsApp" type="button">📲 Send payment screenshot</button>
+<div style="margin-top:16px"><b>Payment verify hone ke baad key yahan enter karein</b><input class="vip-input" id="vipKeyInput" style="margin-top:8px" placeholder="VIP-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"><button class="vip-action" id="vipUnlock" type="button">🔓 Unlock VIP</button><p class="vip-note" id="vipMsg">Key sirf allowed device count ke andar chalegi. Random/galat key se access nahi milega.</p></div>
+</div></div><script>
+document.addEventListener("DOMContentLoaded",function(){
+if(!requireApp())return;
+const ov=document.getElementById("vipOverlay"),close=document.getElementById("vipClose"),nameEl=document.getElementById("vipBatchName"),input=document.getElementById("vipKeyInput"),msg=document.getElementById("vipMsg"),unlock=document.getElementById("vipUnlock"),wa=document.getElementById("vipWhatsApp");
+let currentId="",currentUrl="";
+function deviceId(){let x=localStorage.getItem("him_vip_device");if(!x){x=(crypto.randomUUID?crypto.randomUUID():"dev_"+Date.now()+"_"+Math.random().toString(36).slice(2));localStorage.setItem("him_vip_device",x)}return x}
+function accessMap(){try{return JSON.parse(localStorage.getItem("him_vip_access")||"{}")}catch(e){return{}}}
+function saveAccess(k,v){const a=accessMap();a[k]=v;try{localStorage.setItem("him_vip_access",JSON.stringify(a))}catch(e){}}
+function getAccess(id){return accessMap()[id]||null}
+function hide(){ov.hidden=true}
+close.onclick=hide;
+ov.addEventListener("click",e=>{if(e.target===ov)hide()});
+window.openVipPurchase=async function(id,name){
+  currentId=String(id||"");currentUrl="";nameEl.textContent=name||"VIP Batch";input.value="";msg.textContent="Payment verify hone ke baad key enter karein.";
+  try{const d=await HIMData.apks();const x=(d||[]).find(v=>String(v.id)===currentId);if(x)currentUrl=x.url||"";}catch(e){}
+  ov.hidden=false;
+  const saved=getAccess(currentId); if(saved&&saved.validUntil>Date.now()){msg.textContent="VIP access active · "+new Date(saved.validUntil).toLocaleString()+" tak";} 
+};
+wa.onclick=function(){location.href="https://wa.me/916203326390?text="+encodeURIComponent("HIM APP VIP payment screenshot bhej raha/rahi hoon.")};
+unlock.onclick=async function(){
+  const key=input.value.trim().toUpperCase(); if(!key)return msg.textContent="VIP key enter karein.";
+  unlock.disabled=true;msg.textContent="Verifying VIP key…";
+  try{
+    const tok=await himToken(); if(!tok)throw new Error("login");
+    const r=await fetch("/api/vip",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({action:"redeem",key,apkId:currentId,deviceId:deviceId()})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok){
+      const map={invalid_key:"Invalid VIP key.",expired:"VIP key expired.",wrong_batch:"This key is not for this batch.",device_limit:"This key has reached its device/user limit.",device_bound:"This key is already bound to another device.",vip_disabled:"VIP is currently disabled for this batch.",login_required:"Please login again."};
+      throw new Error(map[j.error]||"VIP verification failed.");
+    }
+    saveAccess(currentId,{key,validUntil:j.validUntil,scope:j.scope});
+    hide();msg.textContent="VIP unlocked ✓";
+    if(currentUrl)window.openExternal(currentUrl);
+  }catch(e){msg.textContent=e.message||"VIP verification failed."}finally{unlock.disabled=false}
+};
+});
 </script></body></html>
