@@ -19,6 +19,11 @@ export default async function handler(req,res){
   try{
     const code=await dbGet('vipCodes/'+hash(plain));
     if(!code||code.revoked===true)return res.status(403).json({ok:false,error:'invalid_key'});
+    if(Number(code.usedAt||0)>0){
+      // A VIP key is one-time-use. Any later attempt is rejected and the key is expired/revoked.
+      if(code.revoked!==true) await dbSet('vipCodes/'+hash(plain)+'/revoked',true);
+      return res.status(403).json({ok:false,error:'used_key'});
+    }
     if(Number(code.validUntil||0)<=Date.now())return res.status(403).json({ok:false,error:'expired'});
     const apk=await dbGet('apks/'+apkId);
     if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
@@ -26,8 +31,10 @@ export default async function handler(req,res){
     if(code.scope!=='all'&&String(code.apkId||'')!==apkId)return res.status(403).json({ok:false,error:'wrong_batch'});
     const ch=hash(deviceId),devices=code.devices&&typeof code.devices==='object'?code.devices:{};
     if(!devices[ch]){
-      if(Object.keys(devices).length>=Math.max(1,Number(code.maxDevices)||1))return res.status(403).json({ok:false,error:'device_limit'});
+      if(Object.keys(devices).length>=1)return res.status(403).json({ok:false,error:'device_limit'});
       await dbSet('vipCodes/'+hash(plain)+'/devices/'+ch,{uid:u.uid,claimedAt:new Date().toISOString(),lastSeen:new Date().toISOString()});
+      await dbSet('vipCodes/'+hash(plain)+'/usedAt',Date.now());
+      await dbSet('vipCodes/'+hash(plain)+'/usedBy',u.uid);
     }else if(devices[ch].uid!==u.uid)return res.status(403).json({ok:false,error:'device_bound'});
     else await dbSet('vipCodes/'+hash(plain)+'/devices/'+ch+'/lastSeen',new Date().toISOString());
     return res.status(200).json({ok:true,scope:code.scope,apkId:code.scope==='all'?'all':code.apkId,validUntil:Number(code.validUntil),maxDevices:Number(code.maxDevices)||1});
