@@ -411,23 +411,10 @@ function bindApkList(list){
   });
 }
 
-document.addEventListener("click",e=>{
-  const a=e.target.closest&&e.target.closest("a[target=_blank]");
-  if(!a||!a.href||!/^(https?:|mailto:|tel:)/i.test(a.href))return;
-  if(/^https?:/i.test(a.href)){
-    const dest=safeUrl(a.href);
-    if(!dest)return;
-    // Do not hijack links that point back to the current app itself.
-    // Let the browser handle those normally so real app routes never become
-    // an iframe of the current 404 route.
-    try{
-      const u=new URL(dest);
-      if(u.origin===location.origin){return;}
-    }catch(_){return;}
-    e.preventDefault();
-    openExternal(dest);
-  }
-});
+/* External links intentionally use their real <a href> + target="_blank".
+   Do not globally intercept clicks: browser-native navigation preserves the exact
+   destination URL and avoids rewriting a valid external URL into an app/404 URL. */
+
 
 /* ---------- SECURITY VERIFICATION (MATH ADDITION) LOGIC ---------- */
 let mathNum1, mathNum2, mathCorrectAns;
