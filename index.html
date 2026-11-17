@@ -56,17 +56,29 @@ const state={bi:0,timer:null,sig:""};
 function renderBanners(arr){
   arr=Array.isArray(arr)?arr.filter(x=>x&&x.image):[];
   const sig=JSON.stringify(arr.map(x=>x.image||""));
-  if(sig===state.sig)return; state.sig=sig;
-  clearInterval(state.timer); state.bi=0;
-  const track=document.getElementById("bannerTrack"),dots=document.getElementById("bannerDots");
+  if(sig===state.sig)return;
+  state.sig=sig;
+  clearInterval(state.timer);
+  state.bi=0;
+  const track=document.getElementById("bannerTrack");
+  const dots=document.getElementById("bannerDots");
+  if(!track||!dots)return;
   track.style.transform="";
-  track.innerHTML=arr.map((x,i)=>`<div class="banner-slide" data-banner-src="${esc(x.image)}"><div class="banner-fill"></div><img src="${esc(x.image)}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async" alt="${esc(x.title||"Banner")}" onerror="this.onerror=null;this.closest('.banner-slide').classList.add('banner-error');this.remove()"></div>`).join("");
-[...track.querySelectorAll(".banner-slide")].forEach((s)=>{const src=s.dataset.bannerSrc;if(src){s.style.setProperty("--banner-bg","url(\"" + src.replace(/["\\]/g,"\\track.innerHTML=arr.map((x,i)=>`<div class="banner-slide"><img src="${esc(x.image)}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async" alt="${esc(x.title||"Banner")}" onerror="this.onerror=null;this.remove()"></div>`).join("");") + "\")");}});
+  track.innerHTML=arr.map((x,i)=>`<div class="banner-slide"><img src="${esc(x.image)}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async" alt="${esc(x.title||"Banner")}" onerror="this.onerror=null;this.remove()"></div>`).join("");
   dots.innerHTML=arr.length>1?arr.map((_,i)=>`<i class="dot ${i===0?"active":""}"></i>`).join(""):"";
   if(arr.length>1){
-    const go=i=>{state.bi=(i+arr.length)%arr.length;track.style.transform=`translateX(-${state.bi*100}%)`;[...dots.children].forEach((d,n)=>d.classList.toggle("active",n===state.bi))};
+    const go=i=>{
+      state.bi=(i+arr.length)%arr.length;
+      track.style.transform=`translateX(-${state.bi*100}%)`;
+      [...dots.children].forEach((d,n)=>d.classList.toggle("active",n===state.bi));
+    };
     state.timer=setInterval(()=>{if(!document.hidden)go(state.bi+1)},4000);
-    if(!track._sw){track._sw=1;let sx=0;track.addEventListener("touchstart",e=>sx=e.touches[0].clientX,{passive:true});track.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>35)go(state.bi+(dx<0?1:-1))},{passive:true})}
+    if(!track._sw){
+      track._sw=1;
+      let sx=0;
+      track.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});
+      track.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>35)go(state.bi+(dx<0?1:-1))},{passive:true});
+    }
   }
 }
 HIMData.banners(d=>renderBanners(d)).then(d=>renderBanners(d)).catch(()=>renderBanners([]));
