@@ -112,8 +112,13 @@ const LOGO_SM = "icons/him-apps-bear.svg?v=3";
 const TELEGRAM_URL = "https://t.me/HIMAPPS";
 const TELEGRAM_GROUP = TELEGRAM_URL;
 
-window.openExternal = function (url) { 
-  try { window.open(url, "_blank", "noopener"); } catch(e) { location.href = url; } 
+window.openExternal = function (url) {
+  try {
+    const clean = safeUrl(url);
+    if (clean) location.href = clean;
+  } catch(e) {
+    try { location.href = url; } catch(_) {}
+  }
 };
 window.haptic = function (k) { try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [20, 40, 20] : 8); } catch (e) {} };
 
