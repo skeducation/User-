@@ -1,42 +1,81 @@
 import crypto from 'node:crypto';
-import { verifyIdToken, allowedUid, dbGet, dbSet } from './_lib/fb.js';
+import { verifyIdToken, allowedUid, dbGet, dbSet, dbPush, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { guard } from './_lib/bot.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
+
 const hash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
 const validKey=/^VIP-[A-F0-9-]{8,80}$/;
+const idRe=/^[-\w]{1,120}$/;
+
+async function auth(req,res){
+  const u=await verifyIdToken(req);
+  if(!u)return null;
+  if(!(await allowedUid(u.uid)))return null;
+  return u;
+}
+function publicPlan(id,p){
+  return {id,name:clean(p?.name,80),price:Number(p?.price)||0,scope:p?.scope==='all'?'all':'single',apkId:p?.scope==='single'?clean(p?.apkId,120):'',validityDays:Math.max(1,Math.min(3650,Number(p?.validityDays)||1)),active:p?.active!==false};
+}
 export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='POST')return res.status(405).json({ok:false,error:'method_not_allowed'});
   if(!guard(req,res,{name:'vip',limit:+process.env.RATE_VIP||30}))return;
   if(await isVpnIp(clientIp(req)))return res.status(403).json({ok:false,error:'vpn_blocked'});
-  const u=await verifyIdToken(req); if(!u)return res.status(401).json({ok:false,error:'login_required'});
-  if(!(await allowedUid(u.uid)))return res.status(403).json({ok:false,error:'not_allowed'});
-  const b=req.body&&typeof req.body==='object'?req.body:{};
-  const action=clean(b.action,20),plain=clean(b.key,120).toUpperCase(),apkId=clean(b.apkId,120),deviceId=clean(b.deviceId,256);
-  if(action!=='redeem'&&action!=='check')return res.status(400).json({ok:false,error:'bad_action'});
-  if(!validKey.test(plain)||!/^[-\w]{1,120}$/.test(apkId)||!deviceId)return res.status(400).json({ok:false,error:'invalid_input'});
+  const u=await auth(req,res);
+  if(!u)return res.status(401).json({ok:false,error:'login_required'});
+  const b=req.body&&typeof req.body==='object'?req.body:{},action=clean(b.action,20);
   try{
-    const code=await dbGet('vipCodes/'+hash(plain));
-    if(!code||code.revoked===true)return res.status(403).json({ok:false,error:'invalid_key'});
-    if(Number(code.usedAt||0)>0){
-      // A VIP key is one-time-use. Any later attempt is rejected and the key is expired/revoked.
-      if(code.revoked!==true) await dbSet('vipCodes/'+hash(plain)+'/revoked',true);
-      return res.status(403).json({ok:false,error:'used_key'});
+    if(action==='config'){
+      const [plans,pay]=await Promise.all([dbGet('vipSubscriptions'),dbGet('vipPaymentSettings')]);
+      const out=Object.entries(plans||{}).filter(([,p])=>p&&p.active!==false).map(([id,p])=>publicPlan(id,p));
+      return res.status(200).json({ok:true,subscriptions:out,payment:{
+        bankName:clean(pay?.bankName,100),accountHolder:clean(pay?.accountHolder,100),
+        accountNumber:clean(pay?.accountNumber,40),ifsc:clean(pay?.ifsc,30),
+        paymentContact:clean(pay?.paymentContact,30),instructions:clean(pay?.instructions,500)
+      }});
     }
-    if(Number(code.validUntil||0)<=Date.now())return res.status(403).json({ok:false,error:'expired'});
-    const apk=await dbGet('apks/'+apkId);
-    if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
-    if(apk.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
-    if(code.scope!=='all'&&String(code.apkId||'')!==apkId)return res.status(403).json({ok:false,error:'wrong_batch'});
-    const ch=hash(deviceId),devices=code.devices&&typeof code.devices==='object'?code.devices:{};
-    if(!devices[ch]){
-      if(Object.keys(devices).length>=1)return res.status(403).json({ok:false,error:'device_limit'});
-      await dbSet('vipCodes/'+hash(plain)+'/devices/'+ch,{uid:u.uid,claimedAt:new Date().toISOString(),lastSeen:new Date().toISOString()});
-      await dbSet('vipCodes/'+hash(plain)+'/usedAt',Date.now());
-      await dbSet('vipCodes/'+hash(plain)+'/usedBy',u.uid);
-    }else if(devices[ch].uid!==u.uid)return res.status(403).json({ok:false,error:'device_bound'});
-    else await dbSet('vipCodes/'+hash(plain)+'/devices/'+ch+'/lastSeen',new Date().toISOString());
-    return res.status(200).json({ok:true,scope:code.scope,apkId:code.scope==='all'?'all':code.apkId,validUntil:Number(code.validUntil),maxDevices:Number(code.maxDevices)||1});
-  }catch(e){console.error('VIP redeem:',e&&e.message);return res.status(502).json({ok:false,error:'db'});}
+    const apkId=clean(b.apkId,120),deviceId=clean(b.deviceId,256);
+    if(!idRe.test(apkId)||!deviceId)return res.status(400).json({ok:false,error:'invalid_input'});
+    if(action==='check'){
+      const access=await dbGet('vipAccess/'+u.uid+'/'+apkId);
+      if(!access||access.status!=='active'||Number(access.expiresAt||0)<=Date.now())return res.status(403).json({ok:false,error:'no_access'});
+      if(access.deviceHash!==hash(deviceId))return res.status(403).json({ok:false,error:'device_bound'});
+      const apk=await dbGet('apks/'+apkId);
+      if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
+      if(apk.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
+      return res.status(200).json({ok:true,validUntil:Number(access.expiresAt),scope:access.scope||'single'});
+    }
+    if(action!=='redeem')return res.status(400).json({ok:false,error:'bad_action'});
+    const plain=clean(b.key,120).toUpperCase();
+    if(!validKey.test(plain))return res.status(400).json({ok:false,error:'invalid_input'});
+    const keyHash=hash(plain);
+    for(let attempt=0;attempt<4;attempt++){
+      const snap=await dbGetEtag('vipCodes/'+keyHash),code=snap.value;
+      if(!code||typeof code!=='object'||code.revoked===true)return res.status(403).json({ok:false,error:'invalid_key'});
+      if(Number(code.usedAt||0)>0)return res.status(403).json({ok:false,error:'used_key'});
+      if(Number(code.validUntil||0)<=Date.now())return res.status(403).json({ok:false,error:'expired'});
+      const target=await dbGet('apks/'+apkId);
+      if(!target||target.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
+      if(target.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
+      if(code.scope!=='all'&&String(code.apkId||'')!==apkId)return res.status(403).json({ok:false,error:'wrong_batch'});
+      const dh=hash(deviceId),now=Date.now();
+      const next={...code,usedAt:now,usedBy:u.uid,usedDeviceHash:dh,usedDeviceAt:new Date(now).toISOString(),status:'used'};
+      const wr=await dbPutIfMatch('vipCodes/'+keyHash,next,snap.etag);
+      if(!wr.ok&&wr.status===412)continue;
+      if(!wr.ok)throw new Error('db '+wr.status);
+      const access={keyId:keyHash,subscriptionId:code.subscriptionId||'',planName:code.planName||'',price:Number(code.price)||0,
+        scope:code.scope||'single',apkId:code.scope==='all'?'all':String(code.apkId||apkId),activatedAt:new Date(now).toISOString(),
+        expiresAt:Number(code.validUntil),status:'active',deviceHash:dh,lastSeenAt:new Date(now).toISOString()};
+      await dbSet('vipAccess/'+u.uid+'/'+apkId,access);
+      await dbSet('vipRedemptions/'+keyHash,{keyId:keyHash,userId:u.uid,userEmail:u.email||'',apkId:code.scope==='all'?'all':String(code.apkId||apkId),
+        subscriptionId:code.subscriptionId||'',planName:code.planName||'',price:Number(code.price)||0,scope:code.scope||'single',
+        redeemedAt:new Date(now).toISOString(),expiresAt:Number(code.validUntil),deviceHash:dh,status:'active'});
+      return res.status(200).json({ok:true,scope:code.scope,apkId:code.scope==='all'?'all':code.apkId,validUntil:Number(code.validUntil)});
+    }
+    return res.status(409).json({ok:false,error:'redeem_conflict'});
+  }catch(e){
+    console.error('VIP API:',e&&e.message);
+    return res.status(502).json({ok:false,error:'db'});
+  }
 }
