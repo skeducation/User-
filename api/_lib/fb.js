@@ -63,3 +63,19 @@ export async function allowedUid(uid) {
   okc.set(uid, { v, exp: now + 60000 });
   return v;
 }
+
+
+// Conditional Firebase REST helpers. Used for one-time VIP redemption so two
+// simultaneous requests cannot consume the same key. Firebase ETag/If-Match is
+// the REST equivalent of a transaction.
+export async function dbGetEtag(path){
+  const r=await fetch(base()+'/'+path+'.json',{method:'GET',headers:{Authorization:'Bearer '+await accessToken(),'X-Firebase-ETag':'true'}});
+  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw new Error('db '+r.status);
+  return {value:j,etag:r.headers.get('ETag')||''};
+}
+export async function dbPutIfMatch(path,value,etag){
+  const r=await fetch(base()+'/'+path+'.json',{method:'PUT',headers:{Authorization:'Bearer '+await accessToken(),'Content-Type':'application/json','if-match':etag},body:JSON.stringify(value)});
+  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+  return {ok:r.ok,status:r.status,value:j,etag:r.headers.get('ETag')||''};
+}
