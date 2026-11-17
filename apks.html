@@ -32,44 +32,57 @@ HIMData.apks(d=>{items=d;render()}).then(d=>{items=d;render()}).catch(()=>{list.
 <div class="vip-card" role="dialog" aria-modal="true">
 <div class="vip-head"><h2>👑 VIP Access</h2><button class="vip-x" id="vipClose" type="button" aria-label="Close">×</button></div>
 <p id="vipBatchName" style="margin:7px 0 0;font-weight:700"></p>
-<div class="vip-plans"><div class="vip-plan"><b>₹99</b><small>1 Site</small></div><div class="vip-plan"><b>₹399</b><small>All VIP Access</small></div></div>
-<div class="vip-pay">Bank Transfer se payment karein:<br><strong>Bank of India</strong><br>Account Holder: <strong>HIMANSHU KUMAR</strong><br>Account Number: <strong>583510110003576</strong><br>IFSC: <strong>BKID0005835</strong><br><br>Payment screenshot verify karwane ke liye:<br><strong>6203326390</strong></div>
+<div class="vip-plans" id="vipPlans"><div class="vip-plan"><b>Loading…</b><small>VIP plans</small></div></div>
+<div class="vip-pay" id="vipPayment">Loading payment details…</div>
 <button class="vip-action" id="vipWhatsApp" type="button">📲 Send payment screenshot</button>
 <div style="margin-top:16px"><b>Payment verify hone ke baad key yahan enter karein</b><input class="vip-input" id="vipKeyInput" style="margin-top:8px" placeholder="VIP-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"><button class="vip-action" id="vipUnlock" type="button">🔓 Unlock VIP</button><p class="vip-note" id="vipMsg">Har VIP key sirf ek baar use hogi. Use hone ke baad dobara use karne par key expire ho jayegi.</p></div>
 </div></div><script>
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
-const ov=document.getElementById("vipOverlay"),close=document.getElementById("vipClose"),nameEl=document.getElementById("vipBatchName"),input=document.getElementById("vipKeyInput"),msg=document.getElementById("vipMsg"),unlock=document.getElementById("vipUnlock"),wa=document.getElementById("vipWhatsApp");
-let currentId="",currentUrl="";
+const ov=document.getElementById("vipOverlay"),close=document.getElementById("vipClose"),nameEl=document.getElementById("vipBatchName"),input=document.getElementById("vipKeyInput"),msg=document.getElementById("vipMsg"),unlock=document.getElementById("vipUnlock"),wa=document.getElementById("vipWhatsApp"),plansEl=document.getElementById("vipPlans"),payEl=document.getElementById("vipPayment");
+let currentId="",currentUrl="",vipConfig=null;
 function deviceId(){let x=localStorage.getItem("him_vip_device");if(!x){x=(crypto.randomUUID?crypto.randomUUID():"dev_"+Date.now()+"_"+Math.random().toString(36).slice(2));localStorage.setItem("him_vip_device",x)}return x}
-function accessMap(){try{return JSON.parse(localStorage.getItem("him_vip_access")||"{}")}catch(e){return{}}}
-function saveAccess(k,v){const a=accessMap();a[k]=v;try{localStorage.setItem("him_vip_access",JSON.stringify(a))}catch(e){}}
-function getAccess(id){return accessMap()[id]||null}
+function escv(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function vipCall(body){
+ const tok=await himToken();if(!tok)throw new Error("login_required");
+ const r=await fetch("/api/vip",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw Object.assign(new Error(j.error||"vip_failed"),{code:j.error,status:r.status});return j;
+}
+async function loadVipConfig(){
+ try{
+  vipConfig=await vipCall({action:"config",apkId:currentId,deviceId:deviceId()});
+  const ps=vipConfig.subscriptions||[];
+  plansEl.innerHTML=ps.length?ps.map(p=>'<div class="vip-plan"><b>₹'+escv(p.price)+'</b><small>'+escv(p.name)+(p.scope==="all"?" · All VIP":" · 1 Site")+' · '+escv(p.validityDays)+' day(s)</small></div>').join(""):'<div class="vip-plan"><b>VIP</b><small>Plans currently unavailable</small></div>';
+  const p=vipConfig.payment||{};
+  payEl.innerHTML='Bank Transfer se payment karein:<br><strong>'+escv(p.bankName)+'</strong><br>Account Holder: <strong>'+escv(p.accountHolder)+'</strong><br>Account Number: <strong>'+escv(p.accountNumber)+'</strong><br>IFSC: <strong>'+escv(p.ifsc)+'</strong><br><br>Payment screenshot verify karwane ke liye:<br><strong>'+escv(p.paymentContact)+'</strong>'+(p.instructions?'<br><br>'+escv(p.instructions):"");
+  wa.onclick=function(){location.href="https://wa.me/91"+String(p.paymentContact||"6203326390").replace(/\D/g,"")+"?text="+encodeURIComponent("HIM APP VIP payment screenshot bhej raha/rahi hoon.")};
+ }catch(e){
+  plansEl.innerHTML='<div class="vip-plan"><b>VIP</b><small>Plans load nahi ho paaye.</small></div>';
+  payEl.textContent="Payment details load nahi ho paaye. Please retry.";
+ }
+}
 function hide(){ov.hidden=true}
 close.onclick=hide;
 ov.addEventListener("click",e=>{if(e.target===ov)hide()});
 window.openVipPurchase=async function(id,name){
-  currentId=String(id||"");currentUrl="";nameEl.textContent=name||"VIP Batch";input.value="";msg.textContent="Payment verify hone ke baad key enter karein.";
-  try{const d=await HIMData.apks();const x=(d||[]).find(v=>String(v.id)===currentId);if(x)currentUrl=x.url||"";}catch(e){}
-  ov.hidden=false;
-  const saved=getAccess(currentId); if(saved&&saved.validUntil>Date.now()){msg.textContent="VIP access active · "+new Date(saved.validUntil).toLocaleString()+" tak";} 
+ currentId=String(id||"");currentUrl="";nameEl.textContent=name||"VIP Batch";input.value="";msg.textContent="VIP access check ho raha hai…";
+ try{
+  const d=await HIMData.apks();const x=(d||[]).find(v=>String(v.id)===currentId);if(x)currentUrl=x.url||"";
+  const c=await vipCall({action:"check",apkId:currentId,deviceId:deviceId()});
+  if(c&&c.ok&&currentUrl){window.openExternal(currentUrl);return}
+ }catch(e){}
+ ov.hidden=false;loadVipConfig();msg.textContent="Payment verify hone ke baad key enter karein.";
 };
-wa.onclick=function(){location.href="https://wa.me/916203326390?text="+encodeURIComponent("HIM APP VIP payment screenshot bhej raha/rahi hoon.")};
 unlock.onclick=async function(){
-  const key=input.value.trim().toUpperCase(); if(!key)return msg.textContent="VIP key enter karein.";
-  unlock.disabled=true;msg.textContent="Verifying VIP key…";
-  try{
-    const tok=await himToken(); if(!tok)throw new Error("login");
-    const r=await fetch("/api/vip",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({action:"redeem",key,apkId:currentId,deviceId:deviceId()})});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.ok){
-      const map={invalid_key:"Invalid VIP key.",expired:"VIP key expired.",wrong_batch:"This key is not for this batch.",device_limit:"This VIP key has already been used.",used_key:"This VIP key has already been used and is now expired.",device_bound:"This VIP key has already been used.",vip_disabled:"VIP is currently disabled for this batch.",login_required:"Please login again."};
-      throw new Error(map[j.error]||"VIP verification failed.");
-    }
-    saveAccess(currentId,{key,validUntil:j.validUntil,scope:j.scope});
-    hide();msg.textContent="VIP unlocked ✓";
-    if(currentUrl)window.openExternal(currentUrl);
-  }catch(e){msg.textContent=e.message||"VIP verification failed."}finally{unlock.disabled=false}
+ const key=input.value.trim().toUpperCase();if(!key)return msg.textContent="VIP key enter karein.";
+ unlock.disabled=true;msg.textContent="Verifying VIP key…";
+ try{
+  const j=await vipCall({action:"redeem",key,apkId:currentId,deviceId:deviceId()});
+  hide();if(currentUrl)window.openExternal(currentUrl);
+ }catch(e){
+  const map={invalid_key:"Invalid VIP key.",expired:"VIP key expired.",wrong_batch:"This key is not for this batch.",device_limit:"This VIP key has already been used.",used_key:"This VIP key has already been used and is now expired.",device_bound:"This VIP access is bound to another device.",vip_disabled:"VIP is currently disabled for this batch.",login_required:"Please login again.",no_access:"VIP access not active.",redeem_conflict:"Please try again."};
+  msg.textContent=map[e.code]||"VIP verification failed.";
+ }finally{unlock.disabled=false}
 };
 });
-</script></body></html>
+</script></script></body></html>
