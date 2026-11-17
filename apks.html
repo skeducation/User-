@@ -33,9 +33,9 @@ HIMData.apks(d=>{items=d;render()}).then(d=>{items=d;render()}).catch(()=>{list.
 <div class="vip-head"><h2>👑 VIP Access</h2><button class="vip-x" id="vipClose" type="button" aria-label="Close">×</button></div>
 <p id="vipBatchName" style="margin:7px 0 0;font-weight:700"></p>
 <div class="vip-plans"><div class="vip-plan"><b>₹99</b><small>1 Site</small></div><div class="vip-plan"><b>₹399</b><small>All VIP Access</small></div></div>
-<div class="vip-pay">Payment karein:<br><strong>583510110003576</strong><br>Payment screenshot verify karwane ke liye:<br><strong>6203326390</strong></div>
+<div class="vip-pay">Bank Transfer se payment karein:<br><strong>Bank of India</strong><br>Account Holder: <strong>HIMANSHU KUMAR</strong><br>Account Number: <strong>583510110003576</strong><br>IFSC: <strong>BKID0005835</strong><br><br>Payment screenshot verify karwane ke liye:<br><strong>6203326390</strong></div>
 <button class="vip-action" id="vipWhatsApp" type="button">📲 Send payment screenshot</button>
-<div style="margin-top:16px"><b>Payment verify hone ke baad key yahan enter karein</b><input class="vip-input" id="vipKeyInput" style="margin-top:8px" placeholder="VIP-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"><button class="vip-action" id="vipUnlock" type="button">🔓 Unlock VIP</button><p class="vip-note" id="vipMsg">Key sirf allowed device count ke andar chalegi. Random/galat key se access nahi milega.</p></div>
+<div style="margin-top:16px"><b>Payment verify hone ke baad key yahan enter karein</b><input class="vip-input" id="vipKeyInput" style="margin-top:8px" placeholder="VIP-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"><button class="vip-action" id="vipUnlock" type="button">🔓 Unlock VIP</button><p class="vip-note" id="vipMsg">Har VIP key sirf ek baar use hogi. Use hone ke baad dobara use karne par key expire ho jayegi.</p></div>
 </div></div><script>
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
@@ -63,7 +63,7 @@ unlock.onclick=async function(){
     const r=await fetch("/api/vip",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify({action:"redeem",key,apkId:currentId,deviceId:deviceId()})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok){
-      const map={invalid_key:"Invalid VIP key.",expired:"VIP key expired.",wrong_batch:"This key is not for this batch.",device_limit:"This key has reached its device/user limit.",device_bound:"This key is already bound to another device.",vip_disabled:"VIP is currently disabled for this batch.",login_required:"Please login again."};
+      const map={invalid_key:"Invalid VIP key.",expired:"VIP key expired.",wrong_batch:"This key is not for this batch.",device_limit:"This VIP key has already been used.",used_key:"This VIP key has already been used and is now expired.",device_bound:"This VIP key has already been used.",vip_disabled:"VIP is currently disabled for this batch.",login_required:"Please login again."};
       throw new Error(map[j.error]||"VIP verification failed.");
     }
     saveAccess(currentId,{key,validUntil:j.validUntil,scope:j.scope});
