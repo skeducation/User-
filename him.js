@@ -116,58 +116,11 @@ window.openExternal = function (url) {
   try {
     const clean = safeUrl(url);
     if (!clean) return;
-
-    // Open the destination inside the app first. This is the reliable
-    // behavior that was working before the automatic frame-block fallback.
-    let box = document.getElementById("himExternalViewer");
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "himExternalViewer";
-      box.innerHTML =
-        '<div class="him-ext-head">' +
-          '<button type="button" class="him-ext-back" aria-label="Back">‹</button>' +
-          '<div class="him-ext-title">HIM APP</div>' +
-          '<button type="button" class="him-ext-reload" aria-label="Reload">↻</button>' +
-          '<button type="button" class="him-ext-close" aria-label="Close">×</button>' +
-        '</div>' +
-        '<iframe class="him-ext-frame" allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-read; clipboard-write" allowfullscreen referrerpolicy="no-referrer"></iframe>';
-      const style = document.createElement("style");
-      style.id = "himExternalViewerStyle";
-      style.textContent =
-        "#himExternalViewer{position:fixed;inset:0;z-index:2147483646;background:#fff;display:flex;flex-direction:column}" +
-        "#himExternalViewer .him-ext-head{height:54px;min-height:54px;display:flex;align-items:center;gap:8px;padding:7px 10px;padding-top:max(7px,env(safe-area-inset-top));background:#fff;border-bottom:1px solid #e5eaf0;box-shadow:0 2px 12px rgba(0,0,0,.07)}" +
-        "#himExternalViewer button{width:40px;height:40px;border:0;border-radius:12px;background:#f1f5f9;color:#172033;font-size:22px;display:grid;place-items:center}" +
-        "#himExternalViewer .him-ext-title{flex:1;text-align:center;font:700 17px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-        "#himExternalViewer .him-ext-frame{display:block;flex:1;min-height:0;width:100%;border:0;background:#fff}" +
-        "#himExternalViewer:fullscreen .him-ext-head{padding-top:7px}";
-      document.head.appendChild(style);
-      document.body.appendChild(box);
-
-      const frame = box.querySelector(".him-ext-frame");
-      box.querySelector(".him-ext-back").addEventListener("click", function () {
-        try { if (frame.contentWindow) frame.contentWindow.history.back(); } catch (_) {}
-      });
-      box.querySelector(".him-ext-reload").addEventListener("click", function () {
-        try { frame.contentWindow.location.reload(); } catch (_) { frame.src = frame.src; }
-      });
-      box.querySelector(".him-ext-close").addEventListener("click", function () {
-        try { if (document.fullscreenElement) document.exitFullscreen(); } catch (_) {}
-        box.remove();
-      });
-    }
-
-    const frame = box.querySelector(".him-ext-frame");
-    frame.src = clean;
-    box.style.display = "flex";
-
-    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-      try {
-        const p = document.documentElement.requestFullscreen({navigationUI:"hide"});
-        if (p && p.catch) p.catch(function(){});
-      } catch (_) {}
-    }
-  } catch(e) {
-    try { location.href = clean || url; } catch(_) {}
+    // Restore the original external-link behavior. Browser/Chrome handles
+    // the destination directly; no iframe or fullscreen interception.
+    window.open(clean, "_blank", "noopener,noreferrer");
+  } catch (e) {
+    try { location.href = url; } catch (_) {}
   }
 };
 window.haptic = function (k) { try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [20, 40, 20] : 8); } catch (e) {} };
