@@ -38,8 +38,9 @@ export default async function handler(req,res){
     const apkId=clean(b.apkId,120),deviceId=clean(b.deviceId,256);
     if(!idRe.test(apkId)||!deviceId)return res.status(400).json({ok:false,error:'invalid_input'});
     if(action==='check'){
-      const access=await dbGet('vipAccess/'+u.uid+'/'+apkId);
-      if(!access||access.status!=='active'||Number(access.expiresAt||0)<=Date.now())return res.status(403).json({ok:false,error:'no_access'});
+      const [specific,all]=await Promise.all([dbGet('vipAccess/'+u.uid+'/'+apkId),dbGet('vipAccess/'+u.uid+'/all')]);
+      const access=(specific&&specific.status==='active'&&Number(specific.expiresAt||0)>Date.now())?specific:(all&&all.status==='active'&&Number(all.expiresAt||0)>Date.now()?all:null);
+      if(!access)return res.status(403).json({ok:false,error:'no_access'});
       if(access.deviceHash!==hash(deviceId))return res.status(403).json({ok:false,error:'device_bound'});
       const apk=await dbGet('apks/'+apkId);
       if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
@@ -67,7 +68,8 @@ export default async function handler(req,res){
       const access={keyId:keyHash,subscriptionId:code.subscriptionId||'',planName:code.planName||'',price:Number(code.price)||0,
         scope:code.scope||'single',apkId:code.scope==='all'?'all':String(code.apkId||apkId),activatedAt:new Date(now).toISOString(),
         expiresAt:Number(code.validUntil),status:'active',deviceHash:dh,lastSeenAt:new Date(now).toISOString()};
-      await dbSet('vipAccess/'+u.uid+'/'+apkId,access);
+      const accessPath=code.scope==='all'?('vipAccess/'+u.uid+'/all'):('vipAccess/'+u.uid+'/'+apkId);
+      await dbSet(accessPath,access);
       await dbSet('vipRedemptions/'+keyHash,{keyId:keyHash,userId:u.uid,userEmail:u.email||'',apkId:code.scope==='all'?'all':String(code.apkId||apkId),
         subscriptionId:code.subscriptionId||'',planName:code.planName||'',price:Number(code.price)||0,scope:code.scope||'single',
         redeemedAt:new Date(now).toISOString(),expiresAt:Number(code.validUntil),deviceHash:dh,status:'active'});
