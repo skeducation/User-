@@ -115,7 +115,13 @@ const TELEGRAM_GROUP = TELEGRAM_URL;
 window.openExternal = function (url) {
   try {
     const clean = safeUrl(url);
-    if (clean) location.href = clean;
+    if (!clean) return;
+    // Keep external pages inside the HIM APP browsing surface so Chrome's
+    // external URL/address bar is not exposed for links opened from the app.
+    // The destination itself is unchanged; webview.html only hosts it in an iframe.
+    const viewer = new URL("webview.html", location.href);
+    viewer.searchParams.set("url", clean);
+    location.href = viewer.href;
   } catch(e) {
     try { location.href = url; } catch(_) {}
   }
