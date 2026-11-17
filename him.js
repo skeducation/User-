@@ -382,8 +382,8 @@ function loadApks(onUpdate){
 }
 
 function apkCard(x){
-  const url=safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id);
-  return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3><div class="a-meta"><span class="a-chip">MOD</span>${x.size?`<span class="a-chip g">${esc(x.size)}</span>`:""}${x.pin?'<span class="a-chip y">★ Featured</span>':""}</div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button></div>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${url?`<a class="a-dl" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>'}</article>`;
+  const url=safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
+  return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3><div class="a-meta"><span class="a-chip">MOD</span>${x.size?`<span class="a-chip g">${esc(x.size)}</span>`:""}${vip?'<span class="a-chip y">👑 VIP</span>':""}${x.pin?'<span class="a-chip y">★ Featured</span>':""}</div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button></div>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${url?`<a class="a-dl${vip?" vip-link":""}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-vip="${vip?"1":"0"} data-apk-id="${esc(x.id)}" data-apk-name="${esc(x.name)}">${icon(vip?"crown":"download",18)} ${vip?"VIP Access":"Download"}</a>`:'<span class="a-dl dis">Link not available</span>'}</article>`;
 }
 function bindApkList(list){
   if(!list)return;
@@ -393,6 +393,10 @@ function bindApkList(list){
       const on=toggleFav(f.dataset.fav);f.classList.toggle("on",on);f.setAttribute("aria-pressed",on);haptic("ok");
       toast(on?"Added to Favourite APK ❤️":"Removed from favourites");
       list.dispatchEvent(new CustomEvent("favchange",{detail:{id:f.dataset.fav,on}}));return;
+    }
+    const vip=e.target.closest("a.a-dl[data-vip='1']");
+    if(vip&&typeof window.openVipPurchase==="function"){
+      e.preventDefault();window.openVipPurchase(vip.dataset.apkId,vip.dataset.apkName||"VIP Batch");return;
     }
     const m=e.target.closest(".a-more");
     if(m){const p=m.previousElementSibling;p.classList.toggle("open");m.textContent=p.classList.contains("open")?"Show less":"Read more"}
