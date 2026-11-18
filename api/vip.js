@@ -181,7 +181,7 @@ export default async function handler(req,res){
     }
     return res.status(409).json({ok:false,error:'redeem_conflict'});
   }catch(e){
-    console.error('VIP API:',e&&e.message);
+    console.error('VIP API ERROR:', e && (e.stack || e.message) || e);
     return res.status(502).json({ok:false,error:'db'});
   }
 }
