@@ -35,7 +35,6 @@ export default async function handler(req,res){
           ...(first?{site99:{name:'1 Site VIP',price:99,scope:'single',apkId:first[0],validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}}:{}),
           all399:{name:'All VIP',price:399,scope:'all',apkId:'',validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}
         };
-        await dbSet('vipSubscriptions',plans);
       }else{
         const first=Object.entries(await dbGet('apks')||{}).find(([,x])=>x&&x.active!==false&&x.vipEnabled===true);
         if(first&&plans.site99&&plans.site99.scope==='single'&&!plans.site99.apkId){plans.site99.apkId=first[0];await dbSet('vipSubscriptions/site99/apkId',first[0]);}
@@ -181,7 +180,19 @@ export default async function handler(req,res){
     }
     return res.status(409).json({ok:false,error:'redeem_conflict'});
   }catch(e){
+    const msg=String(e&&e.message||'');
     console.error('VIP API ERROR:', e && (e.stack || e.message) || e);
-    return res.status(502).json({ok:false,error:'db'});
+    let error='db';
+    if(msg.includes('firebase service account missing')) error='firebase_config_missing';
+    else if(msg.includes('firebase service account invalid json')) error='firebase_config_invalid';
+    else if(msg.includes('firebase service account incomplete')) error='firebase_config_incomplete';
+    else if(msg.includes('firebase database url missing or invalid')) error='firebase_database_url_invalid';
+    else if(msg.startsWith('google auth failed ')) error='firebase_auth_failed';
+    else if(msg.startsWith('db 401')) error='firebase_unauthorized';
+    else if(msg.startsWith('db 403')) error='firebase_forbidden';
+    else if(msg.startsWith('db 404')) error='firebase_database_not_found';
+    else if(msg.startsWith('db 400')) error='firebase_bad_request';
+    else if(msg.startsWith('db 500')||msg.startsWith('db 502')||msg.startsWith('db 503')) error='firebase_unavailable';
+    return res.status(502).json({ok:false,error});
   }
 }
