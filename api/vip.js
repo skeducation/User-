@@ -31,7 +31,7 @@ export default async function handler(req,res){
       // optional: a missing/temporarily unavailable payment node must never
       // hide the subscription plans themselves.
       const plansRaw=await dbGet('vipSubscriptions');
-      let plans=plansRaw&&typeof plansRaw==='object'?plansRaw:{};
+      let plans=Array.isArray(plansRaw)?Object.fromEntries(plansRaw.map((p,i)=>{const x=p&&typeof p==='object'?p:{},id=clean(x.id||x.key||('plan-'+i),120);return[id,x]}).filter(([id])=>/^[-\\w]{1,120}$/.test(id))):((plansRaw&&typeof plansRaw==='object')?plansRaw:{});
       // APK metadata must not be allowed to break the subscription list.
       // Plans are the primary source; APK lookup is only enrichment.
       let apksRaw={};
