@@ -144,9 +144,10 @@ window.openVipPurchase = async function(apkId, apkName) {
     btn.disabled=true; msg.textContent="Checking key…";
     try{
       const deviceId=localStorage.getItem("him_user_id")||"";
-      const j=await apiPost("/api/vip",{action:"redeem",key:input.value.trim(),apkId:id,deviceId});
+      const ua=navigator.userAgent||"",platform=/Android/i.test(ua)?"android":/iPhone|iPad|iPod/i.test(ua)?"ios":/Windows|Macintosh|Linux/i.test(ua)?"web":"web";
+      const j=await apiPost("/api/vip",{action:"redeem",key:input.value.trim(),apkId:id,deviceId,platform});
       if(j.ok){msg.textContent="✅ VIP activated successfully.";m.style.display="none";toast("VIP access activated ✓");}
-      else msg.textContent=({invalid_key:"Invalid VIP key",used_key:"This VIP key is already used",expired:"This VIP key has expired",wrong_batch:"This key is for another batch",device_bound:"VIP is already bound to another device",login_required:"Please login first"})[j.error]||"VIP activation failed.";
+      else msg.textContent=({invalid_key:"Invalid VIP key",used_key:"This VIP key is already used",expired:"This VIP key has expired",wrong_batch:"This key is for another batch",device_bound:"VIP is already bound to another device",wrong_platform:"This VIP key is for another platform",login_required:"Please login first"})[j.error]||"VIP activation failed.";
     }catch(e){msg.textContent="Could not connect. Please try again."} finally{btn.disabled=false}
   };
 };
