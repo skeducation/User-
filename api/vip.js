@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { verifyIdToken, allowedUid, dbGet, dbSet, dbGetEtag, dbPutIfMatch, dbPush } from './_lib/fb.js';
+import { verifyIdToken, allowedUid, dbGet, dbSet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { guard } from './_lib/bot.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
 
@@ -46,8 +46,8 @@ export default async function handler(req,res){
       const reqData={userId:u.uid,userEmail:u.email||'',planId,planName:clean(plan.name,80),price:Number(plan.price)||0,
         scope:planScope,apkId:planScope==='all'?'':apkId,screenshotUrl,createdAt:new Date().toISOString(),
         status:'pending',reviewedAt:'',reviewedBy:'',keyId:''};
-      const pushed=await dbPush('vipPaymentRequests',reqData);
-      return res.status(200).json({ok:true,requestId:pushed?.name||pushed?.key||''});
+      const requestId=crypto.randomBytes(12).toString('hex'); await dbSet('vipPaymentRequests/'+requestId,reqData);
+      return res.status(200).json({ok:true,requestId});
     }
 
     if(action==='myAccess'){
