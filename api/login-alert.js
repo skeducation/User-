@@ -13,7 +13,16 @@ export default async function handler(req, res) {
     const account = await dbGet('accounts/' + user.uid);
     if (!account || account.blocked === true) return res.status(403).json({ ok: false, error: 'account_not_allowed' });
     const name = String(account.name || user.email || 'User').slice(0, 60);
-    const sent = await pushAdminAlert('User Login', name + ' (' + (user.email || user.uid) + ') successfully logged in.', 'login');
+    const b = req.body && typeof req.body === 'object' ? req.body : {};
+    const type = String(b.type || 'login');
+    let title = 'User Login', body = name + ' (' + (user.email || user.uid) + ') successfully logged in.';
+    if (type === 'chat') {
+      const message = String(b.message || '').trim().slice(0, 180);
+      if (!message) return res.status(400).json({ ok: false, error: 'bad_request' });
+      title = 'New User Chat';
+      body = name + ' sent: ' + message;
+    }
+    const sent = await pushAdminAlert(title, body, type === 'chat' ? 'chat' : 'login');
     return res.status(200).json({ ok: true, notificationQueued: !!sent });
   } catch (e) {
     console.error('login alert failed:', e && e.message);
