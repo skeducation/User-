@@ -42,8 +42,10 @@ export default async function handler(req,res){
       }
       const out=Object.entries(plans||{}).filter(([,p])=>p&&p.active!==false).map(([id,p])=>publicPlan(id,p));
       return res.status(200).json({ok:true,subscriptions:out,payment:{
+        paymentMethod:['bank','qr','both'].includes(String(pay?.paymentMethod))?String(pay.paymentMethod):'bank',
         bankName:clean(pay?.bankName,100),accountHolder:clean(pay?.accountHolder,100),
         accountNumber:clean(pay?.accountNumber,40),ifsc:clean(pay?.ifsc,30),
+        qrCodeUrl:/^https:\/\//i.test(String(pay?.qrCodeUrl||''))?clean(pay.qrCodeUrl,2000):'',
         instructions:''
       }});
     }
