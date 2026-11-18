@@ -84,9 +84,11 @@
 
   /* object -> array of {id,...} (only active), pinned first, then newest */
   function signature(name, d) {
-    if (name !== "apks") return String(d == null ? "" : d);
+    if (name !== "apks") return JSON.stringify(d == null ? null : d);
     var rows = Array.isArray(d) ? d : Object.keys(d || {}).map(function (k) { var x = d[k] || {}; return { id:k, active:x.active, pin:x.pin, vipEnabled:x.vipEnabled, createdAt:x.createdAt, updatedAt:x.updatedAt, name:x.name, url:x.url, icon:x.icon }; });
-    return rows.map(function (x) { return [x.id,x.active!==false?1:0,x.pin?1:0,x.vipEnabled?1:0,x.createdAt||"",x.updatedAt||"",x.name||"",x.url||"",x.icon||""].join("~"); }).join("|");
+    var h=2166136261;
+    rows.forEach(function(x){var s=[x.id,x.active!==false?1:0,x.pin?1:0,x.vipEnabled?1:0,x.createdAt||"",x.updatedAt||"",x.name||"",x.url||"",x.icon||""].join("~");for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24);}});
+    return String(h>>>0)+":"+rows.length;
   }
 
   function apkMap(r) {
