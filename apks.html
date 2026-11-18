@@ -66,7 +66,7 @@ window.openVipPurchase=async function(id,name){
  currentId=String(id||"");currentUrl="";nameEl.textContent=name||"VIP Batch";input.value="";msg.textContent="VIP access check ho raha hai…";
  try{
   const d=await HIMData.apks();const x=(d||[]).find(v=>String(v.id)===currentId);if(x)currentUrl=x.url||"";
-  const c=await vipCall({action:"check",apkId:currentId,deviceId:deviceId()});
+  const c=await vipCall({action:"check",scope:"single",apkId:currentId,deviceId:deviceId(),platform:vipPlatform()});
   if(c&&c.ok&&currentUrl){window.openExternal(currentUrl);return}
  }catch(e){}
  ov.hidden=false;loadVipConfig();msg.textContent="Payment verify hone ke baad key enter karein.";
@@ -75,7 +75,7 @@ unlock.onclick=async function(){
  const key=input.value.trim().toUpperCase();if(!key)return msg.textContent="VIP key enter karein.";
  unlock.disabled=true;msg.textContent="Verifying VIP key…";
  try{
-  const j=await vipCall({action:"redeem",key,apkId:currentId,deviceId:deviceId()});
+  const j=await vipCall({action:"redeem",scope:"single",key,apkId:currentId,deviceId:deviceId(),platform:vipPlatform()});
   hide();if(currentUrl)window.openExternal(currentUrl);
  }catch(e){
   const map={invalid_key:"Invalid VIP key.",expired:"VIP key expired.",wrong_batch:"This key is not for this batch.",device_limit:"This VIP key has already been used.",used_key:"This VIP key has already been used and is now expired.",device_bound:"This VIP access is bound to another device.",vip_disabled:"VIP is currently disabled for this batch.",login_required:"Please login again.",no_access:"VIP access not active.",redeem_conflict:"Please try again."};
