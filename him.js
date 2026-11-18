@@ -391,9 +391,10 @@ const SKELS={
   row:()=>'<div class="skel-row"><div class="skel"></div><div class="skel"></div></div>'
 };
 
+let _favCache=null;
 function favKey(){ return "him_fav_"+getUserId(); }
-function getFavs(){ try{ return JSON.parse(localStorage.getItem(favKey())||"[]"); }catch(e){ return []; } }
-function setFavs(a){ try{ localStorage.setItem(favKey(),JSON.stringify(a)); }catch(e){} }
+function getFavs(){ if(Array.isArray(_favCache))return _favCache; try{ const v=JSON.parse(localStorage.getItem(favKey())||"[]"); _favCache=Array.isArray(v)?v:[]; }catch(e){ _favCache=[]; } return _favCache; }
+function setFavs(a){ _favCache=Array.isArray(a)?a:[]; try{ localStorage.setItem(favKey(),JSON.stringify(_favCache)); }catch(e){} }
 function isFav(id){ return getFavs().indexOf(String(id))>-1; }
 function toggleFav(id){
   id=String(id);const f=getFavs(),i=f.indexOf(id);
