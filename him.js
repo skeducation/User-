@@ -133,7 +133,7 @@ window.openExternal = function (url) {
   }
 };
 window.openVipPurchase = async function(apkId, apkName) {
-  const id=safeUrl(String(apkId||"")) ? String(apkId||"").trim() : "";
+  const id=String(apkId||"").trim().slice(0,120);
   if(!id) return;
   let m=document.getElementById("himVipModal");
   if(!m){
