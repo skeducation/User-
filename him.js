@@ -158,7 +158,7 @@ async function openVipKeyModal(scope,apkId,title){
     if(!key){msg.textContent="Please enter a VIP key.";return}
     btn.disabled=true;msg.textContent="Checking key…";
     try{
-      const deviceId=localStorage.getItem("him_user_id")||"";
+      let deviceId=localStorage.getItem("him_vip_device")||"";if(!deviceId){deviceId=(crypto.randomUUID?crypto.randomUUID():"dev_"+Date.now()+"_"+Math.random().toString(36).slice(2));localStorage.setItem("him_vip_device",deviceId)}
       const platform=vipPlatform();
       const body={action:"redeem",scope,key,deviceId,platform};
       if(scope==="single")body.apkId=apkId;
