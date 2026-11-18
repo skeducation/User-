@@ -46,7 +46,7 @@ export default async function handler(req,res){
         bankName:clean(pay?.bankName,100),accountHolder:clean(pay?.accountHolder,100),
         accountNumber:clean(pay?.accountNumber,40),ifsc:clean(pay?.ifsc,30),
         qrCodeUrl:/^https:\/\//i.test(String(pay?.qrCodeUrl||''))?clean(pay.qrCodeUrl,2000):'',
-        instructions:''
+        instructions:clean(pay?.instructions,500)
       }});
     }
 
