@@ -32,7 +32,7 @@ export default async function handler(req,res){
       return res.status(200).json({ok:true,subscriptions:out,payment:{
         bankName:clean(pay?.bankName,100),accountHolder:clean(pay?.accountHolder,100),
         accountNumber:clean(pay?.accountNumber,40),ifsc:clean(pay?.ifsc,30),
-        paymentContact:clean(pay?.paymentContact,30),instructions:clean(pay?.instructions,500)
+        instructions:''
       }});
     }
 
