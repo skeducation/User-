@@ -31,7 +31,7 @@ async function call(method, path, body, qs) {
       if(r.ok)return r.json();
       const t=await r.text().catch(()=> '');
       last='db ' + r.status + (t ? ' ' + t.slice(0,300) : '');
-      if(r.status===401 || r.status>=500){ tok={v:'',exp:0}; continue; }
+      if(r.status===401||r.status===408||r.status===429||r.status>=500){tok={v:'',exp:0};if(attempt<2)await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)));continue;}
       break;
     }catch(e){
       last=String(e&&e.message||'db error');
@@ -88,7 +88,7 @@ export async function dbGetEtag(path){
     const r=await fetch(base()+'/'+path+'.json',{method:'GET',headers:{Authorization:'Bearer '+await accessToken(),'X-Firebase-ETag':'true'}});
     const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
     if(r.ok)return {value:j,etag:r.headers.get('ETag')||''};
-    if(r.status===401||r.status>=500){tok={v:'',exp:0};continue;}
+    if(r.status===401||r.status===408||r.status===429||r.status>=500){tok={v:'',exp:0};if(attempt<2)await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)));continue;}
     throw new Error('db '+r.status+(t?' '+t.slice(0,300):''));
   }
   throw new Error('db unavailable');
@@ -98,7 +98,7 @@ export async function dbPutIfMatch(path,value,etag){
     const r=await fetch(base()+'/'+path+'.json',{method:'PUT',headers:{Authorization:'Bearer '+await accessToken(),'Content-Type':'application/json','if-match':etag},body:JSON.stringify(value)});
     const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
     if(r.ok)return {ok:true,status:r.status,value:j,etag:r.headers.get('ETag')||''};
-    if(r.status===401||r.status>=500){tok={v:'',exp:0};continue;}
+    if(r.status===401||r.status===408||r.status===429||r.status>=500){tok={v:'',exp:0};if(attempt<2)await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)));continue;}
     return {ok:false,status:r.status,value:j,etag:r.headers.get('ETag')||''};
   }
   return {ok:false,status:503,value:null,etag:''};
