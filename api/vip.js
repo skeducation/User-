@@ -36,11 +36,14 @@ export default async function handler(req,res){
           all399:{name:'All VIP',price:399,scope:'all',apkId:'',validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}
         };
       }else{
+        // Never write while loading the VIP config. A missing legacy apkId is
+        // repaired only in the response so the User App stays read-only here.
         const first=Object.entries(await dbGet('apks')||{}).find(([,x])=>x&&x.active!==false&&x.vipEnabled===true);
-        if(first&&plans.site99&&plans.site99.scope==='single'&&!plans.site99.apkId){plans.site99.apkId=first[0];await dbSet('vipSubscriptions/site99/apkId',first[0]);}
+        if(first&&plans.site99&&plans.site99.scope==='single'&&!plans.site99.apkId)plans.site99.apkId=first[0];
       }
       const out=Object.entries(plans||{}).filter(([,p])=>p&&p.active!==false).map(([id,p])=>publicPlan(id,p));
-      return res.status(200).json({ok:true,subscriptions:out,payment:{
+      const apks=Object.entries(await dbGet('apks')||{}).map(([id,x])=>({id,name:clean(x?.name,120),active:x?.active!==false,vipEnabled:x?.vipEnabled===true}));
+      return res.status(200).json({ok:true,subscriptions:out,apks,payment:{
         paymentMethod:['bank','qr','both'].includes(String(pay?.paymentMethod))?String(pay.paymentMethod):'bank',
         bankName:clean(pay?.bankName,100),accountHolder:clean(pay?.accountHolder,100),
         accountNumber:clean(pay?.accountNumber,40),ifsc:clean(pay?.ifsc,30),
