@@ -8,11 +8,18 @@ document.addEventListener("DOMContentLoaded",async function(){
  try{idle(watchBlocked,2000)}catch(e){}
  const qs=new URLSearchParams(location.search);
  const apkId=String(qs.get("apkId")||"").trim(),scope=qs.get("scope")==="all"?"all":"single";
- let cfg=null,selected=null,uploadedUrl="";
+ let cfg=null,selected=null,uploadedUrl="",authToken=token;
  const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const deviceId=()=>{let d=localStorage.getItem("him_vip_device");if(!d){d=(crypto.randomUUID?crypto.randomUUID():"dev_"+Date.now()+"_"+Math.random().toString(36).slice(2));localStorage.setItem("him_vip_device",d)}return d};
  const platform=()=>/Android/i.test(navigator.userAgent)?"android":/iPhone|iPad|iPod/i.test(navigator.userAgent)?"ios":"web";
- const call=async(body)=>{const tok=await himToken();if(!tok)throw new Error("login_required");const r=await fetch("/api/vip",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw Object.assign(new Error(j.error||"failed"),{code:j.error,status:r.status});return j};
+ const call=async(body)=>{
+  if(!authToken)authToken=await himToken();
+  if(!authToken)throw Object.assign(new Error("login_required"),{code:"login_required"});
+  const r=await fetch("/api/vip",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if((r.status===401||j.error==="login_required")&&authToken){authToken=await himToken();if(authToken){const rr=await fetch("/api/vip",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken},body:JSON.stringify(body)});const jj=await rr.json().catch(()=>({}));if(rr.ok&&jj.ok)return jj;}}
+  if(!r.ok||!j.ok)throw Object.assign(new Error(j.error||"failed"),{code:j.error,status:r.status});return j;
+};
  const openTarget=async()=>{if(scope!=="single"||!apkId)return false;try{const j=await call({action:"open",apkId,deviceId:deviceId(),platform:platform()});if(j.url){location.href=j.url;return true}}catch(e){}return false};
  if(scope==="all"){try{await call({action:"checkAll",deviceId:deviceId(),platform:platform()});nav("apks.html");return}catch(e){}}
  if(scope==="single"&&!apkId){root.innerHTML='<div class="page-card"><h2>VIP site not found</h2><button class="primary" onclick="nav(\'apks.html\')">Back to sites</button></div>';return}
@@ -37,7 +44,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    document.getElementById("backPlans").onclick=showPlans;document.getElementById("toVerify").onclick=showVerify;
  }
  async function showVerify(){
-   root.innerHTML='<section class="page-card vip-flow-card"><h2>🧾 Payment Verification</h2><p class="vip-flow-sub">Step 2 — screenshot upload karein.</p><div class="vip-upload-box"><b>Payment kar diye</b><p>Payment screenshot gallery se select karein. Admin screenshot dekhkar verify karega.</p><input id="vipScreenshot" type="file" accept="image/*"><div id="vipUploadStatus" class="vip-upload-status"></div></div><div class="vip-action-row"><button class="secondary" id="backPay">← Payment</button><button class="primary" id="submitPayment">Upload & Continue</button></div></section>';
+   root.innerHTML='<section class="page-card vip-flow-card"><h2>🧾 Payment Verification</h2><p class="vip-flow-sub">Step 2 — screenshot upload karein.</p><div class="vip-upload-box"><b>Payment kar diye</b><p>Payment screenshot gallery se select karein. Admin screenshot dekhkar verify karega.</p><input id="vipScreenshot" type="file" accept="image/*"><div id="vipScreenshotPreview" style="margin-top:10px"></div><div id="vipUploadStatus" class="vip-upload-status"></div></div><div class="vip-action-row"><button class="secondary" id="backPay">← Payment</button><button class="primary" id="submitPayment">Upload & Continue</button></div></section>';
    document.getElementById("backPay").onclick=()=>showPayment();
    document.getElementById("submitPayment").onclick=async()=>{
      const file=document.getElementById("vipScreenshot").files?.[0],st=document.getElementById("vipUploadStatus"),btn=document.getElementById("submitPayment");
