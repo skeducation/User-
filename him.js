@@ -138,11 +138,11 @@ window.openAllVipAccess = async function() {
 function openVipKeyModal(scope,apkId,title){
   const id=String(apkId||"").trim().slice(0,120);
   if(scope==="all"){
-    location.href="vip.html?scope=all";
+    location.href="vip.html?v=20261118-6&scope=all";
     return;
   }
   if(!id)return;
-  location.href="vip.html?apkId="+encodeURIComponent(id);
+  location.href="vip.html?v=20261118-6&apkId="+encodeURIComponent(id);
 }
 window.haptic = function (k) { try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [20, 40, 20] : 8); } catch (e) {} };
 
