@@ -25,7 +25,7 @@ export async function accessToken() {
 const base = () => { const v=String(process.env.FIREBASE_DATABASE_URL || '').trim().replace(/\/$/, ''); if(!/^https:\/\//i.test(v)) throw new Error('firebase database url missing or invalid'); return v; };
 async function call(method, path, body, qs) {
   let last='';
-  for(let attempt=0;attempt<2;attempt++){
+  for(let attempt=0;attempt<3;attempt++){
     try{
       const r = await fetch(base() + '/' + path + '.json' + (qs ? '?' + qs : ''), { method, headers: { Authorization: 'Bearer ' + await accessToken(), 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
       if(r.ok)return r.json();
@@ -35,7 +35,7 @@ async function call(method, path, body, qs) {
       break;
     }catch(e){
       last=String(e&&e.message||'db error');
-      if(attempt===0)continue;
+      if(attempt<2){await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)));continue;}
     }
   }
   throw new Error(last||'db error');
@@ -84,7 +84,7 @@ export async function allowedUid(uid) {
 // simultaneous requests cannot consume the same key. Firebase ETag/If-Match is
 // the REST equivalent of a transaction.
 export async function dbGetEtag(path){
-  for(let attempt=0;attempt<2;attempt++){
+  for(let attempt=0;attempt<3;attempt++){
     const r=await fetch(base()+'/'+path+'.json',{method:'GET',headers:{Authorization:'Bearer '+await accessToken(),'X-Firebase-ETag':'true'}});
     const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
     if(r.ok)return {value:j,etag:r.headers.get('ETag')||''};
@@ -94,7 +94,7 @@ export async function dbGetEtag(path){
   throw new Error('db unavailable');
 }
 export async function dbPutIfMatch(path,value,etag){
-  for(let attempt=0;attempt<2;attempt++){
+  for(let attempt=0;attempt<3;attempt++){
     const r=await fetch(base()+'/'+path+'.json',{method:'PUT',headers:{Authorization:'Bearer '+await accessToken(),'Content-Type':'application/json','if-match':etag},body:JSON.stringify(value)});
     const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
     if(r.ok)return {ok:true,status:r.status,value:j,etag:r.headers.get('ETag')||''};
