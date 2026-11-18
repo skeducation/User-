@@ -1395,3 +1395,37 @@ button.primary,.primary{border-radius:16px;min-height:48px;font-weight:800;backg
 .made-himanshu{display:block;font-size:12px;line-height:1.8}
 @keyframes himanshuLight{0%{background-position:0% 50%;filter:brightness(1)}50%{background-position:100% 50%;filter:brightness(1.45)}100%{background-position:0% 50%;filter:brightness(1)}}
 @media (prefers-reduced-motion:reduce){.himanshu-glow,.made-himanshu{animation:none}}
+
+/* ---------- VIP access modal ---------- */
+.him-vip-modal{
+  position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;
+  padding:18px;background:rgba(0,0,0,.58);backdrop-filter:blur(6px);
+}
+.him-vip-modal[style*="display: flex"]{display:flex!important}
+.him-vip-card{
+  position:relative;width:min(420px,100%);max-height:min(88vh,680px);overflow:auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;
+  box-shadow:0 18px 60px rgba(0,0,0,.28);text-align:center;
+}
+.him-vip-close{
+  position:absolute;right:12px;top:10px;width:34px;height:34px;border:0;border-radius:10px;
+  background:var(--surface2);color:var(--muted);font-size:24px;line-height:1;cursor:pointer;
+}
+.him-vip-hero{
+  width:58px;height:58px;margin:4px auto 10px;border-radius:17px;
+  display:flex;align-items:center;justify-content:center;color:var(--brand1);
+  background:color-mix(in srgb,var(--brand1) 13%,transparent);
+}
+.him-vip-title{margin:0 0 5px;font-size:19px}.him-vip-name{margin:0 0 14px;color:var(--muted);font-size:12.5px}
+.him-vip-config{
+  text-align:left;padding:11px 12px;margin-bottom:12px;border:1px solid var(--line);
+  border-radius:12px;background:var(--surface2);color:var(--muted);font-size:11.5px;line-height:1.5;
+}
+.him-vip-key{
+  width:100%;min-height:46px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;
+  background:var(--bg);color:var(--text);outline:none;font-size:16px;text-align:center;
+}
+.him-vip-key:focus{border-color:var(--brand1)}
+.him-vip-redeem{width:100%;margin-top:10px;min-height:46px;border:0;border-radius:11px;background:var(--brand-grad);color:#fff;font-weight:700;cursor:pointer}
+.him-vip-msg{display:block;min-height:18px;margin-top:10px;color:var(--muted);font-size:11.5px;line-height:1.4}
+@media(max-width:420px){.him-vip-modal{padding:10px}.him-vip-card{padding:19px 15px;border-radius:17px}}
