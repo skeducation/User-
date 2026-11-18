@@ -121,36 +121,70 @@ window.openExternal = function (url) {
     try { location.href = url; } catch (_) {}
   }
 };
+function vipPlatform(){
+  const ua=navigator.userAgent||"";
+  return /Android/i.test(ua)?"android":/iPhone|iPad|iPod/i.test(ua)?"ios":"web";
+}
 window.openVipPurchase = async function(apkId, apkName) {
   const id=String(apkId||"").trim().slice(0,120);
   if(!id) return;
+  openVipKeyModal("single",id,apkName||"VIP Batch");
+};
+window.openAllVipAccess = async function() {
+  openVipKeyModal("all","","All VIP Access");
+};
+async function openVipKeyModal(scope,apkId,title){
   let m=document.getElementById("himVipModal");
   if(!m){
     m=document.createElement("div"); m.id="himVipModal";
-    m.innerHTML='<div class="him-vip-card"><button type="button" class="him-vip-close" aria-label="Close">×</button><h2>👑 VIP Access</h2><p class="him-vip-name"></p><div class="him-vip-config"></div><input class="him-vip-key" maxlength="120" placeholder="Enter VIP key"><button type="button" class="him-vip-redeem">Redeem VIP Key</button><small class="him-vip-msg"></small></div>';
+    m.className="him-vip-modal";
+    m.innerHTML='<div class="him-vip-card" role="dialog" aria-modal="true"><button type="button" class="him-vip-close" aria-label="Close">×</button><div class="him-vip-hero">'+icon("crown",28)+'</div><h2 class="him-vip-title">👑 VIP Access</h2><p class="him-vip-name"></p><div class="him-vip-config"></div><input class="him-vip-key" maxlength="120" autocomplete="off" placeholder="Enter VIP key"><button type="button" class="him-vip-redeem">Redeem VIP Key</button><small class="him-vip-msg"></small></div>';
     document.body.appendChild(m);
     m.querySelector(".him-vip-close").onclick=()=>m.style.display="none";
+    m.addEventListener("click",e=>{if(e.target===m)m.style.display="none"});
   }
-  m.querySelector(".him-vip-name").textContent=apkName||"VIP Batch";
+  m.querySelector(".him-vip-title").textContent=scope==="all"?"👑 All VIP Access":"👑 VIP Access";
+  m.querySelector(".him-vip-name").textContent=scope==="all"?"Unlock all VIP sites":title;
   m.style.display="flex";
-  const cfg=m.querySelector(".him-vip-config"), msg=m.querySelector(".him-vip-msg"), input=m.querySelector(".him-vip-key"), btn=m.querySelector(".him-vip-redeem");
-  cfg.textContent="Loading VIP payment details…"; msg.textContent=""; input.value="";
+  const cfg=m.querySelector(".him-vip-config"),msg=m.querySelector(".him-vip-msg"),input=m.querySelector(".him-vip-key"),btn=m.querySelector(".him-vip-redeem");
+  cfg.textContent="Loading VIP payment details…";msg.textContent="";input.value="";
   const c=await apiPost("/api/vip",{action:"config"});
   if(c.ok){
     cfg.textContent=c.payment?.instructions||"Use a VIP key purchased from the admin.";
-    if(c.payment?.paymentContact) cfg.textContent+=" Payment contact: "+c.payment.paymentContact;
-  } else cfg.textContent="Login is required to redeem a VIP key.";
+    if(c.payment?.paymentContact)cfg.textContent+=" Payment contact: "+c.payment.paymentContact;
+  }else cfg.textContent="Login is required to redeem a VIP key.";
   btn.onclick=async()=>{
-    btn.disabled=true; msg.textContent="Checking key…";
+    const key=input.value.trim();
+    if(!key){msg.textContent="Please enter a VIP key.";return}
+    btn.disabled=true;msg.textContent="Checking key…";
     try{
       const deviceId=localStorage.getItem("him_user_id")||"";
-      const ua=navigator.userAgent||"",platform=/Android/i.test(ua)?"android":/iPhone|iPad|iPod/i.test(ua)?"ios":/Windows|Macintosh|Linux/i.test(ua)?"web":"web";
-      const j=await apiPost("/api/vip",{action:"redeem",key:input.value.trim(),apkId:id,deviceId,platform});
-      if(j.ok){msg.textContent="✅ VIP activated successfully.";m.style.display="none";toast("VIP access activated ✓");}
-      else msg.textContent=({invalid_key:"Invalid VIP key",used_key:"This VIP key is already used",expired:"This VIP key has expired",wrong_batch:"This key is for another batch",device_bound:"VIP is already bound to another device",wrong_platform:"This VIP key is for another platform",login_required:"Please login first"})[j.error]||"VIP activation failed.";
-    }catch(e){msg.textContent="Could not connect. Please try again."} finally{btn.disabled=false}
+      const platform=vipPlatform();
+      const body={action:"redeem",scope,key,deviceId,platform};
+      if(scope==="single")body.apkId=apkId;
+      const j=await apiPost("/api/vip",body);
+      if(j.ok){
+        msg.textContent="✅ "+(scope==="all"?"All VIP access":"VIP access")+" activated successfully.";
+        m.style.display="none";
+        toast(scope==="all"?"All VIP access activated ✓":"VIP access activated ✓");
+        try{window.dispatchEvent(new CustomEvent("him-vip-updated",{detail:j}))}catch(e){}
+        if(scope==="single")setTimeout(()=>location.reload(),250);
+      }else{
+        msg.textContent=({
+          invalid_key:"Invalid VIP key",
+          used_key:"This VIP key is already used",
+          expired:"This VIP key has expired",
+          wrong_batch:"This key is for another VIP site",
+          wrong_scope:scope==="all"?"This is a site-specific VIP key. Enter it from that VIP site's access button.":"This is an All VIP key. Enter it from the All VIP Access button.",
+          device_bound:"VIP is already bound to another device",
+          wrong_platform:"This VIP key is for another platform",
+          login_required:"Please login first"
+        })[j.error]||"VIP activation failed.";
+      }
+    }catch(e){msg.textContent="Could not connect. Please try again."}
+    finally{btn.disabled=false}
   };
-};
+}
 window.haptic = function (k) { try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [20, 40, 20] : 8); } catch (e) {} };
 
 function withTimeout(promise, ms=8000){
