@@ -130,19 +130,19 @@ function vipPlatform(){
 window.openVipPurchase = async function(apkId, apkName) {
   const id=String(apkId||"").trim().slice(0,120);
   if(!id) return;
-  location.href="vip.html?v=20261118-10&apkId="+encodeURIComponent(id);
+  location.href="vip-access.html?v=20261118-1&apkId="+encodeURIComponent(id);
 };
 window.openAllVipAccess = async function() {
-  location.href="vip.html?v=20261118-10&scope=all";
+  location.href="vip-access.html?v=20261118-1&scope=all";
 };
 function openVipKeyModal(scope,apkId,title){
   const id=String(apkId||"").trim().slice(0,120);
   if(scope==="all"){
-    location.href="vip.html?v=20261118-10&scope=all";
+    location.href="vip-access.html?v=20261118-1&scope=all";
     return;
   }
   if(!id)return;
-  location.href="vip.html?v=20261118-10&apkId="+encodeURIComponent(id);
+  location.href="vip-access.html?v=20261118-1&apkId="+encodeURIComponent(id);
 }
 window.haptic = function (k) { try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [20, 40, 20] : 8); } catch (e) {} };
 
@@ -419,7 +419,7 @@ function loadApks(onUpdate){
 function apkCard(x){
   const url=safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
   const action=vip
-    ? `<a class="a-dl vip-link" href="vip.html?v=20261118-10&apkId=${encodeURIComponent(x.id)}" data-vip="1" data-apk-id="${esc(x.id)}" data-apk-name="${esc(x.name)}">${icon("crown",18)} VIP Access</a>`
+    ? `<a class="a-dl vip-link" href="vip-access.html?v=20261118-1&apkId=${encodeURIComponent(x.id)}" data-vip="1" data-apk-id="${esc(x.id)}" data-apk-name="${esc(x.name)}">${icon("crown",18)} VIP Access</a>`
     : (url?`<a class="a-dl" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>');
   return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3><div class="a-meta"><span class="a-chip">MOD</span>${x.size?`<span class="a-chip g">${esc(x.size)}</span>`:""}${vip?'<span class="a-chip y">👑 VIP</span>':""}${x.pin?'<span class="a-chip y">★ Featured</span>':""}</div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button></div>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${action}</article>`;
 }
