@@ -456,6 +456,14 @@ function bindApkList(list){
   });
 }
 
+document.addEventListener("click",function(e){
+  const a=e.target.closest("a[href]");
+  if(!a || a.target!=="_blank" || a.matches(".vip-link,[data-vip='1']"))return;
+  const href=a.getAttribute("href");
+  if(!href || /^(javascript:|mailto:|tel:|data:)/i.test(href))return;
+  e.preventDefault(); e.stopPropagation(); window.openExternal(href);
+},true);
+
 /* External links intentionally use their real <a href> + target="_blank".
    Do not globally intercept clicks: browser-native navigation preserves the exact
    destination URL and avoids rewriting a valid external URL into an app/404 URL. */
