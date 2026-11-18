@@ -153,7 +153,6 @@ async function openVipKeyModal(scope,apkId,title){
   const c=await apiPost("/api/vip",{action:"config"});
   if(c.ok){
     cfg.textContent=c.payment?.instructions||"Use a VIP key purchased from the admin.";
-    if(c.payment?.paymentContact)cfg.textContent+=" Payment contact: "+c.payment.paymentContact;
   }else cfg.textContent="Login is required to redeem a VIP key.";
   btn.onclick=async()=>{
     const key=input.value.trim();
