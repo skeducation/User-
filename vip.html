@@ -1,8 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>VIP Access · HIM APP</title><meta name="theme-color" content="#0A0A18"><link rel="icon" href="icons/him-exact-128.svg?v=20261116-2"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script></head><body><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-apps-bear.svg?v=3" width="36" height="36" alt="HIM APP"><div><span>VIP ACCESS</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" onclick="history.length>1?history.back():nav('index.html')" aria-label="Back">←</button></header><main class="content vip-page"><div id="vipRoot"></div></main></div><div id="toast"></div><script>
 document.addEventListener("DOMContentLoaded",async function(){
- if(!requireApp())return;
- idle(watchBlocked,2000);
- const root=document.getElementById("vipRoot"),qs=new URLSearchParams(location.search);
+ const root=document.getElementById("vipRoot");
+ if(!root)return;
+ try{await window.himAuthReady}catch(e){}
+ const token=await himToken();
+ if(!token){root.innerHTML='<section class="page-card vip-flow-card"><div class="vip-flow-icon">🔐</div><h2>Login required</h2><p class="vip-flow-sub">VIP Access use karne ke liye pehle HIM APP me login karein.</p><button class="primary" type="button" onclick="location.href=\'login.html\'">Login</button></section>';return}
+ try{idle(watchBlocked,2000)}catch(e){}
+ const qs=new URLSearchParams(location.search);
  const apkId=String(qs.get("apkId")||"").trim(),scope=qs.get("scope")==="all"?"all":"single";
  let cfg=null,selected=null,uploadedUrl="";
  const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
