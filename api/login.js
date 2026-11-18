@@ -32,7 +32,8 @@ export default async function handler(req, res) {
     const now = new Date().toISOString();
     await dbPatch(userPath, {name, loginId:id, userId:id, firstSeen:previousUser.firstSeen || now, lastSeen:now});
     const sid = await createSession(req, id, name);
-    await pushAdminAlert('User Login', name + ' (' + id + ') successfully logged in.', 'login');
+    // Do not make the user's login response wait for FCM delivery.
+    void pushAdminAlert('User Login', name + ' (' + id + ') successfully logged in.', 'login');
     return send(res, 200, { ok: true, sid, name, loginId: id, token: customToken(accountKey(id), { user: true }) });
   } catch (e) { return send(res, 500, { ok: false, error: 'server' }); }
 }
