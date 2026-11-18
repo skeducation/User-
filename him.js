@@ -113,15 +113,53 @@ const TELEGRAM_URL = "https://t.me/HIMAPPS";
 const TELEGRAM_GROUP = TELEGRAM_URL;
 
 window.openExternal = function (url) {
-  try {
-    const clean = safeUrl(url);
-    if (!clean) return;
-    // Restore the original external-link behavior. Browser/Chrome handles
-    // the destination directly; no iframe or fullscreen interception.
-    window.open(clean, "_blank", "noopener,noreferrer");
-  } catch (e) {
-    try { location.href = url; } catch (_) {}
+  const clean = safeUrl(url);
+  if (!clean) return;
+  let box = document.getElementById("himExternalViewer");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "himExternalViewer";
+    box.innerHTML = '<div class="him-ext-head"><button type="button" class="him-ext-back" aria-label="Back">‹</button><b>HIM APP</b><div class="him-ext-actions"><button type="button" class="him-ext-reload" aria-label="Reload">↻</button><button type="button" class="him-ext-close" aria-label="Close">×</button></div></div><iframe class="him-ext-frame" title="HIM APP viewer" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>';
+    document.body.appendChild(box);
+    const frame=box.querySelector(".him-ext-frame");
+    box.querySelector(".him-ext-back").onclick=()=>{try{frame.contentWindow.history.back()}catch(_){location.href=clean}};
+    box.querySelector(".him-ext-reload").onclick=()=>{try{frame.contentWindow.location.reload()}catch(_){frame.src=frame.src}};
+    box.querySelector(".him-ext-close").onclick=()=>{box.style.display="none";try{if(document.fullscreenElement)document.exitFullscreen()}catch(_){}};
   }
+  const frame=box.querySelector(".him-ext-frame");
+  frame.src=clean; box.style.display="flex";
+  if(!document.fullscreenElement && document.documentElement.requestFullscreen){
+    try{document.documentElement.requestFullscreen({navigationUI:"hide"}).catch(()=>{})}catch(_){}
+  }
+};
+window.openVipPurchase = async function(apkId, apkName) {
+  const id=safeUrl(String(apkId||"")) ? String(apkId||"").trim() : "";
+  if(!id) return;
+  let m=document.getElementById("himVipModal");
+  if(!m){
+    m=document.createElement("div"); m.id="himVipModal";
+    m.innerHTML='<div class="him-vip-card"><button type="button" class="him-vip-close" aria-label="Close">×</button><h2>👑 VIP Access</h2><p class="him-vip-name"></p><div class="him-vip-config"></div><input class="him-vip-key" maxlength="120" placeholder="Enter VIP key"><button type="button" class="him-vip-redeem">Redeem VIP Key</button><small class="him-vip-msg"></small></div>';
+    document.body.appendChild(m);
+    m.querySelector(".him-vip-close").onclick=()=>m.style.display="none";
+  }
+  m.querySelector(".him-vip-name").textContent=apkName||"VIP Batch";
+  m.style.display="flex";
+  const cfg=m.querySelector(".him-vip-config"), msg=m.querySelector(".him-vip-msg"), input=m.querySelector(".him-vip-key"), btn=m.querySelector(".him-vip-redeem");
+  cfg.textContent="Loading VIP payment details…"; msg.textContent=""; input.value="";
+  const c=await apiPost("/api/vip",{action:"config"});
+  if(c.ok){
+    cfg.textContent=c.payment?.instructions||"Use a VIP key purchased from the admin.";
+    if(c.payment?.paymentContact) cfg.textContent+=" Payment contact: "+c.payment.paymentContact;
+  } else cfg.textContent="Login is required to redeem a VIP key.";
+  btn.onclick=async()=>{
+    btn.disabled=true; msg.textContent="Checking key…";
+    try{
+      const deviceId=localStorage.getItem("him_user_id")||"";
+      const j=await apiPost("/api/vip",{action:"redeem",key:input.value.trim(),apkId:id,deviceId});
+      if(j.ok){msg.textContent="✅ VIP activated successfully.";m.style.display="none";toast("VIP access activated ✓");}
+      else msg.textContent=({invalid_key:"Invalid VIP key",used_key:"This VIP key is already used",expired:"This VIP key has expired",wrong_batch:"This key is for another batch",device_bound:"VIP is already bound to another device",login_required:"Please login first"})[j.error]||"VIP activation failed.";
+    }catch(e){msg.textContent="Could not connect. Please try again."} finally{btn.disabled=false}
+  };
 };
 window.haptic = function (k) { try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [20, 40, 20] : 8); } catch (e) {} };
 
@@ -393,6 +431,13 @@ function apkCard(x){
   const url=safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
   return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3><div class="a-meta"><span class="a-chip">MOD</span>${x.size?`<span class="a-chip g">${esc(x.size)}</span>`:""}${vip?'<span class="a-chip y">👑 VIP</span>':""}${x.pin?'<span class="a-chip y">★ Featured</span>':""}</div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button></div>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${url?`<a class="a-dl${vip?" vip-link":""}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-vip="${vip?"1":"0"} data-apk-id="${esc(x.id)}" data-apk-name="${esc(x.name)}">${icon(vip?"crown":"download",18)} ${vip?"VIP Access":"Download"}</a>`:'<span class="a-dl dis">Link not available</span>'}</article>`;
 }
+(function(){
+  if(document.getElementById("himExtVipStyle"))return;
+  const s=document.createElement("style");s.id="himExtVipStyle";
+  s.textContent="#himExternalViewer{position:fixed;inset:0;z-index:9998;background:#000;display:none;flex-direction:column}.him-ext-head{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:12px;padding:8px 12px;background:#111;color:#fff}.him-ext-head button{border:0;background:transparent;color:#fff;font-size:28px;width:38px;height:36px}.him-ext-actions{margin-left:auto;display:flex}.him-ext-frame{border:0;width:100%;height:calc(100% - 52px);background:#fff}.him-vip-card{position:relative;width:min(92vw,430px);max-height:88vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#111);border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.4)}#himVipModal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.62)}.him-vip-close{position:absolute;right:10px;top:8px;border:0;background:transparent;font-size:28px;color:inherit}.him-vip-name{color:var(--muted,#777)}.him-vip-config{font-size:12px;line-height:1.5;margin:12px 0;padding:10px;border:1px solid var(--line,#ddd);border-radius:10px}.him-vip-key{width:100%;padding:12px;border:1px solid var(--line,#ddd);border-radius:10px;margin-bottom:10px}.him-vip-redeem{width:100%;padding:12px;border:0;border-radius:10px;background:var(--brand1,#4c6bea);color:#fff;font-weight:700}.him-vip-msg{display:block;margin-top:10px}";
+  document.head.appendChild(s);
+})();
+
 function bindApkList(list){
   if(!list)return;
   list.addEventListener("click",e=>{
