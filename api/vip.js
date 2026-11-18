@@ -42,6 +42,8 @@ export default async function handler(req,res){
       const alive=x=>x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
       const access=alive(specific)?specific:(alive(all)?all:null);
       if(!access)return res.status(403).json({ok:false,error:'no_access'});
+      const accessPlatform=String(access.platform||'all');
+      if(accessPlatform!=='all'&&accessPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
       if(access.deviceHash!==hash(deviceId))return res.status(403).json({ok:false,error:'device_bound'});
       const apk=await dbGet('apks/'+apkId);
       if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
