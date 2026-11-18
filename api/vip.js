@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { verifyIdToken, allowedUid, dbGet, dbSet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
+import { verifyIdToken, allowedUid, dbGet, dbSet, dbGetEtag, dbPutIfMatch, dbPush } from './_lib/fb.js';
 import { guard } from './_lib/bot.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
 
@@ -36,10 +36,50 @@ export default async function handler(req,res){
       }});
     }
 
+    if(action==='submitPayment'){
+      const planId=clean(b.planId,120),apkId=clean(b.apkId,120),screenshotUrl=clean(b.screenshotUrl,2000);
+      if(!/^[-\w]{1,120}$/.test(planId)||!/^https:\/\//i.test(screenshotUrl))return res.status(400).json({ok:false,error:'invalid_payment_request'});
+      const plan=await dbGet('vipSubscriptions/'+planId);
+      if(!plan||plan.active===false)return res.status(403).json({ok:false,error:'plan_unavailable'});
+      const planScope=plan.scope==='all'?'all':'single';
+      if(planScope==='single'&&String(plan.apkId||'')!==apkId)return res.status(403).json({ok:false,error:'wrong_batch'});
+      const reqData={userId:u.uid,userEmail:u.email||'',planId,planName:clean(plan.name,80),price:Number(plan.price)||0,
+        scope:planScope,apkId:planScope==='all'?'':apkId,screenshotUrl,createdAt:new Date().toISOString(),
+        status:'pending',reviewedAt:'',reviewedBy:'',keyId:''};
+      const pushed=await dbPush('vipPaymentRequests',reqData);
+      return res.status(200).json({ok:true,requestId:pushed?.name||pushed?.key||''});
+    }
+
+    if(action==='myAccess'){
+      const access=await dbGet('vipAccess/'+u.uid)||{};
+      const apks=await dbGet('apks')||{};
+      const alive=x=>x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
+      const out=Object.entries(access).map(([id,x])=>({accessId:id,siteName:id==='all'?'All VIP Sites':(apks[id]?.name||id),
+        apkId:id==='all'?'all':id,planName:x.planName||'VIP',scope:x.scope||'single',activatedAt:x.activatedAt||'',
+        expiresAt:Number(x.expiresAt)||0,lifetime:x.lifetime===true,status:x.status||'active',
+        platform:x.platform||'all',active:alive(x)}));
+      return res.status(200).json({ok:true,access:out});
+    }
+
     const requestedScope=b.scope==='all'?'all':'single';
     const apkId=clean(b.apkId,120),deviceId=clean(b.deviceId,256);
     const platform=['all','android','ios','web'].includes(String(b.platform))?String(b.platform):'web';
     if(!deviceId)return res.status(400).json({ok:false,error:'invalid_input'});
+
+    if(action==='open'){
+      if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'invalid_input'});
+      const [specific,all]=await Promise.all([dbGet('vipAccess/'+u.uid+'/'+apkId),dbGet('vipAccess/'+u.uid+'/all')]);
+      const alive=x=>x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
+      const access=alive(specific)?specific:(alive(all)?all:null);
+      if(!access)return res.status(403).json({ok:false,error:'no_access'});
+      const accessPlatform=String(access.platform||'all');
+      if(accessPlatform!=='all'&&accessPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
+      if(access.deviceHash!==hash(deviceId))return res.status(403).json({ok:false,error:'device_bound'});
+      const apk=await dbGet('apks/'+apkId);
+      if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
+      if(apk.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
+      return res.status(200).json({ok:true,url:clean(apk.url,2000),validUntil:Number(access.expiresAt)||0,lifetime:access.lifetime===true});
+    }
 
     if(action==='check'){
       if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'invalid_input'});
