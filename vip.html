@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  const apkId=String(qs.get("apkId")||"").trim(),scope=qs.get("scope")==="all"?"all":"single";
  let cfg=null,selected=null,uploadedUrl="";
  const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const deviceId=()=>localStorage.getItem("him_user_id")||"";
+ const deviceId=()=>{let d=localStorage.getItem("him_vip_device");if(!d){d=(crypto.randomUUID?crypto.randomUUID():"dev_"+Date.now()+"_"+Math.random().toString(36).slice(2));localStorage.setItem("him_vip_device",d)}return d};
  const platform=()=>/Android/i.test(navigator.userAgent)?"android":/iPhone|iPad|iPod/i.test(navigator.userAgent)?"ios":"web";
  const call=async(body)=>{const tok=await himToken();if(!tok)throw new Error("login_required");const r=await fetch("/api/vip",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+tok},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw Object.assign(new Error(j.error||"failed"),{code:j.error,status:r.status});return j};
  const openTarget=async()=>{if(scope!=="single"||!apkId)return false;try{const j=await call({action:"open",apkId,deviceId:deviceId(),platform:platform()});if(j.url){location.href=j.url;return true}}catch(e){}return false};
