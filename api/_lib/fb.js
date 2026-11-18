@@ -24,9 +24,21 @@ export async function accessToken() {
 }
 const base = () => { const v=String(process.env.FIREBASE_DATABASE_URL || '').trim().replace(/\/$/, ''); if(!/^https:\/\//i.test(v)) throw new Error('firebase database url missing or invalid'); return v; };
 async function call(method, path, body, qs) {
-  const r = await fetch(base() + '/' + path + '.json' + (qs ? '?' + qs : ''), { method, headers: { Authorization: 'Bearer ' + await accessToken(), 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
-  if (!r.ok) { const t=await r.text().catch(()=> ''); throw new Error('db ' + r.status + (t ? ' ' + t.slice(0,300) : '')); }
-  return r.json();
+  let last='';
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const r = await fetch(base() + '/' + path + '.json' + (qs ? '?' + qs : ''), { method, headers: { Authorization: 'Bearer ' + await accessToken(), 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      if(r.ok)return r.json();
+      const t=await r.text().catch(()=> '');
+      last='db ' + r.status + (t ? ' ' + t.slice(0,300) : '');
+      if(r.status===401 || r.status>=500){ tok={v:'',exp:0}; continue; }
+      break;
+    }catch(e){
+      last=String(e&&e.message||'db error');
+      if(attempt===0)continue;
+    }
+  }
+  throw new Error(last||'db error');
 }
 export const dbGet = (p, qs) => call('GET', p, undefined, qs);
 export const dbDel = (p) => call('DELETE', p);
@@ -72,13 +84,22 @@ export async function allowedUid(uid) {
 // simultaneous requests cannot consume the same key. Firebase ETag/If-Match is
 // the REST equivalent of a transaction.
 export async function dbGetEtag(path){
-  const r=await fetch(base()+'/'+path+'.json',{method:'GET',headers:{Authorization:'Bearer '+await accessToken(),'X-Firebase-ETag':'true'}});
-  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
-  if(!r.ok)throw new Error('db '+r.status);
-  return {value:j,etag:r.headers.get('ETag')||''};
+  for(let attempt=0;attempt<2;attempt++){
+    const r=await fetch(base()+'/'+path+'.json',{method:'GET',headers:{Authorization:'Bearer '+await accessToken(),'X-Firebase-ETag':'true'}});
+    const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+    if(r.ok)return {value:j,etag:r.headers.get('ETag')||''};
+    if(r.status===401||r.status>=500){tok={v:'',exp:0};continue;}
+    throw new Error('db '+r.status+(t?' '+t.slice(0,300):''));
+  }
+  throw new Error('db unavailable');
 }
 export async function dbPutIfMatch(path,value,etag){
-  const r=await fetch(base()+'/'+path+'.json',{method:'PUT',headers:{Authorization:'Bearer '+await accessToken(),'Content-Type':'application/json','if-match':etag},body:JSON.stringify(value)});
-  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
-  return {ok:r.ok,status:r.status,value:j,etag:r.headers.get('ETag')||''};
+  for(let attempt=0;attempt<2;attempt++){
+    const r=await fetch(base()+'/'+path+'.json',{method:'PUT',headers:{Authorization:'Bearer '+await accessToken(),'Content-Type':'application/json','if-match':etag},body:JSON.stringify(value)});
+    const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+    if(r.ok)return {ok:true,status:r.status,value:j,etag:r.headers.get('ETag')||''};
+    if(r.status===401||r.status>=500){tok={v:'',exp:0};continue;}
+    return {ok:false,status:r.status,value:j,etag:r.headers.get('ETag')||''};
+  }
+  return {ok:false,status:503,value:null,etag:''};
 }
