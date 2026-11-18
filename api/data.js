@@ -25,6 +25,27 @@ export default async function handler(req, res) {
   try {
     if (!(await allowedUid(u.uid))) return res.status(403).json({ ok: false, error: 'not_allowed' });
     res.setHeader('Cache-Control', 'private, max-age=20');
-    return res.status(200).json(await dbGet(path));
+    let payload=await dbGet(path);
+    // Never expose the real URL of a VIP batch to a user who has no active VIP access.
+    // The browser UI is only a convenience; this server-side filter is the actual gate.
+    if(p==='apks'&&payload&&typeof payload==='object'){
+      const accesses=await dbGet('vipAccess/'+u.uid)||{};
+      const alive=x=>x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
+      const ua=String(req.headers?.['user-agent']||''), platform=/Android/i.test(ua)?'android':/iPhone|iPad|iPod/i.test(ua)?'ios':'web';
+      const specific=Object.keys(accesses).filter(k=>k!=='all').reduce((o,k)=>{o[k]=accesses[k];return o;},{});
+      const out={};
+      for(const [id,item] of Object.entries(payload)){
+        if(!item||typeof item!=='object')continue;
+        const copy={...item};
+        if(item.vipEnabled===true){
+          const a=alive(specific[id])?specific[id]:(alive(accesses.all)?accesses.all:null);
+          const ap=String(a?.platform||'all');
+          if(!a|| (ap!=='all'&&ap!==platform)) copy.url='';
+        }
+        out[id]=copy;
+      }
+      payload=out;
+    }
+    return res.status(200).json(payload);
   } catch (e) { return res.status(502).json({ ok: false, error: 'db' }); }
 }
