@@ -1,5 +1,5 @@
 /* HIM APP — configuration (him.js)  BY HIMANSHU
-   No secrets in this file. Firebase config comes from Vercel Environment Variables via ///#api/config. */
+   No secrets in this file. Firebase config comes from Vercel Environment Variables via /api/config. */
 const firebaseConfig = window.__HIM_CONFIG || {};
 const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
 
