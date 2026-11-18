@@ -7,6 +7,7 @@
   var VER = "3"; // bump to invalidate every user's cache
   var TTL = { banners: 10 * 60e3, apks: 0, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
   var inflight = {};
+  var sigCache = {};
 
   function cget(k) { try { return JSON.parse(localStorage.getItem("himc" + VER + ":" + k)); } catch (e) { return null; } }
   function cset(k, d) {
@@ -71,7 +72,8 @@
       }).then(function (raw) {
         var d = map(norm(raw));
         cset(name, d);
-        if (!c || JSON.stringify(c.d) !== JSON.stringify(d)) give(d, false);
+        var sig = signature(name, d);
+        if (!c || sigCache[name] !== sig) { sigCache[name] = sig; give(d, false); }
         else if (first) give(d, false);
       }).catch(function (e) {
         HIMData.lastError = (HIMData.lastError ? HIMData.lastError + " | " : "") + "SDK: " + (e && e.message || e);
@@ -81,6 +83,12 @@
   }
 
   /* object -> array of {id,...} (only active), pinned first, then newest */
+  function signature(name, d) {
+    if (name !== "apks") return String(d == null ? "" : d);
+    var rows = Array.isArray(d) ? d : Object.keys(d || {}).map(function (k) { var x = d[k] || {}; return { id:k, active:x.active, pin:x.pin, vipEnabled:x.vipEnabled, createdAt:x.createdAt, updatedAt:x.updatedAt, name:x.name, url:x.url, icon:x.icon }; });
+    return rows.map(function (x) { return [x.id,x.active!==false?1:0,x.pin?1:0,x.vipEnabled?1:0,x.createdAt||"",x.updatedAt||"",x.name||"",x.url||"",x.icon||""].join("~"); }).join("|");
+  }
+
   function apkMap(r) {
     return Object.keys(r).map(function (k) { var o = r[k]; o.id = k; return o; })
       .filter(function (x) { return x.active !== false && x.name; })
