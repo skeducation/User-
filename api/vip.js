@@ -27,22 +27,27 @@ export default async function handler(req,res){
   const b=req.body&&typeof req.body==='object'?req.body:{},action=clean(b.action,20);
   try{
     if(action==='config'){
-      let [plans,pay]=await Promise.all([dbGet('vipSubscriptions'),dbGet('vipPaymentSettings')]);
-      if(!plans||!Object.keys(plans).length){
-        const apks=await dbGet('apks')||{},first=Object.entries(apks).find(([,x])=>x&&x.active!==false&&x.vipEnabled===true);
+      // Read the three VIP data nodes independently. Payment settings are
+      // optional: a missing/temporarily unavailable payment node must never
+      // hide the subscription plans themselves.
+      const plansRaw=await dbGet('vipSubscriptions');
+      const apksRaw=await dbGet('apks');
+      let plans=plansRaw&&typeof plansRaw==='object'?plansRaw:{};
+      const apks=Object.entries(apksRaw&&typeof apksRaw==='object'?apksRaw:{}).map(([id,x])=>({id,name:clean(x?.name,120),active:x?.active!==false,vipEnabled:x?.vipEnabled===true}));
+      const first=apks.find(x=>x.vipEnabled&&x.active);
+      if(!Object.keys(plans).length){
         const now=new Date().toISOString();
         plans={
-          ...(first?{site99:{name:'1 Site VIP',price:99,scope:'single',apkId:first[0],validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}}:{}),
+          ...(first?{site99:{name:'1 Site VIP',price:99,scope:'single',apkId:first.id,validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}}:{}),
           all399:{name:'All VIP',price:399,scope:'all',apkId:'',validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}
         };
-      }else{
-        // Never write while loading the VIP config. A missing legacy apkId is
-        // repaired only in the response so the User App stays read-only here.
-        const first=Object.entries(await dbGet('apks')||{}).find(([,x])=>x&&x.active!==false&&x.vipEnabled===true);
-        if(first&&plans.site99&&plans.site99.scope==='single'&&!plans.site99.apkId)plans.site99.apkId=first[0];
+      }else if(first&&plans.site99&&plans.site99.scope==='single'&&!plans.site99.apkId){
+        // Repair only in the response; config remains read-only.
+        plans={...plans,site99:{...plans.site99,apkId:first.id}};
       }
-      const out=Object.entries(plans||{}).filter(([,p])=>p&&p.active!==false).map(([id,p])=>publicPlan(id,p));
-      const apks=Object.entries(await dbGet('apks')||{}).map(([id,x])=>({id,name:clean(x?.name,120),active:x?.active!==false,vipEnabled:x?.vipEnabled===true}));
+      let pay={};
+      try{pay=await dbGet('vipPaymentSettings')||{};}catch(e){console.error('VIP PAYMENT CONFIG ERROR:',e);}
+      const out=Object.entries(plans).filter(([,p])=>p&&p.active!==false).map(([id,p])=>publicPlan(id,p));
       return res.status(200).json({ok:true,subscriptions:out,apks,payment:{
         paymentMethod:['bank','qr','both'].includes(String(pay?.paymentMethod))?String(pay.paymentMethod):'bank',
         bankName:clean(pay?.bankName,100),accountHolder:clean(pay?.accountHolder,100),
