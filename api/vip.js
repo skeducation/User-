@@ -66,6 +66,16 @@ export default async function handler(req,res){
     const platform=['all','android','ios','web'].includes(String(b.platform))?String(b.platform):'web';
     if(!deviceId)return res.status(400).json({ok:false,error:'invalid_input'});
 
+    if(action==='checkAll'){
+      const access=await dbGet('vipAccess/'+u.uid+'/all');
+      const alive=x=>x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
+      if(!alive(access))return res.status(403).json({ok:false,error:'no_access'});
+      const accessPlatform=String(access.platform||'all');
+      if(accessPlatform!=='all'&&accessPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
+      if(access.deviceHash!==hash(deviceId))return res.status(403).json({ok:false,error:'device_bound'});
+      return res.status(200).json({ok:true,validUntil:Number(access.expiresAt)||0,lifetime:access.lifetime===true});
+    }
+
     if(action==='open'){
       if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'invalid_input'});
       const [specific,all]=await Promise.all([dbGet('vipAccess/'+u.uid+'/'+apkId),dbGet('vipAccess/'+u.uid+'/all')]);
