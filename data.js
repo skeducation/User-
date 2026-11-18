@@ -5,7 +5,7 @@
 (function () {
   function dbUrl() { try { return String(firebaseConfig.databaseURL || "").replace(/\/$/, ""); } catch (e) { return ""; } }
   var VER = "2"; // bump to invalidate every user's cache
-  var TTL = { banners: 10 * 60e3, apks: 3 * 60e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
+  var TTL = { banners: 10 * 60e3, apks: 0, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
   var inflight = {};
 
   function cget(k) { try { return JSON.parse(localStorage.getItem("himc" + VER + ":" + k)); } catch (e) { return null; } }
@@ -60,8 +60,8 @@
         if (first) { first = false; resolve(d); }
         if (onData) { try { onData(d, fromCache); } catch (e) { console.error(e); } }
       }
-      if (c && c.d != null) give(c.d, true);
-      if (c && Date.now() - c.t < TTL[name]) return; // fresh enough — no network at all
+      if (c && c.d != null && name !== "apks") give(c.d, true);
+      if (c && Date.now() - c.t < TTL[name] && name !== "apks") return; // protected APK data is always revalidated server-side
       rest(path, 7000).catch(function (e1) {
         HIMData.lastError = "REST " + path + ": " + (e1 && e1.message || e1);
         // Protected content is intentionally served only by /api/data. A direct SDK fallback
