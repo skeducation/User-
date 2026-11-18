@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { verifyIdToken, allowedUid, dbGet, dbSet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { guard } from './_lib/bot.js';
-import { clientIp, isVpnIp } from './_lib/core.js';
+import { clientIp, isVpnIp, pushAdminAlert } from './_lib/core.js';
 
 const hash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
@@ -71,6 +71,8 @@ export default async function handler(req,res){
         scope:planScope,apkId:planScope==='all'?'':apkId,screenshotUrl,createdAt:new Date().toISOString(),
         status:'pending',reviewedAt:'',reviewedBy:'',keyId:''};
       const requestId=crypto.randomBytes(12).toString('hex'); await dbSet('vipPaymentRequests/'+requestId,reqData);
+      // Payment submission must stay fast; FCM notification is best-effort and non-blocking.
+      void pushAdminAlert('New VIP Payment Screenshot', (u.email||'User') + ' submitted ' + clean(plan.name,80) + ' payment screenshot.', 'payment');
       return res.status(200).json({ok:true,requestId});
     }
 
