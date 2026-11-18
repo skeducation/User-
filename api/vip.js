@@ -27,7 +27,19 @@ export default async function handler(req,res){
   const b=req.body&&typeof req.body==='object'?req.body:{},action=clean(b.action,20);
   try{
     if(action==='config'){
-      const [plans,pay]=await Promise.all([dbGet('vipSubscriptions'),dbGet('vipPaymentSettings')]);
+      let [plans,pay]=await Promise.all([dbGet('vipSubscriptions'),dbGet('vipPaymentSettings')]);
+      if(!plans||!Object.keys(plans).length){
+        const apks=await dbGet('apks')||{},first=Object.entries(apks).find(([,x])=>x&&x.active!==false&&x.vipEnabled===true);
+        const now=new Date().toISOString();
+        plans={
+          ...(first?{site99:{name:'1 Site VIP',price:99,scope:'single',apkId:first[0],validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}}:{}),
+          all399:{name:'All VIP',price:399,scope:'all',apkId:'',validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}
+        };
+        await dbSet('vipSubscriptions',plans);
+      }else{
+        const first=Object.entries(await dbGet('apks')||{}).find(([,x])=>x&&x.active!==false&&x.vipEnabled===true);
+        if(first&&plans.site99&&plans.site99.scope==='single'&&!plans.site99.apkId){plans.site99.apkId=first[0];await dbSet('vipSubscriptions/site99/apkId',first[0]);}
+      }
       const out=Object.entries(plans||{}).filter(([,p])=>p&&p.active!==false).map(([id,p])=>publicPlan(id,p));
       return res.status(200).json({ok:true,subscriptions:out,payment:{
         bankName:clean(pay?.bankName,100),accountHolder:clean(pay?.accountHolder,100),
