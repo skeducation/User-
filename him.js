@@ -36,6 +36,7 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && fire
 // Firebase starts on DOMContentLoaded (before every page script, because this file is loaded first).
 let db = null, testDb = null, himAuth = null;
 let _authRes; window.himAuthReady = new Promise(function (r) { _authRes = r; });
+let _himApiToken="",_himApiTokenAt=0;
 setTimeout(function () { _authRes(); }, 7000);
 
 function initFirebase() {
@@ -48,6 +49,7 @@ function initFirebase() {
     testDb = db;
     himAuth.onAuthStateChanged(function (u) {
       if (u) {
+        _himApiToken="";_himApiTokenAt=0;
         try { localStorage.setItem("him_user_id", u.uid); } catch (e) {}
         if (!/(login|signup)\.html$/.test(location.pathname)) startAppPresence(u);
       } else {
@@ -304,9 +306,15 @@ function toast(msg,type="ok",ms){
 async function apiPost(url,body){
   try{
     const hd={"Content-Type":"application/json"};
-    try{const t=window.himToken?await window.himToken():"";if(t)hd.Authorization="Bearer "+t}catch(e){}
-    const r=await fetch(url,{method:"POST",keepalive:true,headers:hd,body:JSON.stringify(body)});
+    try{
+      let t="";
+      if(_himApiToken&&Date.now()-_himApiTokenAt<45000)t=_himApiToken;
+      else{t=window.himToken?await window.himToken():"";if(t){_himApiToken=t;_himApiTokenAt=Date.now();}}
+      if(t)hd.Authorization="Bearer "+t;
+    }catch(e){}
+    const r=await fetch(url,{method:"POST",headers:hd,body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));
+    if((r.status===401||j.error==="login_required")&&_himApiToken){_himApiToken="";_himApiTokenAt=0;}
     return Object.assign({status:r.status},j);
   }catch(e){return {ok:false,status:0}}
 }
