@@ -115,7 +115,22 @@ function saveWebsiteError(){}
 })();
 
 /* ---- Replace emoji glyphs in shared chrome with SVG icons ---- */
+function ensureAllVipButton(){
+  const bar=document.querySelector(".app .topbar");
+  if(!bar||document.getElementById("allVipTopBtn"))return;
+  const b=document.createElement("button");
+  b.type="button";b.className="icon-btn all-vip-top-btn";b.id="allVipTopBtn";
+  b.setAttribute("aria-label","All VIP Access");b.title="All VIP Access";
+  b.innerHTML=icon("crown",19);
+  b.onclick=()=>{if(typeof window.openAllVipAccess==="function")window.openAllVipAccess()};
+  const menu=bar.querySelector(".menu-btn");
+  const theme=bar.querySelector(".theme-menu-wrap");
+  if(menu)bar.insertBefore(b,menu);
+  else if(theme)bar.insertBefore(b,theme);
+  else bar.appendChild(b);
+}
 function enhanceUI(){
+  ensureAllVipButton();
   const navMap={"HOME":"home","ALL APK":"apps","ALL APKS":"apps","FREE BATCHES":"apps","TEST SERIES":"trophy","GROUP DISCUSS":"users","CHAT":"chat","PROFILE":"user"};
   document.querySelectorAll(".bottom-nav .nav-item").forEach(b=>{
     const label=(b.lastChild?.textContent||"").trim().toUpperCase(),n=navMap[label],s=b.querySelector("span");
