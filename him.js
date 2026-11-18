@@ -113,23 +113,12 @@ const TELEGRAM_URL = "https://t.me/HIMAPPS";
 const TELEGRAM_GROUP = TELEGRAM_URL;
 
 window.openExternal = function (url) {
-  const clean = safeUrl(url);
-  if (!clean) return;
-  let box = document.getElementById("himExternalViewer");
-  if (!box) {
-    box = document.createElement("div");
-    box.id = "himExternalViewer";
-    box.innerHTML = '<div class="him-ext-head"><button type="button" class="him-ext-back" aria-label="Back">‹</button><b>HIM APP</b><div class="him-ext-actions"><button type="button" class="him-ext-reload" aria-label="Reload">↻</button><button type="button" class="him-ext-close" aria-label="Close">×</button></div></div><iframe class="him-ext-frame" title="HIM APP viewer" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>';
-    document.body.appendChild(box);
-    const frame=box.querySelector(".him-ext-frame");
-    box.querySelector(".him-ext-back").onclick=()=>{try{frame.contentWindow.history.back()}catch(_){location.href=clean}};
-    box.querySelector(".him-ext-reload").onclick=()=>{try{frame.contentWindow.location.reload()}catch(_){frame.src=frame.src}};
-    box.querySelector(".him-ext-close").onclick=()=>{box.style.display="none";try{if(document.fullscreenElement)document.exitFullscreen()}catch(_){}};
-  }
-  const frame=box.querySelector(".him-ext-frame");
-  frame.src=clean; box.style.display="flex";
-  if(!document.fullscreenElement && document.documentElement.requestFullscreen){
-    try{document.documentElement.requestFullscreen({navigationUI:"hide"}).catch(()=>{})}catch(_){}
+  try {
+    const clean = safeUrl(url);
+    if (!clean) return;
+    window.open(clean, "_blank", "noopener,noreferrer");
+  } catch (e) {
+    try { location.href = url; } catch (_) {}
   }
 };
 window.openVipPurchase = async function(apkId, apkName) {
@@ -431,13 +420,6 @@ function apkCard(x){
   const url=safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
   return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3><div class="a-meta"><span class="a-chip">MOD</span>${x.size?`<span class="a-chip g">${esc(x.size)}</span>`:""}${vip?'<span class="a-chip y">👑 VIP</span>':""}${x.pin?'<span class="a-chip y">★ Featured</span>':""}</div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button></div>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${url?`<a class="a-dl${vip?" vip-link":""}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-vip="${vip?"1":"0"} data-apk-id="${esc(x.id)}" data-apk-name="${esc(x.name)}">${icon(vip?"crown":"download",18)} ${vip?"VIP Access":"Download"}</a>`:'<span class="a-dl dis">Link not available</span>'}</article>`;
 }
-(function(){
-  if(document.getElementById("himExtVipStyle"))return;
-  const s=document.createElement("style");s.id="himExtVipStyle";
-  s.textContent="#himExternalViewer{position:fixed;inset:0;z-index:9998;background:#000;display:none;flex-direction:column}.him-ext-head{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:12px;padding:8px 12px;background:#111;color:#fff}.him-ext-head button{border:0;background:transparent;color:#fff;font-size:28px;width:38px;height:36px}.him-ext-actions{margin-left:auto;display:flex}.him-ext-frame{border:0;width:100%;height:calc(100% - 52px);background:#fff}.him-vip-card{position:relative;width:min(92vw,430px);max-height:88vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#111);border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.4)}#himVipModal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.62)}.him-vip-close{position:absolute;right:10px;top:8px;border:0;background:transparent;font-size:28px;color:inherit}.him-vip-name{color:var(--muted,#777)}.him-vip-config{font-size:12px;line-height:1.5;margin:12px 0;padding:10px;border:1px solid var(--line,#ddd);border-radius:10px}.him-vip-key{width:100%;padding:12px;border:1px solid var(--line,#ddd);border-radius:10px;margin-bottom:10px}.him-vip-redeem{width:100%;padding:12px;border:0;border-radius:10px;background:var(--brand1,#4c6bea);color:#fff;font-weight:700}.him-vip-msg{display:block;margin-top:10px}";
-  document.head.appendChild(s);
-})();
-
 function bindApkList(list){
   if(!list)return;
   list.addEventListener("click",e=>{
@@ -456,13 +438,7 @@ function bindApkList(list){
   });
 }
 
-document.addEventListener("click",function(e){
-  const a=e.target.closest("a[href]");
-  if(!a || a.target!=="_blank" || a.matches(".vip-link,[data-vip='1']"))return;
-  const href=a.getAttribute("href");
-  if(!href || /^(javascript:|mailto:|tel:|data:)/i.test(href))return;
-  e.preventDefault(); e.stopPropagation(); window.openExternal(href);
-},true);
+
 
 /* External links intentionally use their real <a href> + target="_blank".
    Do not globally intercept clicks: browser-native navigation preserves the exact
