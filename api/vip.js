@@ -72,7 +72,7 @@ export default async function handler(req,res){
       const ocr=paymentText.replace(/,/g,'').toLowerCase();
       const paymentSignal=/(upi|utr|transaction|txn|paid|payment|successful|success|completed|credited|debited|bank|gpay|google pay|phonepe|paytm|bhim|razorpay|cashfree|transfer|sent to|received)/i.test(ocr);
       const price=Number(plan.price)||0;
-      const amounts=[...ocr.matchAll(/(?:rs\\.?|inr|₹)?\\s*(\\d{1,7}(?:\\.\\d{1,2})?)/gi)].map(m=>Number(m[1])).filter(Number.isFinite);
+      const amounts=[...ocr.matchAll(/(?:rs\.?|inr|₹)?\s*(\d{1,7}(?:\.\d{1,2})?)/gi)].map(m=>Number(m[1])).filter(Number.isFinite);
       const amountSignal=price<=0||amounts.some(v=>Math.abs(v-price)<0.01);
       if(!paymentSignal)return res.status(400).json({ok:false,error:'payment_screenshot_required'});
       if(!amountSignal)return res.status(400).json({ok:false,error:'payment_amount_mismatch'});
