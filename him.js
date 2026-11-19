@@ -494,3 +494,85 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
+
+/* ---------- User notifications: Chat + Group Discussion only ---------- */
+(function(){
+  const VAPID_KEY="BOyazibgRwkUq1Psr641c5yWb4Z_uJ1s8Sz6sKFG0oOk99HpU6RT4QFmXUtrnz61gpxPfKUPH_wiejRJdcFr8AU";
+  const MSG_SDK="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js";
+  const PUSH_FLAG="him_push_granted_v2";
+  let overlay=null, registering=false;
+  const isAuthPage=()=>/(^|\/)(login|signup)\.html$/.test(location.pathname);
+  const logged=()=>{try{return localStorage.getItem("him_logged_in")==="1";}catch(e){return false;}};
+  const supported=()=>location.protocol==="https:"&&"Notification" in window&&"serviceWorker" in navigator&&"PushManager" in window;
+  function addCss(){
+    if(document.getElementById("himPushCss"))return;
+    const s=document.createElement("style");s.id="himPushCss";
+    s.textContent="#himPushGate{position:fixed;inset:0;z-index:2147483000;background:rgba(8,12,24,.94);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}#himPushGate .box{width:min(420px,100%);background:#fff;color:#151827;border-radius:22px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;font-family:system-ui,sans-serif}#himPushGate .ico{font-size:42px;margin-bottom:8px}#himPushGate h2{margin:0 0 8px;font-size:22px}#himPushGate p{margin:0 0 18px;color:#5c6273;line-height:1.55;font-size:14px}#himPushGate button{width:100%;border:0;border-radius:13px;padding:13px 16px;background:#6758f5;color:#fff;font:700 15px system-ui;cursor:pointer}#himPushGate .err{min-height:20px;margin:10px 0 0;color:#c62828;font-size:12px;line-height:1.4}#himPushGate[hidden]{display:none}";
+    document.head.appendChild(s);
+  }
+  function makeGate(){
+    if(overlay||!document.body)return;
+    addCss();
+    overlay=document.createElement("div");overlay.id="himPushGate";
+    overlay.innerHTML='<div class="box"><div class="ico">🔔</div><h2>Notifications Allow Karein</h2><p>HIM APP mein <b>Chat with Admin</b> aur <b>Group Discussion</b> ke naye messages ki notification paane ke liye notifications allow karein.</p><button type="button" id="himPushAllow">Allow Notifications</button><div class="err" id="himPushErr"></div></div>';
+    document.body.appendChild(overlay);
+    overlay.querySelector("#himPushAllow").addEventListener("click",requestAndRegister);
+  }
+  function hideGate(){if(overlay){overlay.remove();overlay=null;}}
+  function err(msg){const e=overlay&&overlay.querySelector("#himPushErr");if(e)e.textContent=msg||"Notifications enable nahi ho paayi. Dobara try karein.";}
+  function loadMessaging(){return new Promise((resolve,reject)=>{
+    if(window.firebase&&firebase.messaging){resolve();return;}
+    const old=document.querySelector('script[data-him-messaging="1"]');
+    if(old){old.addEventListener("load",()=>resolve(),{once:true});old.addEventListener("error",()=>reject(new Error("messaging sdk")),{once:true});return;}
+    const s=document.createElement("script");s.src=MSG_SDK;s.async=true;s.dataset.himMessaging="1";s.onload=()=>resolve();s.onerror=()=>reject(new Error("messaging sdk"));document.head.appendChild(s);
+  });}
+  async function saveToken(token){
+    const id=await himToken();if(!id||!token)throw new Error("login token unavailable");
+    const r=await fetch("/api/user-push-token",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id},body:JSON.stringify({token})});
+    if(!r.ok)throw new Error("token save failed");
+  }
+  async function registerPush(){
+    if(registering||!supported()||Notification.permission!=="granted")return false;
+    registering=true;
+    try{
+      await loadMessaging();
+      await new Promise((resolve,reject)=>{let n=0;const t=setInterval(()=>{n++;if(window.firebase&&firebase.apps&&firebase.apps.length){clearInterval(t);resolve();}else if(n>=40){clearInterval(t);reject(new Error("firebase not ready"));}},250);});
+      const reg=await navigator.serviceWorker.register("/sw.js?v=22",{scope:"/"});
+      await navigator.serviceWorker.ready;
+      const messaging=firebase.messaging();
+      const token=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+      if(!token)throw new Error("no token");
+      await saveToken(token);
+      try{localStorage.setItem(PUSH_FLAG,"1");}catch(e){}
+      if(messaging.onMessage&&!window.__himPushMessageBound){
+        window.__himPushMessageBound=true;
+        messaging.onMessage(payload=>{
+          const d=payload&&payload.data||{},n=payload&&payload.notification||{};
+          if(d.type!=="chat"&&d.type!=="group")return;
+          const title=String(n.title||(d.type==="group"?"Group Discussion":"Chat with Admin"));
+          const body=String(n.body||"").slice(0,180);if(!body)return;
+          try{if(Notification.permission==="granted")new Notification(title,{body,icon:"/icons/him-apps-bear.svg?v=3",badge:"/icons/him-apps-bear.svg?v=3",tag:"him-"+d.type,data:{url:d.url||"/chat.html"}});}catch(e){}
+        });
+      }
+      return true;
+    }catch(e){console.warn("HIM push registration:",e&&e.message||e);return false;}finally{registering=false;}
+  }
+  async function requestAndRegister(){
+    if(!supported()){err("Is browser mein web notifications supported nahi hain.");return;}
+    const btn=overlay&&overlay.querySelector("#himPushAllow");if(btn){btn.disabled=true;btn.textContent="Enabling...";}
+    try{
+      const p=await Notification.requestPermission();
+      if(p!=="granted"){err(p==="denied"?"Notifications blocked hain. Browser Site Settings mein Notifications Allow karein.":"Notifications allow karna zaroori hai.");return;}
+      const ok=await registerPush();
+      if(ok)hideGate();else err("Notification setup complete nahi hua. Internet check karke dobara try karein.");
+    }catch(e){err("Notification setup mein error aaya. Dobara try karein.");}
+    finally{if(btn){btn.disabled=false;btn.textContent="Allow Notifications";}}
+  }
+  async function boot(){
+    if(isAuthPage()||!logged()||!supported())return;
+    if(Notification.permission==="granted"){registerPush().catch(()=>{});return;}
+    makeGate();
+  }
+  window.himPushBoot=boot;
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
+})();
