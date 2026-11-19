@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v21";
+const CACHE = "him-app-v22";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "ts.js", "quiz-parser.js",
   "style.css", "data.js", "him.js", "nav.js", "manifest.json",
@@ -60,4 +60,23 @@ self.addEventListener("fetch", event => {
       return hit || net;
     }))
   );
+});
+
+
+self.addEventListener("push", event => {
+  let data={};
+  try{data=event.data?event.data.json():{}}catch(e){data={notification:{body:event.data?event.data.text():"New message"}}}
+  const n=data.notification||data.data||{};
+  const title=n.title||"HIM APP";
+  const options={body:n.body||"New message received.",icon:n.icon||"/icons/him-apps-bear.svg?v=3",badge:n.badge||"/icons/him-apps-bear.svg?v=3",tag:n.tag||"him-user-chat",renotify:true,data:{url:n.url||"/chat.html"}};
+  event.waitUntil(self.registration.showNotification(title,options));
+});
+self.addEventListener("notificationclick",event=>{
+  event.notification.close();
+  const url=(event.notification&&event.notification.data&&event.notification.data.url)||"/chat.html";
+  event.waitUntil((async()=>{
+    const all=await clients.matchAll({type:"window",includeUncontrolled:true});
+    for(const c of all){if("focus" in c){await c.focus();if("navigate" in c)await c.navigate(url);return;}}
+    if(clients.openWindow)await clients.openWindow(url);
+  })());
 });
