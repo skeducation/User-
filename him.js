@@ -1,10 +1,3 @@
-
-/* User notification permission gate */
-html.him-push-locked,html.him-push-locked body{overflow:hidden!important}
-#himUserPushGate{position:fixed;inset:0;z-index:100000;background:rgba(4,7,16,.88);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px}
-.him-push-gate-box{width:min(430px,100%);padding:24px 20px;border:1px solid var(--line,#334);border-radius:22px;background:var(--surface,#111827);color:var(--text,#fff);box-shadow:0 20px 60px rgba(0,0,0,.45);text-align:center}
-.him-push-gate-icon{font-size:44px;margin-bottom:8px}.him-push-gate-box h2{margin:0 0 9px;font-size:21px}.him-push-gate-box p{margin:0 0 18px;color:var(--muted,#9ca3af);font-size:13px;line-height:1.55}.him-push-gate-box button{width:100%;min-height:48px}.him-push-gate-box small{display:block;color:#ff8b8b;font-size:11px;line-height:1.4;margin-top:10px}
-
 /* HIM APP — configuration (him.js)  BY HIMANSHU
    No secrets in this file. Firebase config comes from Vercel Environment Variables via /api/config. */
 const firebaseConfig = window.__HIM_CONFIG || {};
@@ -113,69 +106,6 @@ function startAppPresence(user){
   },45000);
 }
 
-
-
-/* ---------- User push notifications ---------- */
-const HIM_USER_VAPID_KEY="BOyazibgRwkUq1Psr641c5yWb4Z_uJ1s8Sz6sKFG0oOk99HpU6RT4QFmXUtrnz61gpxPfKUPH_wiejRJdcFr8AU";
-const HIM_PUSH_FLAG="him_user_push_granted_v1";
-let _himPushBusy=false;
-function himPushPage(){
-  return !/\/(login|signup)\.html$/i.test(location.pathname);
-}
-async function himLoadMessaging(){
-  if(typeof firebase==="undefined")throw new Error("Firebase unavailable");
-  if(firebase.messaging)return firebase.messaging();
-  await new Promise((resolve,reject)=>{
-    const s=document.createElement("script");s.src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js";s.async=true;
-    s.onload=resolve;s.onerror=()=>reject(new Error("Firebase Messaging load failed"));document.head.appendChild(s);
-  });
-  if(!firebase.messaging)throw new Error("Firebase Messaging unavailable");
-  return firebase.messaging();
-}
-async function himRegisterPush(){
-  if(!("Notification" in window)||!("serviceWorker" in navigator))throw new Error("Notifications are not supported in this browser.");
-  if(Notification.permission!=="granted")throw new Error("Notification permission was not granted.");
-  const messaging=await himLoadMessaging();
-  const reg=await navigator.serviceWorker.register("/sw.js");
-  await navigator.serviceWorker.ready;
-  const token=await messaging.getToken({vapidKey:HIM_USER_VAPID_KEY,serviceWorkerRegistration:reg});
-  if(!token)throw new Error("Could not create notification token.");
-  const r=await fetch("/api/user-push-token",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+(await himToken())},body:JSON.stringify({token}),keepalive:true});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok||!j.ok)throw new Error(j.error||"Could not save notification permission.");
-  try{localStorage.setItem(HIM_PUSH_FLAG,"1")}catch(e){}
-  return true;
-}
-function himPushOverlay(){
-  if(!himPushPage()||!isLoggedIn())return;
-  if("Notification" in window&&Notification.permission==="granted"){
-    himRegisterPush().catch(()=>{});
-    return;
-  }
-  let old=document.getElementById("himUserPushGate");if(old)old.remove();
-  const ov=document.createElement("div");ov.id="himUserPushGate";
-  ov.innerHTML='<div class="him-push-gate-box"><div class="him-push-gate-icon">🔔</div><h2>Notifications Allow Karein</h2><p>HIM APP ke <b>Chat with Admin</b> aur <b>Group Discussion</b> ke naye messages ki notification paane ke liye notification permission allow karna zaroori hai.</p><button type="button" id="himUserPushAllow" class="primary">🔔 Allow Notifications</button><small id="himUserPushErr"></small></div>';
-  document.body.appendChild(ov);
-  document.documentElement.classList.add("him-push-locked");
-  const btn=document.getElementById("himUserPushAllow"),err=document.getElementById("himUserPushErr");
-  btn.onclick=async()=>{
-    if(_himPushBusy)return;
-    _himPushBusy=true;btn.disabled=true;btn.textContent="Allowing…";err.textContent="";
-    try{
-      if(!("Notification" in window))throw new Error("Is browser me notifications supported nahi hain.");
-      const p=await Notification.requestPermission();
-      if(p!=="granted")throw new Error("Notification permission allow nahi hua. Browser/site settings me Notifications ko Allow karein.");
-      await himRegisterPush();
-      ov.remove();document.documentElement.classList.remove("him-push-locked");
-    }catch(e){err.textContent=e.message||"Notification setup failed.";btn.disabled=false;btn.textContent="🔔 Allow Notifications";}
-    finally{_himPushBusy=false;}
-  };
-}
-(function(){
-  if(!himPushPage())return;
-  const run=()=>setTimeout(himPushOverlay,350);
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run,{once:true});else run();
-})();
 
 const APP_NAME = "HIM APP";
 const APP_BY = "BY HIMANSHU";
