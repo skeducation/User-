@@ -55,14 +55,27 @@ document.addEventListener("DOMContentLoaded",async function(){
    document.getElementById("toVerify").onclick=showVerify;
  }
  async function showVerify(){
-   root.innerHTML='<section class="page-card vip-flow-card"><h2>🧾 Payment Verification</h2><p class="vip-flow-sub">Step 2 — selected subscription ki payment ka screenshot upload karein.</p><div class="vip-selected-plan"><div><b>Selected Subscription</b><span>'+esc(selected?.name||'VIP')+' · ₹'+esc(selected?.price||0)+' · '+(selected?.lifetime?'Lifetime':esc(selected?.validityDays||1)+' days')+'</span></div></div><div class="vip-upload-box"><b>Payment kar diye</b><p>Payment screenshot gallery se select karein. Admin screenshot dekhkar verify karega.</p><input id="vipScreenshot" type="file" accept="image/*"><div id="vipScreenshotPreview" style="margin-top:10px"></div><div id="vipUploadStatus" class="vip-upload-status"></div></div><div class="vip-action-row"><button class="secondary" id="backPay">← Payment</button><button class="primary" id="submitPayment">Upload & Continue</button></div></section>';
+   root.innerHTML='<section class="page-card vip-flow-card"><h2>🧾 Payment Verification</h2><p class="vip-flow-sub">Step 2 — selected subscription ki payment ka screenshot upload karein.</p><div class="vip-selected-plan"><div><b>Selected Subscription</b><span>'+esc(selected?.name||'VIP')+' · ₹'+esc(selected?.price||0)+' · '+(selected?.lifetime?'Lifetime':esc(selected?.validityDays||1)+' days')+'</span></div></div><div class="vip-upload-box"><b>Payment kar diye</b><p>Payment screenshot gallery se select karein. Admin screenshot dekhkar verify karega.</p><input id="vipScreenshot" type="file" accept="image/*"><input id="vipTransactionRef" class="vip-key-input" maxlength="40" placeholder="UTR / Transaction ID (required)" autocomplete="off" style="margin-top:10px"><div id="vipScreenshotPreview" style="margin-top:10px"></div><div id="vipUploadStatus" class="vip-upload-status"></div></div><div class="vip-action-row"><button class="secondary" id="backPay">← Payment</button><button class="primary" id="submitPayment">Upload & Continue</button></div></section>';
    document.getElementById("backPay").onclick=()=>showPayment();
    document.getElementById("submitPayment").onclick=async()=>{
-     const file=document.getElementById("vipScreenshot").files?.[0],st=document.getElementById("vipUploadStatus"),btn=document.getElementById("submitPayment");
+     const file=document.getElementById("vipScreenshot").files?.[0],ref=document.getElementById("vipTransactionRef").value.trim(),st=document.getElementById("vipUploadStatus"),btn=document.getElementById("submitPayment");
      if(!file){st.textContent="Payment screenshot select karein.";return}
-     if(!file.type.startsWith("image/")||file.size>4*1024*1024){st.textContent="Image 4 MB se chhoti honi chahiye.";return}
-     btn.disabled=true;st.textContent="Screenshot upload ho raha hai…";
-     try{uploadedUrl=await uploadImageFile(file);await call({action:"submitPayment",planId:selected.id,apkId:scope==="single"?apkId:"",screenshotUrl:uploadedUrl});st.textContent="✅ Screenshot Admin Panel me save ho gaya. Ab Admin verify karke VIP Key generate karega.";setTimeout(showKey,500)}catch(e){st.textContent=e.code==="plan_unavailable"?"Plan unavailable hai.":(e.message||"Upload failed.")}finally{btn.disabled=false}
+     if(!file.type.startsWith("image/")||file.size>4*1024*1024){st.textContent="JPG/PNG image 4 MB se chhoti honi chahiye.";return}
+     if(!/^[A-Za-z0-9][A-Za-z0-9._-]{5,39}$/.test(ref)){st.textContent="Valid UTR / Transaction ID enter karein.";return}
+     btn.disabled=true;st.textContent="Screenshot check ho raha hai…";
+     try{
+       const dims=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>reject(new Error("invalid_image"));im.src=URL.createObjectURL(file)});
+       if(dims.w<300||dims.h<300){throw Object.assign(new Error("image_too_small"),{code:"image_too_small"})}
+       const buf=await file.arrayBuffer(),digest=await crypto.subtle.digest("SHA-256",buf),hash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
+       st.textContent="Screenshot upload ho raha hai…";
+       uploadedUrl=await uploadImageFile(file);
+       await call({action:"submitPayment",planId:selected.id,apkId:scope==="single"?apkId:"",screenshotUrl:uploadedUrl,screenshotHash:hash,transactionRef:ref});
+       st.textContent="✅ Request submit ho gayi. Admin payment verify karega.";
+       setTimeout(showKey,500);
+     }catch(e){
+       const m={plan_unavailable:"Plan unavailable hai.",pending_request:"Aapki ek payment request already pending hai.",duplicate_screenshot:"Ye screenshot pehle submit ho chuka hai.",invalid_transaction_ref:"Valid UTR / Transaction ID enter karein.",image_too_small:"Ye image payment screenshot ke liye bahut chhoti hai.",invalid_image:"Image open nahi ho pa rahi hai."};
+       st.textContent=m[e.code]||(e.message||"Upload failed. Please try again.");
+     }finally{btn.disabled=false}
    };
  }
  function showKey(){
