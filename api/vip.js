@@ -62,13 +62,29 @@ export default async function handler(req,res){
 
     if(action==='submitPayment'){
       const planId=clean(b.planId,120),apkId=clean(b.apkId,120),screenshotUrl=clean(b.screenshotUrl,2000);
-      if(!/^[-\w]{1,120}$/.test(planId)||!/^https:\/\//i.test(screenshotUrl))return res.status(400).json({ok:false,error:'invalid_payment_request'});
+      const screenshotHash=clean(b.screenshotHash,64).toLowerCase(),paymentText=clean(b.paymentText,12000);
+      if(!/^[-\\w]{1,120}$/.test(planId)||!/^https:\\/\\//i.test(screenshotUrl)||!/^[a-f0-9]{64}$/.test(screenshotHash))
+        return res.status(400).json({ok:false,error:'invalid_payment_request'});
       const plan=await dbGet('vipSubscriptions/'+planId);
       if(!plan||plan.active===false)return res.status(403).json({ok:false,error:'plan_unavailable'});
       const planScope=plan.scope==='all'?'all':'single';
       if(planScope==='single'&&String(plan.apkId||'')!==apkId)return res.status(403).json({ok:false,error:'wrong_batch'});
-      const reqData={userId:u.uid,userEmail:u.email||'',planId,planName:clean(plan.name,80),price:Number(plan.price)||0,
-        scope:planScope,apkId:planScope==='all'?'':apkId,screenshotUrl,createdAt:new Date().toISOString(),
+      const ocr=paymentText.replace(/,/g,'').toLowerCase();
+      const paymentSignal=/(upi|utr|transaction|txn|paid|payment|successful|success|completed|credited|debited|bank|gpay|google pay|phonepe|paytm|bhim|razorpay|cashfree|transfer|sent to|received)/i.test(ocr);
+      const price=Number(plan.price)||0;
+      const amounts=[...ocr.matchAll(/(?:rs\\.?|inr|₹)?\\s*(\\d{1,7}(?:\\.\\d{1,2})?)/gi)].map(m=>Number(m[1])).filter(Number.isFinite);
+      const amountSignal=price<=0||amounts.some(v=>Math.abs(v-price)<0.01);
+      if(!paymentSignal)return res.status(400).json({ok:false,error:'payment_screenshot_required'});
+      if(!amountSignal)return res.status(400).json({ok:false,error:'payment_amount_mismatch'});
+      const allRequests=await dbGet('vipPaymentRequests')||{};
+      const rows=Object.values(allRequests).filter(x=>x&&typeof x==='object');
+      const now=Date.now(),dayAgo=now-24*60*60*1000;
+      if(rows.some(x=>x.userId===u.uid&&x.status==='pending'))return res.status(409).json({ok:false,error:'pending_payment_request'});
+      if(rows.some(x=>x.screenshotHash===screenshotHash))return res.status(409).json({ok:false,error:'duplicate_payment_screenshot'});
+      if(rows.filter(x=>x.userId===u.uid&&Date.parse(x.createdAt||'')>=dayAgo).length>=3)return res.status(429).json({ok:false,error:'too_many_payment_requests'});
+      const reqData={userId:u.uid,userEmail:u.email||'',planId,planName:clean(plan.name,80),price,
+        scope:planScope,apkId:planScope==='all'?'':apkId,screenshotUrl,screenshotHash,
+        paymentText:clean(paymentText,4000),createdAt:new Date().toISOString(),
         status:'pending',reviewedAt:'',reviewedBy:'',keyId:''};
       const requestId=crypto.randomBytes(12).toString('hex'); await dbSet('vipPaymentRequests/'+requestId,reqData);
       // Payment submission must stay fast; FCM notification is best-effort and non-blocking.
