@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   if((r.status===401||j.error==="login_required")&&authToken){authToken=await himToken();if(authToken){const rr=await fetch("/api/vip",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken},body:JSON.stringify(body)});const jj=await rr.json().catch(()=>({}));if(rr.ok&&jj.ok)return jj;}}
   if(!r.ok||!j.ok)throw Object.assign(new Error(j.error||"failed"),{code:j.error,status:r.status});return j;
 };
- const openTarget=async()=>{if(scope!=="single"||!apkId)return false;try{const j=await call({action:"open",apkId,deviceId:deviceId(),platform:platform()});if(j.url){location.href=j.url;return true}}catch(e){}return false};
+ const openTarget=async()=>{if(scope!=="single"||!apkId)return false;try{const access=await call({action:"myAccess"});const active=(access.access||[]).some(x=>x.active&&x.status==="active"&&(x.apkId===apkId||x.apkId==="all"));if(!active)return false;const out=await call({action:"open",apkId,deviceId:deviceId(),platform:platform()});if(out.url){location.replace(out.url);return true}return false}catch(e){console.warn("VIP open:",e&&e.code||e);return false;}};
  if(scope==="all"){try{await call({action:"checkAll",deviceId:deviceId(),platform:platform()});location.href="apks.html";return}catch(e){}}
  if(scope==="single"&&!apkId){root.innerHTML='<div class="page-card"><h2>VIP site not found</h2><button class="primary" onclick="nav(\'apks.html\')">Back to sites</button></div>';return}
  if(await openTarget())return;
