@@ -1,52 +1,11 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>VIP Access · HIM APP</title><meta name="theme-color" content="#0A0A18"><link rel="icon" href="icons/him-exact-128.svg?v=20261116-2"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script></head><body><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-apps-bear.svg?v=3" width="36" height="36" alt="HIM APP"><div><span>VIP ACCESS</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" onclick="history.length>1?history.back():(location.href='index.html')" aria-label="Back">←</button></header><main class="content vip-page"><div id="vipRoot"><section class="page-card vip-flow-card"><div class="vip-flow-icon">⏳</div><h2>VIP Access</h2><p class="vip-flow-sub">VIP page load ho raha hai…</p></section></div></main></div><div id="toast"></div><script>
-(function(){
- const ready = window.__vipAuthReady = new Promise(r=>window.__vipAuthResolve=r);
- let vipAuth=null,vipDb=null;
- const wait=ms=>new Promise(r=>setTimeout(r,ms));
- async function bootAuth(){
-   try{
-     const cfg=window.__HIM_CONFIG||{};
-     for(let n=0;n<40&&typeof firebase==="undefined";n++)await wait(250); if(typeof firebase==="undefined"){window.__vipAuthResolve();return;}
-     if(!firebase.apps.length) firebase.initializeApp(cfg);
-     vipAuth=firebase.auth();
-     vipDb=firebase.database();
-     vipAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
-     await new Promise(resolve=>{
-       let done=false;
-       const finish=()=>{if(done)return;done=true;resolve()};
-       const unsub=vipAuth.onAuthStateChanged(()=>{finish();try{unsub()}catch(e){}});
-       setTimeout(finish,8000);
-     });
-   }catch(e){}
-   window.__vipAuthResolve();
- }
- window.vipToken=async function(){
-   try{await ready;return vipAuth&&vipAuth.currentUser?await vipAuth.currentUser.getIdToken():''}catch(e){return''}
- };
- window.vipUploadImage=async function(file){
-   if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
-   const r=await fetch("/api/upload-image",{method:"POST",headers:{"Content-Type":file.type||"application/octet-stream"},body:file});
-   const j=await r.json().catch(()=>({}));
-   if(r.ok&&j.ok&&j.url)return j.url;
-   throw new Error(j.error||"Image upload failed.");
- };
- window.vipWatchBlocked=function(){
-   try{
-     const u=vipAuth&&vipAuth.currentUser;if(!u||!vipDb)return;
-     ["users/"+u.uid+"/blocked","blocked_users/"+u.uid].forEach(path=>vipDb.ref(path).on("value",s=>{
-       if(s.val()===true){try{vipAuth.signOut()}catch(e){};alert("🚫 The admin has blocked your account.");location.href="signup.html";}
-     }));
-   }catch(e){}
- };
- bootAuth();
-})();
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>VIP Access · HIM APP</title><meta name="theme-color" content="#0A0A18"><link rel="icon" href="icons/him-exact-128.svg?v=20261116-2"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js?v=20261118-10"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script></head><body><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-apps-bear.svg?v=3" width="36" height="36" alt="HIM APP"><div><span>VIP ACCESS</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" onclick="history.length>1?history.back():(location.href='index.html')" aria-label="Back">←</button></header><main class="content vip-page"><div id="vipRoot"></div></main></div><div id="toast"></div><script>
 document.addEventListener("DOMContentLoaded",async function(){
  const root=document.getElementById("vipRoot");
  if(!root)return;
- await window.__vipAuthReady;
- const token=await vipToken();
+ try{await window.himAuthReady}catch(e){}
+ const token=await himToken();
  if(!token){root.innerHTML='<section class="page-card vip-flow-card"><div class="vip-flow-icon">🔐</div><h2>Login required</h2><p class="vip-flow-sub">VIP Access use karne ke liye pehle HIM APP me login karein.</p><button class="primary" type="button" onclick="location.href=\'login.html\'">Login</button></section>';return}
- try{vipWatchBlocked()}catch(e){}
+ try{idle(watchBlocked,2000)}catch(e){}
  const qs=new URLSearchParams(location.search);
  const apkId=String(qs.get("apkId")||"").trim(),scope=qs.get("scope")==="all"?"all":"single";
  let cfg=null,selected=null,uploadedUrl="",authToken=token;
@@ -54,11 +13,11 @@ document.addEventListener("DOMContentLoaded",async function(){
  const deviceId=()=>{let d=localStorage.getItem("him_vip_device");if(!d){d=(crypto.randomUUID?crypto.randomUUID():"dev_"+Date.now()+"_"+Math.random().toString(36).slice(2));localStorage.setItem("him_vip_device",d)}return d};
  const platform=()=>/Android/i.test(navigator.userAgent)?"android":/iPhone|iPad|iPod/i.test(navigator.userAgent)?"ios":"web";
  const call=async(body)=>{
-  if(!authToken)authToken=await vipToken();
+  if(!authToken)authToken=await himToken();
   if(!authToken)throw Object.assign(new Error("login_required"),{code:"login_required"});
   const r=await fetch("/api/vip",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));
-  if((r.status===401||j.error==="login_required")&&authToken){authToken=await vipToken();if(authToken){const rr=await fetch("/api/vip",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken},body:JSON.stringify(body)});const jj=await rr.json().catch(()=>({}));if(rr.ok&&jj.ok)return jj;}}
+  if((r.status===401||j.error==="login_required")&&authToken){authToken=await himToken();if(authToken){const rr=await fetch("/api/vip",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken},body:JSON.stringify(body)});const jj=await rr.json().catch(()=>({}));if(rr.ok&&jj.ok)return jj;}}
   if(!r.ok||!j.ok)throw Object.assign(new Error(j.error||"failed"),{code:j.error,status:r.status});return j;
 };
  const openTarget=async()=>{if(scope!=="single"||!apkId)return false;try{const j=await call({action:"open",apkId,deviceId:deviceId(),platform:platform()});if(j.url){location.href=j.url;return true}}catch(e){}return false};
@@ -97,7 +56,7 @@ document.addEventListener("DOMContentLoaded",async function(){
      if(!file){st.textContent="Payment screenshot select karein.";return}
      if(!file.type.startsWith("image/")||file.size>4*1024*1024){st.textContent="Image 4 MB se chhoti honi chahiye.";return}
      btn.disabled=true;st.textContent="Screenshot upload ho raha hai…";
-     try{uploadedUrl=await vipUploadImage(file);await call({action:"submitPayment",planId:selected.id,apkId:scope==="single"?apkId:"",screenshotUrl:uploadedUrl});st.textContent="✅ Screenshot Admin Panel me save ho gaya. Ab Admin verify karke VIP Key generate karega.";setTimeout(showKey,500)}catch(e){st.textContent=e.code==="plan_unavailable"?"Plan unavailable hai.":(e.message||"Upload failed.")}finally{btn.disabled=false}
+     try{uploadedUrl=await uploadImageFile(file);await call({action:"submitPayment",planId:selected.id,apkId:scope==="single"?apkId:"",screenshotUrl:uploadedUrl});st.textContent="✅ Screenshot Admin Panel me save ho gaya. Ab Admin verify karke VIP Key generate karega.";setTimeout(showKey,500)}catch(e){st.textContent=e.code==="plan_unavailable"?"Plan unavailable hai.":(e.message||"Upload failed.")}finally{btn.disabled=false}
    };
  }
  function showKey(){
