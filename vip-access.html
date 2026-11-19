@@ -2,8 +2,14 @@
 document.addEventListener("DOMContentLoaded",async function(){
  const root=document.getElementById("vipRoot");
  if(!root)return;
- try{await window.himAuthReady}catch(e){}
- const token=await himToken();
+ root.innerHTML='<section class="page-card vip-flow-card"><div class="vip-flow-icon">⏳</div><h2>VIP Access</h2><p class="vip-flow-sub">VIP page load ho raha hai…</p></section>';
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ try{await Promise.race([window.himAuthReady,wait(3000)])}catch(e){}
+ let token="";
+ try{token=await Promise.race([himToken(),wait(2500)])}catch(e){}
+ if(!token){
+   try{if(typeof firebase!=="undefined"&&firebase.auth&&firebase.auth().currentUser)token=await firebase.auth().currentUser.getIdToken()}catch(e){}
+ }
  if(!token){root.innerHTML='<section class="page-card vip-flow-card"><div class="vip-flow-icon">🔐</div><h2>Login required</h2><p class="vip-flow-sub">VIP Access use karne ke liye pehle HIM APP me login karein.</p><button class="primary" type="button" onclick="location.href=\'login.html\'">Login</button></section>';return}
  try{idle(watchBlocked,2000)}catch(e){}
  const qs=new URLSearchParams(location.search);
@@ -62,7 +68,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    const amountMatches=(text,price)=>{
      const n=Number(price)||0;if(!n)return true;
      const t=normalizeOcr(text).replace(/,/g,"");
-     const vals=[...t.matchAll(/(?:rs\\.?|inr|₹)?\\s*(\\d{1,7}(?:\\.\\d{1,2})?)/gi)].map(m=>Number(m[1])).filter(Number.isFinite);
+     const vals=[...t.matchAll(/(?:rs\.?|inr|₹)?\s*(\d{1,7}(?:\.\d{1,2})?)/gi)].map(m=>Number(m[1])).filter(Number.isFinite);
      return vals.some(v=>Math.abs(v-n)<0.01);
    };
    async function sha256File(file){
