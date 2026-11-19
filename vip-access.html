@@ -6,7 +6,7 @@
  async function bootAuth(){
    try{
      const cfg=window.__HIM_CONFIG||{};
-     if(typeof firebase==="undefined"){window.__vipAuthResolve();return;}
+     for(let n=0;n<40&&typeof firebase==="undefined";n++)await wait(250); if(typeof firebase==="undefined"){window.__vipAuthResolve();return;}
      if(!firebase.apps.length) firebase.initializeApp(cfg);
      vipAuth=firebase.auth();
      vipDb=firebase.database();
