@@ -233,7 +233,8 @@ if(requireApp()){
      box.innerHTML=j.access.map(x=>{
        const exp=x.lifetime?"Lifetime":(x.expiresAt?new Date(x.expiresAt).toLocaleString():"—");
        const active=x.active&&x.status==="active";
-       return '<div class="pf-row"><div class="pf-ic">'+icon("crown",20)+'</div><div class="pf-t"><b>'+esc(x.siteName||"VIP Site")+'</b><small>'+esc(x.planName||"VIP")+' · '+esc(exp)+' · '+esc(active?"Active":"Blocked / Expired")+'</small></div><span class="pf-go">›</span></div>';
+       const target=x.apkId&&x.apkId!=="all"?("vip-access.html?v=20261119-1&apkId="+encodeURIComponent(x.apkId)):"vip-access.html?v=20261119-1&scope=all";
+       return '<a class="pf-row" href="'+target+'" style="text-decoration:none;color:inherit"><div class="pf-ic">'+icon("crown",20)+'</div><div class="pf-t"><b>'+esc(x.siteName||"VIP Site")+'</b><small>'+esc(x.planName||"VIP")+' · '+esc(exp)+' · '+esc(active?"Active":"Blocked / Expired")+'</small></div><span class="pf-go">›</span></a>';
      }).join("");
    }catch(e){box.innerHTML='<p class="pf-p">VIP access details load nahi ho paaye.</p>'}
  }
