@@ -18,7 +18,7 @@ body{display:flex;flex-direction:column}
 .reload{font-size:23px!important}
 .home{width:auto!important;padding:0 15px!important;border:1px solid #8c6318!important;color:#f1a929!important;border-radius:25px!important;font-size:15px!important;font-weight:700}
 .progress{height:2px;background:transparent;position:relative}
-.progress:before{content:"";position:absolute;left:0;top:0;height:100%;width:0;background:#f3a41e;transition:width .2s ease}
+.progress span{display:block;height:100%;width:0;background:#f3a41e;transition:width .2s ease}
 .viewer{position:relative;flex:1;min-height:0;background:#fff}
 #page{width:100%;height:100%;border:0;display:block;background:#fff}
 .state{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#f7f7f8;color:#333;text-align:center;padding:24px;z-index:2}
@@ -39,7 +39,7 @@ body{display:flex;flex-direction:column}
   <button type="button" class="reload" aria-label="Reload" id="reload">↻</button>
   <button type="button" class="home" id="home">⌂ HOME</button>
 </header>
-<div class="progress" id="progress"></div>
+<div class="progress" id="progress"><span></span></div>
 <main class="viewer">
   <iframe id="page" title="HIM APP in-app page"
     allow="autoplay; fullscreen; picture-in-picture; clipboard-read; clipboard-write; payment"
@@ -63,7 +63,7 @@ body{display:flex;flex-direction:column}
   url=valid(url);
   if(!url){state.innerHTML='<div class="box"><b>Link unavailable</b><p>The destination link is missing or invalid.</p><button type="button" id="goHome">Go Home</button></div>';document.getElementById("goHome").onclick=()=>location.href="index.html";return}
   let timer=setTimeout(()=>{state.hidden=true;warn.classList.add("show")},15000);
-  function done(){clearTimeout(timer);state.hidden=true;progress.style.setProperty("background","#f3a41e");progress.firstElementChild.style.width="100%";setTimeout(()=>{progress.style.background="transparent"},250)}
+  function done(){clearTimeout(timer);state.hidden=true;progress.firstElementChild.style.width="100%"}
   frame.addEventListener("load",done,{passive:true});
   frame.src=url;
   document.getElementById("back").onclick=()=>{try{if(frame.contentWindow&&frame.contentWindow.history.length>1){frame.contentWindow.history.back();return}}catch(e){} history.back()};
