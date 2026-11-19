@@ -421,7 +421,7 @@ function apkCard(x){
   const url=safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
   const action=vip
     ? `<a class="a-dl vip-link" href="vip-access.html?v=20261118-3&apkId=${encodeURIComponent(x.id)}" data-vip="1" data-apk-id="${esc(x.id)}" data-apk-name="${esc(x.name)}">${icon("crown",18)} VIP Access</a>`
-    : (url?`<a class="a-dl" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>');
+    : (url?`<a class="a-dl" href="${esc(url)}" data-inapp-url="${esc(url)}">${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>');
   return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3><div class="a-meta"><span class="a-chip">MOD</span>${x.size?`<span class="a-chip g">${esc(x.size)}</span>`:""}${vip?'<span class="a-chip y">👑 VIP</span>':""}${x.pin?'<span class="a-chip y">★ Featured</span>':""}</div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button></div>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${action}</article>`;
 }
 function bindApkList(list){
@@ -443,6 +443,34 @@ function bindApkList(list){
 }
 
 
+
+/* In-app link viewer: keep the real destination out of the browser URL bar.
+   The target is stored only in sessionStorage, then loaded by in-app.html.
+   This is non-blocking: the main HIM APP page is never replaced by a network request. */
+window.openInAppViewer = function(url, title){
+  const clean=safeUrl(url);
+  if(!clean)return false;
+  try{
+    sessionStorage.setItem("him_inapp_url",clean);
+    sessionStorage.setItem("him_inapp_title",String(title||"HIM APP").slice(0,80));
+    location.href="in-app.html?v=1";
+    return true;
+  }catch(e){
+    try{window.open(clean,"_blank","noopener,noreferrer");}catch(_){}
+    return false;
+  }
+};
+
+/* Intercept only HIM APK download cards. Other external links (Telegram, etc.)
+   keep their existing browser-native behavior. */
+document.addEventListener("click",function(e){
+  const a=e.target&&e.target.closest?e.target.closest("a.a-dl[data-inapp-url]"):null;
+  if(!a)return;
+  const u=a.getAttribute("data-inapp-url");
+  if(!u)return;
+  e.preventDefault();
+  openInAppViewer(u,a.dataset.apkName||a.textContent.trim()||"HIM APP");
+},{passive:false});
 
 /* External links intentionally use their real <a href> + target="_blank".
    Do not globally intercept clicks: browser-native navigation preserves the exact
