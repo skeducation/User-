@@ -2,8 +2,10 @@
 document.addEventListener("DOMContentLoaded",async function(){
  const root=document.getElementById("vipRoot");
  if(!root)return;
- try{await window.himAuthReady}catch(e){}
- const token=await himToken();
+ root.innerHTML='<section class="page-card vip-flow-card"><div class="vip-flow-icon">⏳</div><h2>VIP Access</h2><p class="vip-flow-sub">VIP page load ho raha hai…</p></section>';
+ try{await Promise.race([window.himAuthReady,new Promise(r=>setTimeout(r,8000))])}catch(e){}
+ let token="";
+ try{token=await Promise.race([himToken(),new Promise(r=>setTimeout(r,2500))])}catch(e){}
  if(!token){root.innerHTML='<section class="page-card vip-flow-card"><div class="vip-flow-icon">🔐</div><h2>Login required</h2><p class="vip-flow-sub">VIP Access use karne ke liye pehle HIM APP me login karein.</p><button class="primary" type="button" onclick="location.href=\'login.html\'">Login</button></section>';return}
  try{idle(watchBlocked,2000)}catch(e){}
  const qs=new URLSearchParams(location.search);
