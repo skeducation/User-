@@ -620,6 +620,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const p=await Notification.requestPermission();
       if(p!=="granted"){showMsg(p==="denied"?"Notifications blocked hain.":"Permission allow nahi hui.");return;}
+      // Browser permission is granted once; never ask the user again.
+      try{localStorage.setItem("him_push_enabled","1")}catch(e){}
+      hideBar();
       await registerPush();
     }catch(e){showMsg("Notification permission mein error aaya. Retry karein.");}
     finally{if(btn)btn.disabled=false;}
@@ -637,12 +640,14 @@ document.addEventListener("DOMContentLoaded", () => {
           ]);
         }
         if(Notification.permission==="granted"){
+          try{localStorage.setItem("him_push_enabled","1")}catch(e){}
+          hideBar();
           registerPush().catch(()=>{});
           return;
         }
         if(Notification.permission==="denied")return;
         if(!logged())return;
-        if(sessionStorage.getItem("him_push_bar_closed")==="1")return;
+        if(localStorage.getItem("him_push_enabled")==="1")return;
         addBar();
       }catch(e){}
     },1400);
