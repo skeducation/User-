@@ -117,6 +117,18 @@ document.addEventListener("DOMContentLoaded",function(){
    const data={uid,sender_name:name,timestamp:new Date().toISOString(),kind:pendingPhoto?"photo":"text",text:text|| (pendingPhoto?"📷 Photo":"")};
    if(pendingPhoto){const url=await uploadImageFile(pendingPhoto);data.photo_url=url}
    await messages.push(data);
+   // Notify Admin browser + Telegram bot + other registered user browsers
+   // without making the group message wait for notification delivery.
+   try {
+    const currentUser = typeof himAuth !== "undefined" && himAuth.currentUser;
+    if (currentUser) {
+      const idToken = await currentUser.getIdToken();
+      void fetch("/api/login-alert", {
+        method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
+        body:JSON.stringify({type:"group",message:data.text}), keepalive:true
+      }).catch(()=>{});
+    }
+   } catch(e) {}
    input.value="";clearPhoto();
   }catch(e){toast(e.message||"Message send failed","error")}
   finally{btn.disabled=false}
