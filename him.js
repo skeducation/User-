@@ -567,7 +567,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const user=himAuth&&himAuth.currentUser;
     if(!user)throw new Error("login_required");
     const id=await user.getIdToken(true);
-    const r=await fetch("/api/user-push-token",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id},body:JSON.stringify({token})});
+    const r=await fetch("/api/telegram",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id},body:JSON.stringify({type:"push-token",token})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error(j.error||"token_save_failed");
   }
