@@ -110,11 +110,13 @@ document.addEventListener("DOMContentLoaded",async function(){
        await verifyPaymentScreenshot(file,selected?.price,ref);
        st.textContent="Screenshot upload ho raha hai…";
        uploadedUrl=await uploadImageFile(file);
-       await call({action:"submitPayment",planId:selected.id,apkId:scope==="single"?apkId:"",screenshotUrl:uploadedUrl,screenshotHash:hash,transactionRef:ref});
+       const mobileNumber=String(localStorage.getItem("him_vip_mobile")||"").replace(/\D/g,"");
+       if(!/^[6-9]\d{9}$/.test(mobileNumber)){throw Object.assign(new Error("invalid_mobile"),{code:"invalid_mobile"})}
+       await call({action:"submitPayment",planId:selected.id,apkId:scope==="single"?apkId:"",mobileNumber,screenshotUrl:uploadedUrl,screenshotHash:hash,transactionRef:ref});
        st.textContent="✅ Request submit ho gayi. Admin payment verify karega.";
        setTimeout(showKey,500);
      }catch(e){
-       const m={plan_unavailable:"Plan unavailable hai.",pending_request:"Aapki ek payment request already pending hai.",duplicate_screenshot:"Ye screenshot pehle submit ho chuka hai.",invalid_transaction_ref:"Valid UTR / Transaction ID enter karein.",image_too_small:"Ye image payment screenshot ke liye bahut chhoti hai.",invalid_image:"Image open nahi ho pa rahi hai.",not_payment_screenshot:"Ye payment screenshot nahi lag raha. Payment ka actual screenshot select karein jisme amount aur transaction details clearly dikh rahi hon.",ocr_timeout:"Screenshot verify hone me time lag raha hai. Dobara try karein.",ocr_unavailable:"Payment screenshot verification abhi available nahi hai. Dobara try karein."};
+       const m={invalid_mobile:"Valid 10-digit mobile number enter karein.",plan_unavailable:"Plan unavailable hai.",pending_request:"Aapki ek payment request already pending hai.",duplicate_screenshot:"Ye screenshot pehle submit ho chuka hai.",invalid_transaction_ref:"Valid UTR / Transaction ID enter karein.",image_too_small:"Ye image payment screenshot ke liye bahut chhoti hai.",invalid_image:"Image open nahi ho pa rahi hai.",not_payment_screenshot:"Ye payment screenshot nahi lag raha. Payment ka actual screenshot select karein jisme amount aur transaction details clearly dikh rahi hon.",ocr_timeout:"Screenshot verify hone me time lag raha hai. Dobara try karein.",ocr_unavailable:"Payment screenshot verification abhi available nahi hai. Dobara try karein."};
        st.textContent=m[e.code]||(e.message||"Upload failed. Please try again.");
      }finally{btn.disabled=false}
    };
