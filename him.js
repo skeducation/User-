@@ -606,7 +606,7 @@ document.addEventListener("DOMContentLoaded", () => {
   async function saveToken(token){
     const user=himAuth&&himAuth.currentUser;
     if(!user)throw new Error("login_required");
-    const id=await user.getIdToken(true);
+    const id=await user.getIdToken();
     const r=await fetch("/api/telegram",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id},body:JSON.stringify({type:"push-token",token})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error(j.error||"token_save_failed");
@@ -621,11 +621,28 @@ document.addEventListener("DOMContentLoaded", () => {
       await loadMessaging();
       if(!(await waitFirebase()))throw new Error("firebase_not_ready");
       if(firebase.messaging.isSupported&&!(await firebase.messaging.isSupported()))throw new Error("messaging_unsupported");
-      const reg=await navigator.serviceWorker.register("/sw.js?v=25",{scope:"/"});
-      await navigator.serviceWorker.ready;
-      const messaging=firebase.messaging();
-      const token=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
-      if(!token)throw new Error("no_token");
+      let reg;
+      let token="";
+      let lastErr=null;
+      // Mobile Chrome can keep an older service-worker registration alive after a
+      // deploy. Refresh it once and retry FCM token creation before showing an error.
+      for(let attempt=0;attempt<2&&!token;attempt++){
+        try{
+          reg=await navigator.serviceWorker.register("/sw.js?v=26",{scope:"/",updateViaCache:"none"});
+          await reg.update().catch(()=>{});
+          await navigator.serviceWorker.ready;
+          const messaging=firebase.messaging();
+          token=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+          if(!token)throw new Error("no_token");
+        }catch(err){
+          lastErr=err;
+          if(attempt===0){
+            try{await navigator.serviceWorker.getRegistration("/")?.then(r=>r&&r.update().catch(()=>{}))}catch(e){}
+            await new Promise(r=>setTimeout(r,700));
+          }
+        }
+      }
+      if(!token)throw (lastErr||new Error("no_token"));
       await saveToken(token);
       if(messaging.onMessage&&!window.__himPushMessageBound){
         window.__himPushMessageBound=true;
@@ -641,7 +658,8 @@ document.addEventListener("DOMContentLoaded", () => {
       hideBar();
       return true;
     }catch(e){
-      console.warn("HIM push registration:",e&&e.message||e);
+      const em=String(e&&e.message||e||"unknown_error");
+      console.warn("HIM push registration:",em,e);
       showMsg("Notification setup nahi hua. Retry karein.");
       return false;
     }finally{registering=false;}
