@@ -225,6 +225,49 @@ export async function pushAdminAlert(title, body, eventType) {
 }
 
 /* ---------------- User browser push alerts (Firebase Cloud Messaging) ---------------- */
+export async function pushAllUserAlert(excludeUid, title, body, eventType, url) {
+  try {
+    const all = await dbGet('user_push_tokens');
+    if (!all || typeof all !== 'object') return false;
+    const projectId = String(process.env.FIREBASE_PROJECT_ID || serviceAccount().project_id || '');
+    if (!projectId) throw new Error('Firebase project ID is missing');
+    const access = await accessToken();
+    const excluded = String(excludeUid || '');
+    const jobs = [];
+    for (const [uid, tokenMap] of Object.entries(all)) {
+      if (uid === excluded || !tokenMap || typeof tokenMap !== 'object') continue;
+      for (const [key, v] of Object.entries(tokenMap)) {
+        if (v && v.token) jobs.push([uid, key, v.token]);
+      }
+    }
+    let sent = 0;
+    await Promise.all(jobs.slice(0, 1000).map(async ([uid, key, token]) => {
+      const type = String(eventType || 'group');
+      const target = String(url || '/group-discuss.html');
+      const r = await fetch('https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(projectId) + '/messages:send', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: {
+          token,
+          notification: { title: String(title || 'HIM APP').slice(0, 100), body: String(body || '').slice(0, 240) },
+          data: { type, body: String(body || '').slice(0, 240), url: target },
+          webpush: { headers: { Urgency: 'high', TTL: '86400' }, notification: { icon: '/icons/him-apps-bear.svg?v=3', badge: '/icons/him-apps-bear.svg?v=3', tag: 'him-' + type } }
+        }})
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) sent++;
+      else if (/UNREGISTERED|registration-token-not-registered|invalid-registration-token/i.test(JSON.stringify(j))) {
+        await dbDel('user_push_tokens/' + uid + '/' + key).catch(() => {});
+      } else console.error('FCM all-user send rejected:', r.status, JSON.stringify(j).slice(0, 400));
+    }));
+    return sent > 0;
+  } catch (e) {
+    console.error('All-user push failed:', e && e.message);
+    return false;
+  }
+}
+
+/* ---------------- User browser push alerts (Firebase Cloud Messaging) ---------------- */
 export async function pushUserAlert(uid, title, body, eventType, url) {
   try {
     uid = String(uid || '').trim();
