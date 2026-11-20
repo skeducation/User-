@@ -16,7 +16,6 @@ function render(){
   document.getElementById("heroSub").textContent=items.length+" apps available";
   list.innerHTML=r.length?r.map(apkCard).join(""):stateHtml(items.length?"Nothing found":"No Batches yet",items.length?"Try a different search.":"New Mod Batches are coming soon.");
 }
-document.addEventListener('click',function(e){const a=e.target.closest('a[data-vip="1"]');if(a){e.preventDefault();e.stopImmediatePropagation();const id=a.getAttribute('data-apk-id')||'';if(id)location.href='vip-access.html?v=20261118-3&apkId='+encodeURIComponent(id);}},true);
 bindApkList(list);
 document.getElementById("search").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(render,120)});
 syncFavs(render);
