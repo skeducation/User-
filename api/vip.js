@@ -97,7 +97,9 @@ export default async function handler(req,res){
     const requestedScope=b.scope==='all'?'all':'single';
     const apkId=clean(b.apkId,120),deviceId=clean(b.deviceId,256);
     const platform=['all','android','ios','web'].includes(String(b.platform))?String(b.platform):'web';
-    if(!deviceId)return res.status(400).json({ok:false,error:'invalid_input'});
+    // Device ID is needed only while redeeming a key. Opening already-purchased
+    // access is account-based and must not fail because local storage changed.
+    if(action==='redeem'&&!deviceId)return res.status(400).json({ok:false,error:'invalid_input'});
 
     if(action==='checkAll'){
       const access=await dbGet('vipAccess/'+u.uid+'/all');
