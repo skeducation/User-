@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v22";
+const CACHE = "him-app-v21";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "ts.js", "quiz-parser.js",
   "style.css", "data.js", "him.js", "nav.js", "manifest.json",
@@ -60,26 +60,4 @@ self.addEventListener("fetch", event => {
       return hit || net;
     }))
   );
-});
-
-
-// Web push: only Chat with Admin and Group Discussion notifications.
-self.addEventListener("push", event => {
-  event.waitUntil((async()=>{
-    try{
-      const data=event.data?event.data.json():{};
-      const n=data.notification||{},d=data.data||{};
-      if(d.type!=="chat"&&d.type!=="group")return;
-      const title=String(n.title||(d.type==="group"?"Group Discussion":"Chat with Admin"));
-      const body=String(n.body||"").slice(0,180);if(!body)return;
-      await self.registration.showNotification(title,{body,icon:"/icons/him-apps-bear.svg?v=3",badge:"/icons/him-apps-bear.svg?v=3",tag:"him-"+d.type,data:{url:d.url||"/chat.html"}});
-    }catch(e){console.warn("HIM push:",e);}
-  })());
-});
-self.addEventListener("notificationclick", event => {
-  event.notification.close();
-  const raw=event.notification&&event.notification.data&&event.notification.data.url;
-  let target="/chat.html";
-  try{const u=new URL(raw||"/chat.html",self.location.origin);if(u.origin===self.location.origin&&(u.pathname==="/private-chat.html"||u.pathname==="/group-discuss.html"||u.pathname==="/chat.html"))target=u.href;}catch(e){}
-  event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{for(const c of list){if("focus" in c){c.navigate(target);return c.focus();}}return clients.openWindow(target);}));
 });
