@@ -602,6 +602,7 @@ document.addEventListener("DOMContentLoaded", () => {
           try{new Notification(String(n.title||(d.type==="group"?"Group Discussion":"Chat with Admin")),{body,icon:"/icons/him-apps-bear.svg?v=3",badge:"/icons/him-apps-bear.svg?v=3",tag:"him-"+d.type,data:{url:d.url||"/chat.html"}})}catch(e){}
         });
       }
+      try{localStorage.setItem("him_push_registered","1");localStorage.setItem("him_push_enabled","1")}catch(e){}
       hideBar();
       return true;
     }catch(e){
@@ -620,10 +621,10 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const p=await Notification.requestPermission();
       if(p!=="granted"){showMsg(p==="denied"?"Notifications blocked hain.":"Permission allow nahi hui.");return;}
-      // Browser permission is granted once; never ask the user again.
-      try{localStorage.setItem("him_push_enabled","1")}catch(e){}
-      hideBar();
-      await registerPush();
+      // Permission is granted once, but the FCM token must also be saved successfully.
+      // Do not permanently hide the setup section until registration actually succeeds.
+      const ok=await registerPush();
+      if(!ok){showMsg("Notification setup nahi hua. Retry karein.");return;}
     }catch(e){showMsg("Notification permission mein error aaya. Retry karein.");}
     finally{if(btn)btn.disabled=false;}
   }
@@ -640,14 +641,15 @@ document.addEventListener("DOMContentLoaded", () => {
           ]);
         }
         if(Notification.permission==="granted"){
-          try{localStorage.setItem("him_push_enabled","1")}catch(e){}
-          hideBar();
-          registerPush().catch(()=>{});
+          const ok=await registerPush();
+          if(ok)return;
+          if(logged()&&sessionStorage.getItem("him_push_bar_closed")!=="1")addBar();
           return;
         }
         if(Notification.permission==="denied")return;
         if(!logged())return;
-        if(localStorage.getItem("him_push_enabled")==="1")return;
+        if(localStorage.getItem("him_push_registered")==="1")return;
+        if(sessionStorage.getItem("him_push_bar_closed")==="1")return;
         addBar();
       }catch(e){}
     },1400);
