@@ -590,7 +590,7 @@ document.addEventListener("DOMContentLoaded", () => {
       await loadMessaging();
       if(!(await waitFirebase()))throw new Error("firebase_not_ready");
       if(firebase.messaging.isSupported&&!(await firebase.messaging.isSupported()))throw new Error("messaging_unsupported");
-      const reg=await navigator.serviceWorker.register("/sw.js?v=24",{scope:"/"});
+      const reg=await navigator.serviceWorker.register("/sw.js?v=25",{scope:"/"});
       await navigator.serviceWorker.ready;
       const messaging=firebase.messaging();
       const token=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
@@ -600,9 +600,10 @@ document.addEventListener("DOMContentLoaded", () => {
         window.__himPushMessageBound=true;
         messaging.onMessage(payload=>{
           const d=payload&&payload.data||{},n=payload&&payload.notification||{};
-          if(d.type!=="chat"&&d.type!=="group")return;
-          const body=String(n.body||d.body||"").slice(0,180);if(!body)return;
-          try{new Notification(String(n.title||(d.type==="group"?"Group Discussion":"Chat with Admin")),{body,icon:"/icons/him-apps-bear.svg?v=3",badge:"/icons/him-apps-bear.svg?v=3",tag:"him-"+d.type,data:{url:d.url||"/chat.html"}})}catch(e){}
+          const type=String(d.type||"alert");
+          const body=String(n.body||d.body||"").slice(0,240);if(!body)return;
+          const title=String(n.title||(type==="group"?"Group Discussion":type==="chat"?"Chat with Admin":"HIM APP"));
+          try{new Notification(title,{body,icon:"/icons/him-apps-bear.svg?v=3",badge:"/icons/him-apps-bear.svg?v=3",tag:"him-"+type,data:{url:d.url||(type==="group"?"/group-discuss.html":type==="chat"?"/private-chat.html":"/")}})}catch(e){}
         });
       }
       try{localStorage.setItem("him_push_registered","1");localStorage.setItem("him_push_enabled","1")}catch(e){}
