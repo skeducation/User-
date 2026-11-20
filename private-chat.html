@@ -225,7 +225,30 @@ try {
     ref.child(key).on("value",snap=>{chatState[key]=snap.val();updatePresenceAndRead()});
   });
   const recentMessages=ref.child("messages").orderByChild("timestamp").limitToLast(50);
-  recentMessages.on("value",snap=>render(snap.val()||{},latestAdminReadUntil),err=>{
+  let notifiedAdminMessageKey="";
+  try{notifiedAdminMessageKey=sessionStorage.getItem("him_last_admin_notify_"+uid)||"";}catch(e){}
+  recentMessages.on("value",snap=>{
+    const data=snap.val()||{};
+    render(data,latestAdminReadUntil);
+    try{
+      if(Notification.permission==="granted"){
+        const rows=Object.entries(data).filter(([k,m])=>m&&m.sender==="admin"&&m.timestamp).sort((a,b)=>String(a[1].timestamp).localeCompare(String(b[1].timestamp)));
+        const latest=rows[rows.length-1];
+        if(latest&&latest[0]!==notifiedAdminMessageKey){
+          notifiedAdminMessageKey=latest[0];
+          try{sessionStorage.setItem("him_last_admin_notify_"+uid,notifiedAdminMessageKey);}catch(e){}
+          const text=String(latest[1].text||"New message from Admin").slice(0,180);
+          new Notification("HIM APP — Admin",{
+            body:text,
+            icon:"/icons/him-apps-bear.svg?v=3",
+            badge:"/icons/him-apps-bear.svg?v=3",
+            tag:"him-admin-chat",
+            data:{url:"/private-chat.html"}
+          });
+        }
+      }
+    }catch(e){}
+  },err=>{
     console.error("Chat messages:",err);
     if(msgs)msgs.innerHTML='<div class="empty">Messages load failed. Check your connection.</div>';
   });
