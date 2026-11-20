@@ -6,9 +6,6 @@ const pushHash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   if (!guard(req, res, { name: 'tg', limit: 20 })) return;
-  const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
-  const chat = String(process.env.TELEGRAM_CHAT_ID || '').trim();
-  if (!token || !chat) return res.status(503).json({ ok: false, error: 'Telegram env missing' });
   let b = req.body;
   try { if (typeof b === 'string') b = JSON.parse(b || '{}'); } catch (e) { b = {}; }
   b = b || {};
@@ -28,6 +25,9 @@ export default async function handler(req, res) {
       return res.status(500).json({ ok: false, error: 'server_error' });
     }
   }
+  const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  const chat = String(process.env.TELEGRAM_CHAT_ID || '').trim();
+  if (!token || !chat) return res.status(503).json({ ok: false, error: 'Telegram env missing' });
   const who = String(b.userName || 'User').slice(0, 100), head = '📱 HIM APP\n\n';
   // signed-in users: add their id so an admin can answer from Telegram (reply to the alert). Anonymous alerts (signup) still work.
   const vu = await verifyIdToken(req).catch(() => null), idLine = vu ? '\n🆔 ' + vu.uid : '';
