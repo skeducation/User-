@@ -1,6 +1,8 @@
 // Vercel env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
 import { guard } from './_lib/bot.js';
-import { verifyIdToken } from './_lib/fb.js';
+import { verifyIdToken, dbSet, dbDel } from './_lib/fb.js';
+import crypto from 'node:crypto';
+const pushHash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   if (!guard(req, res, { name: 'tg', limit: 20 })) return;
@@ -10,6 +12,22 @@ export default async function handler(req, res) {
   let b = req.body;
   try { if (typeof b === 'string') b = JSON.parse(b || '{}'); } catch (e) { b = {}; }
   b = b || {};
+
+  // Reuse this existing function for authenticated web-push token storage so
+  // the Hobby 12-function deployment limit is not exceeded.
+  if (b.type === 'push-token') {
+    const vu = await verifyIdToken(req).catch(() => null);
+    if (!vu) return res.status(401).json({ ok: false, error: 'login_required' });
+    const token = String(b.token || '').trim().slice(0, 4096);
+    if (token.length < 50) return res.status(400).json({ ok: false, error: 'invalid_token' });
+    try {
+      await dbSet('user_push_tokens/' + vu.uid + '/' + pushHash(token), { token, uid: vu.uid, updatedAt: new Date().toISOString() });
+      return res.status(200).json({ ok: true });
+    } catch (e) {
+      console.error('push token save:', e && e.message);
+      return res.status(500).json({ ok: false, error: 'server_error' });
+    }
+  }
   const who = String(b.userName || 'User').slice(0, 100), head = '📱 HIM APP\n\n';
   // signed-in users: add their id so an admin can answer from Telegram (reply to the alert). Anonymous alerts (signup) still work.
   const vu = await verifyIdToken(req).catch(() => null), idLine = vu ? '\n🆔 ' + vu.uid : '';
