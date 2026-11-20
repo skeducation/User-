@@ -223,3 +223,41 @@ export async function pushAdminAlert(title, body, eventType) {
     return sent > 0;
   } catch (e) { console.error('Admin push failed:', e && e.message); return false; }
 }
+
+/* ---------------- User browser push alerts (Firebase Cloud Messaging) ---------------- */
+export async function pushUserAlert(uid, title, body, eventType, url) {
+  try {
+    uid = String(uid || '').trim();
+    if (!uid) return false;
+    const tokens = await dbGet('user_push_tokens/' + uid);
+    if (!tokens || typeof tokens !== 'object') return false;
+    const projectId = String(process.env.FIREBASE_PROJECT_ID || serviceAccount().project_id || '');
+    if (!projectId) throw new Error('Firebase project ID is missing');
+    const access = await accessToken();
+    const entries = Object.entries(tokens).filter(([, v]) => v && v.token).slice(0, 20);
+    let sent = 0;
+    await Promise.all(entries.map(async ([key, v]) => {
+      const type = String(eventType || 'chat');
+      const target = String(url || (type === 'group' ? '/group-discuss.html' : '/private-chat.html'));
+      const r = await fetch('https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(projectId) + '/messages:send', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: {
+          token: v.token,
+          notification: { title: String(title || 'HIM APP').slice(0, 100), body: String(body || '').slice(0, 240) },
+          data: { type, body: String(body || '').slice(0, 240), url: target },
+          webpush: { headers: { Urgency: 'high', TTL: '86400' }, notification: { icon: '/icons/him-apps-bear.svg?v=3', badge: '/icons/him-apps-bear.svg?v=3', tag: 'him-' + type } }
+        }})
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) sent++;
+      else if (/UNREGISTERED|registration-token-not-registered|invalid-registration-token/i.test(JSON.stringify(j))) {
+        await dbDel('user_push_tokens/' + uid + '/' + key).catch(() => {});
+      } else console.error('FCM user send rejected:', r.status, JSON.stringify(j).slice(0, 500));
+    }));
+    return sent > 0;
+  } catch (e) {
+    console.error('User push failed:', e && e.message);
+    return false;
+  }
+}
