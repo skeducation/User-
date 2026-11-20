@@ -1,6 +1,7 @@
 // Vercel env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
 import { guard } from './_lib/bot.js';
 import { verifyIdToken, dbSet, dbDel } from './_lib/fb.js';
+import { pushUserAlert } from './_lib/core.js';
 import crypto from 'node:crypto';
 const pushHash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 export default async function handler(req, res) {
@@ -12,6 +13,16 @@ export default async function handler(req, res) {
 
   // Reuse this existing function for authenticated web-push token storage so
   // the Hobby 12-function deployment limit is not exceeded.
+  if (b.type === 'push-user') {
+    const vu = await verifyIdToken(req).catch(() => null);
+    if (!vu || vu.claims?.admin !== true) return res.status(403).json({ ok: false, error: 'admin_required' });
+    const uid = String(b.uid || '').trim();
+    const body = String(b.messageText || b.body || '').trim().slice(0, 240);
+    if (!uid || !body) return res.status(400).json({ ok: false, error: 'bad_request' });
+    const sent = await pushUserAlert(uid, 'HIM APP — Admin', body, 'chat', '/private-chat.html');
+    return res.status(200).json({ ok: true, sent });
+  }
+
   if (b.type === 'push-token') {
     const vu = await verifyIdToken(req).catch(() => null);
     if (!vu) return res.status(401).json({ ok: false, error: 'login_required' });
