@@ -575,6 +575,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if(registering||!supported()||Notification.permission!=="granted"||!logged())return false;
     registering=true;
     try{
+      // Wait for Firebase Auth to finish restoring the signed-in session.
+      try{ if(window.himAuthReady) await Promise.race([window.himAuthReady,new Promise(r=>setTimeout(r,6000))]); }catch(e){}
+      if(!(himAuth&&himAuth.currentUser))throw new Error("auth_not_ready");
       await loadMessaging();
       if(!(await waitFirebase()))throw new Error("firebase_not_ready");
       if(firebase.messaging.isSupported&&!(await firebase.messaging.isSupported()))throw new Error("messaging_unsupported");
