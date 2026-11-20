@@ -105,11 +105,13 @@ export default async function handler(req,res){
       if(!alive(access))return res.status(403).json({ok:false,error:'no_access'});
       const accessPlatform=String(access.platform||'all');
       if(accessPlatform!=='all'&&accessPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
-      if(access.deviceHash!==hash(deviceId))return res.status(403).json({ok:false,error:'device_bound'});
       return res.status(200).json({ok:true,validUntil:Number(access.expiresAt)||0,lifetime:access.lifetime===true});
     }
 
     if(action==='open'){
+      // A user can open a site only if this authenticated account has active VIP
+      // access for that site (or active ALL-VIP access). No key => no access record
+      // => 403, and the real URL is never returned.
       if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'invalid_input'});
       const [specific,all]=await Promise.all([dbGet('vipAccess/'+u.uid+'/'+apkId),dbGet('vipAccess/'+u.uid+'/all')]);
       const alive=x=>x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
@@ -117,7 +119,6 @@ export default async function handler(req,res){
       if(!access)return res.status(403).json({ok:false,error:'no_access'});
       const accessPlatform=String(access.platform||'all');
       if(accessPlatform!=='all'&&accessPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
-      if(access.deviceHash!==hash(deviceId))return res.status(403).json({ok:false,error:'device_bound'});
       const apk=await dbGet('apks/'+apkId);
       if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
       if(apk.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
@@ -132,7 +133,6 @@ export default async function handler(req,res){
       if(!access)return res.status(403).json({ok:false,error:'no_access'});
       const accessPlatform=String(access.platform||'all');
       if(accessPlatform!=='all'&&accessPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
-      if(access.deviceHash!==hash(deviceId))return res.status(403).json({ok:false,error:'device_bound'});
       const apk=await dbGet('apks/'+apkId);
       if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
       if(apk.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
