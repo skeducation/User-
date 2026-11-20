@@ -59,6 +59,9 @@ function initFirebase() {
         }
       }
       _authRes();
+      // Auth is the gate for FCM token registration. Retry notification setup
+      // immediately after Firebase restores the signed-in user.
+      setTimeout(function(){try{if(window.himPushBoot)window.himPushBoot()}catch(e){}},0);
     });
   } catch (e) { console.warn("Firebase init failed:", e); }
 }
