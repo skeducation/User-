@@ -130,23 +130,29 @@ function vipPlatform(){
 window.openVipPurchase = async function(apkId, apkName) {
   const id=String(apkId||"").trim().slice(0,120);
   if(!id) return;
+  // The server is the security boundary: it decides whether this account has
+  // active access and returns the real URL only after that check passes.
   try{
     const tok=window.himToken?await Promise.race([
       window.himToken(),
       new Promise(r=>setTimeout(()=>r(""),2500))
     ]):"";
     if(tok){
-      let dev="";
-      try{dev=localStorage.getItem("him_vip_device")||"";if(!dev){dev=(crypto.randomUUID?crypto.randomUUID():"dev_"+Date.now()+"_"+Math.random().toString(36).slice(2));localStorage.setItem("him_vip_device",dev)}}catch(e){}
       const platform=/Android/i.test(navigator.userAgent)?"android":/iPhone|iPad|iPod/i.test(navigator.userAgent)?"ios":"web";
       const ctl=window.AbortController?new AbortController():null;
       const timer=setTimeout(()=>{try{ctl&&ctl.abort()}catch(e){}},5000);
-      const r=await fetch("/api/vip",{method:"POST",cache:"no-store",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({action:"open",apkId:id,deviceId:dev,platform}),...(ctl?{signal:ctl.signal}:{})});
+      const r=await fetch("/api/vip",{
+        method:"POST",cache:"no-store",
+        headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},
+        body:JSON.stringify({action:"open",apkId:id,platform}),
+        ...(ctl?{signal:ctl.signal}:{})
+      });
       clearTimeout(timer);
       const j=await r.json().catch(()=>({}));
-      if(r.ok&&j.ok&&j.url){location.href=j.url;return;}
+      if(r.ok&&j.ok&&j.url){location.replace(j.url);return;}
     }
   }catch(e){console.warn("VIP direct open:",e&&e.message||e)}
+  // No active access: never expose the real VIP URL; show the activation page.
   location.href="vip-access.html?v=20261118-3&apkId="+encodeURIComponent(id);
 };
 window.openAllVipAccess = async function() {
