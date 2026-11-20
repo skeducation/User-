@@ -59,7 +59,14 @@ export async function verifyIdToken(req) {
     if (!r.ok) return null;
     const j = await r.json(), u = j.users && j.users[0];
     if (!u || u.disabled) return null;
-    const out = { uid: u.localId, email: String(u.email || '').toLowerCase(), emailVerified: !!u.emailVerified, providers: (u.providerUserInfo || []).map((p) => p.providerId) };
+    // accounts:lookup validates the ID token. Decode that same validated token
+    // to expose custom claims (used only for server-side role checks).
+    let claims = {};
+    try {
+      const p = t.split('.')[1];
+      if (p) claims = JSON.parse(Buffer.from(p.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(p.length/4)*4,'='),'base64').toString('utf8')) || {};
+    } catch (e) {}
+    const out = { uid: u.localId, email: String(u.email || '').toLowerCase(), emailVerified: !!u.emailVerified, providers: (u.providerUserInfo || []).map((p) => p.providerId), claims };
     if (seen.size > 2000) seen.clear();
     seen.set(k, { u: out, exp: now + 120000 });
     return out;
