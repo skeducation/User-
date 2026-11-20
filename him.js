@@ -654,7 +654,17 @@ document.addEventListener("DOMContentLoaded", () => {
           try{new Notification(title,{body,icon:"/icons/him-apps-bear.svg?v=3",badge:"/icons/him-apps-bear.svg?v=3",tag:"him-"+type,data:{url:d.url||(type==="group"?"/group-discuss.html":type==="chat"?"/private-chat.html":"/")}})}catch(e){}
         });
       }
-      try{localStorage.setItem("him_push_registered","1");localStorage.setItem("him_push_enabled","1")}catch(e){}
+      try{
+        localStorage.setItem("him_push_registered","1");
+        localStorage.setItem("him_push_enabled","1");
+      }catch(e){}
+      // Keep the FCM registration alive when Firebase rotates the browser token.
+      try{
+        if(messaging.onTokenRefresh&&!window.__himPushRefreshBound){
+          window.__himPushRefreshBound=true;
+          messaging.onTokenRefresh(()=>messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg}).then(saveToken).catch(()=>{}));
+        }
+      }catch(e){}
       hideBar();
       return true;
     }catch(e){
@@ -701,12 +711,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if(Notification.permission==="denied")return;
         if(!logged())return;
-        if(localStorage.getItem("him_push_registered")==="1")return;
+        // Do not trust a stale local "registered" flag. If permission is still
+        // available, always offer setup so a lost/rotated FCM token can recover.
         if(sessionStorage.getItem("him_push_bar_closed")==="1")return;
         addBar();
       }catch(e){}
     },1400);
   }
   window.himPushBoot=boot;
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(()=>{try{boot()}catch(e){}},300)},{passive:true});
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
