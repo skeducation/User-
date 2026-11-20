@@ -62,8 +62,8 @@ export default async function handler(req,res){
 
     if(action==='submitPayment'){
       const planId=clean(b.planId,120),apkId=clean(b.apkId,120),screenshotUrl=clean(b.screenshotUrl,2000);
-      const screenshotHash=clean(b.screenshotHash,128),transactionRef=clean(b.transactionRef,40);
-      if(!/^[-\w]{1,120}$/.test(planId)||!/^https:\/\//i.test(screenshotUrl)||!/^[a-f0-9]{64}$/i.test(screenshotHash)||!/^[A-Za-z0-9][A-Za-z0-9._-]{5,39}$/.test(transactionRef))return res.status(400).json({ok:false,error:'invalid_payment_request'});
+      const screenshotHash=clean(b.screenshotHash,128),transactionRef=clean(b.transactionRef,40),mobileNumber=clean(b.mobileNumber,10);
+      if(!/^[-\w]{1,120}$/.test(planId)||!/^[6-9]\d{9}$/.test(mobileNumber)||!/^https:\/\//i.test(screenshotUrl)||!/^[a-f0-9]{64}$/i.test(screenshotHash)||!/^[A-Za-z0-9][A-Za-z0-9._-]{5,39}$/.test(transactionRef))return res.status(400).json({ok:false,error:'invalid_payment_request'});
       const plan=await dbGet('vipSubscriptions/'+planId);
       if(!plan||plan.active===false)return res.status(403).json({ok:false,error:'plan_unavailable'});
       const planScope=plan.scope==='all'?'all':'single';
@@ -74,7 +74,7 @@ export default async function handler(req,res){
         if(x.status==='pending'&&String(x.userId||'')===String(u.uid))return res.status(409).json({ok:false,error:'pending_request'});
         if(String(x.screenshotHash||'').toLowerCase()===screenshotHash.toLowerCase())return res.status(409).json({ok:false,error:'duplicate_screenshot'});
       }
-      const reqData={userId:u.uid,userEmail:u.email||'',planId,planName:clean(plan.name,80),price:Number(plan.price)||0,
+      const reqData={userId:u.uid,userEmail:u.email||'',mobileNumber,planId,planName:clean(plan.name,80),price:Number(plan.price)||0,
         scope:planScope,apkId:planScope==='all'?'':apkId,screenshotUrl,screenshotHash,transactionRef,createdAt:new Date().toISOString(),
         status:'pending',reviewedAt:'',reviewedBy:'',keyId:''};
       const requestId=crypto.randomBytes(12).toString('hex'); await dbSet('vipPaymentRequests/'+requestId,reqData);
