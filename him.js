@@ -626,9 +626,20 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   async function boot(){
     if(authPage()||!supported())return;
+    // Never block page startup. Wait for Auth restoration in the background,
+    // then show the same lightweight Enable button used by the admin panel.
     setTimeout(async()=>{
       try{
-        if(Notification.permission==="granted"){registerPush().catch(()=>{});return;}
+        if(window.himAuthReady){
+          await Promise.race([
+            window.himAuthReady,
+            new Promise(r=>setTimeout(r,5000))
+          ]);
+        }
+        if(Notification.permission==="granted"){
+          registerPush().catch(()=>{});
+          return;
+        }
         if(Notification.permission==="denied")return;
         if(!logged())return;
         if(sessionStorage.getItem("him_push_bar_closed")==="1")return;
