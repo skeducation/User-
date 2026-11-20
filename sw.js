@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v24";
+const CACHE = "him-app-v25";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "ts.js", "quiz-parser.js",
   "style.css", "data.js", "him.js", "nav.js", "manifest.json",
@@ -63,16 +63,30 @@ self.addEventListener("fetch", event => {
 });
 
 
-/* Web push: Chat with Admin + Group Discussion only. */
+/* Web push: user chat/group + admin alerts.
+   Do not filter by event type here: FCM sends both user and admin notifications
+   through this same service worker. Unknown/legacy payloads are still shown. */
 self.addEventListener("push", event => {
   event.waitUntil((async()=>{
     try{
       const data=event.data?event.data.json():{};
       const n=data.notification||{},d=data.data||{};
-      if(d.type!=="chat"&&d.type!=="group")return;
-      const title=String(n.title||(d.type==="group"?"Group Discussion":"Chat with Admin"));
-      const body=String(n.body||d.body||"").slice(0,180);if(!body)return;
-      await self.registration.showNotification(title,{body,icon:"/icons/him-apps-bear.svg?v=3",badge:"/icons/him-apps-bear.svg?v=3",tag:"him-"+d.type,data:{url:d.url||"/chat.html"}});
+      const type=String(d.type||"alert");
+      const title=String(n.title||(
+        type==="group" ? "Group Discussion" :
+        type==="chat" ? "Chat with Admin" :
+        "HIM APP"
+      )).slice(0,100);
+      const body=String(n.body||d.body||data.body||"").slice(0,240);
+      if(!body)return;
+      const url=d.url||data.url||(type==="group"?"/group-discuss.html":type==="chat"?"/private-chat.html":"/");
+      await self.registration.showNotification(title,{
+        body,
+        icon:"/icons/him-apps-bear.svg?v=3",
+        badge:"/icons/him-apps-bear.svg?v=3",
+        tag:"him-"+type,
+        data:{url}
+      });
     }catch(e){console.warn("HIM push:",e);}
   })());
 });
