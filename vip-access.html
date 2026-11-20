@@ -76,13 +76,22 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
  async function showPayment(){
    if(!cfg)cfg=await call({action:"config"});
-   root.innerHTML='<section class="page-card vip-flow-card"><h2>💳 '+esc(selected.name)+'</h2><p class="vip-flow-sub">Step 1 — diye gaye payment method aur instructions ke according payment karein.</p><div class="vip-pay-box"><b>Payment kaise karein</b><div id="vipPaymentDetails"></div><div id="vipPaymentInstructions" style="margin-top:12px"></div></div><div class="vip-info-box"><b>Payment ke baad</b><p>Payment complete hone ke baad screenshot gallery se choose karein. Screenshot verification ke liye submit hoga.</p></div><div class="vip-action-row"><button class="secondary" id="backPlans">← Plans</button><button class="primary" id="toVerify">Payment kar diya · Continue</button></div></section>';
+   root.innerHTML='<section class="page-card vip-flow-card"><h2>💳 '+esc(selected.name)+'</h2><p class="vip-flow-sub">Step 1 — apna valid mobile number aur payment details enter karein.</p><div class="vip-info-box" style="margin-bottom:12px"><b>📱 Mobile Number</b><p style="margin:6px 0 10px">Payment/VIP record ke liye apna 10-digit mobile number enter karein.</p><input id="vipMobileNumber" class="vip-key-input" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10-digit mobile number"></div><div class="vip-pay-box"><b>Payment kaise karein</b><div id="vipPaymentDetails"></div><div id="vipPaymentInstructions" style="margin-top:12px"></div></div><div class="vip-info-box"><b>Payment ke baad</b><p>Payment complete hone ke baad screenshot gallery se choose karein. Screenshot verification ke liye submit hoga.</p></div><div class="vip-action-row"><button class="secondary" id="backPlans">← Plans</button><button class="primary" id="toVerify">Payment kar diya · Continue</button></div></section>';
    document.getElementById("backPlans").onclick=showPlans;
+   const mobileEl=document.getElementById("vipMobileNumber");
+   const savedMobile=localStorage.getItem("him_vip_mobile")||"";
+   if(mobileEl&&savedMobile)mobileEl.value=savedMobile;
+   if(mobileEl)mobileEl.addEventListener("input",()=>{mobileEl.value=mobileEl.value.replace(/\D/g,"").slice(0,10)});
    const pd=document.getElementById("vipPaymentDetails"),pm=cfg.payment||{};
    const bank=pm.paymentMethod!=="qr" ? '<div>Bank: <strong>'+esc(pm.bankName||"")+'</strong></div><div>Account Holder: <strong>'+esc(pm.accountHolder||"")+'</strong></div><div>Account Number: <strong>'+esc(pm.accountNumber||"")+'</strong></div><div>IFSC: <strong>'+esc(pm.ifsc||"")+'</strong></div>' : "";
    const qr=pm.qrCodeUrl ? '<div style="margin-top:10px"><b>Scan QR Code</b><img src="'+esc(pm.qrCodeUrl)+'" alt="Payment QR Code" style="display:block;width:min(280px,100%);margin-top:8px;border-radius:14px;border:1px solid var(--line);background:#fff"></div>' : "";
    pd.innerHTML=(pm.paymentMethod==="qr"?qr:(pm.paymentMethod==="both"?(bank+qr):bank))||'<div>Payment method abhi set nahi hai.</div>'+(pm.instructions?'<div style="margin-top:10px"><b>Payment Instructions</b><div style="white-space:pre-wrap">'+esc(pm.instructions)+'</div></div>':'');
-   document.getElementById("toVerify").onclick=showVerify;
+   document.getElementById("toVerify").onclick=()=>{
+     const m=String(document.getElementById("vipMobileNumber")?.value||"").replace(/\D/g,"");
+     if(!/^[6-9]\d{9}$/.test(m)){alert("Please enter a valid 10-digit Indian mobile number.");return;}
+     localStorage.setItem("him_vip_mobile",m);
+     showVerify();
+   };
  }
  async function showVerify(){
    root.innerHTML='<section class="page-card vip-flow-card"><h2>🧾 Payment Verification</h2><p class="vip-flow-sub">Step 2 — selected subscription ki payment ka screenshot upload karein.</p><div class="vip-selected-plan"><div><b>Selected Subscription</b><span>'+esc(selected?.name||'VIP')+' · ₹'+esc(selected?.price||0)+' · '+(selected?.lifetime?'Lifetime':esc(selected?.validityDays||1)+' days')+'</span></div></div><div class="vip-upload-box"><b>Payment kar diye</b><p>Payment screenshot gallery se select karein. Screenshot payment verification ke liye submit karein.</p><input id="vipScreenshot" type="file" accept="image/*"><input id="vipTransactionRef" class="vip-key-input" maxlength="40" placeholder="UTR / Transaction ID (required)" autocomplete="off" style="margin-top:10px"><div id="vipScreenshotPreview" style="margin-top:10px"></div><div id="vipUploadStatus" class="vip-upload-status"></div></div><div class="vip-action-row"><button class="secondary" id="backPay">← Payment</button><button class="primary" id="submitPayment">Upload & Continue</button></div></section>';
