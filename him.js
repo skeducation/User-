@@ -39,6 +39,36 @@ let _authRes; window.himAuthReady = new Promise(function (r) { _authRes = r; });
 let _himApiToken="",_himApiTokenAt=0;
 setTimeout(function () { _authRes(); }, 7000);
 
+let _himAdminChatPushInstalled=false;
+async function installAdminChatPushHook(user){
+  try{
+    if(_himAdminChatPushInstalled||!user||!firebase.database||!firebase.database.Reference)return;
+    const tokenResult=await user.getIdTokenResult();
+    if(!tokenResult||tokenResult.claims?.admin!==true)return;
+    const Ref=firebase.database.Reference, original=Ref.prototype.push;
+    if(typeof original!=="function")return;
+    _himAdminChatPushInstalled=true;
+    Ref.prototype.push=function(value, onComplete){
+      const result=original.call(this,value,onComplete);
+      try{
+        const path=String(this.toString()||"");
+        const m=path.match(/\/chats\/([^/]+)\/messages$/);
+        const msg=value&&typeof value==="object"&&value.sender==="admin"?String(value.text||"").trim():"";
+        if(m&&msg){
+          const uid=decodeURIComponent(m[1]);
+          user.getIdToken().then(idToken=>{
+            fetch("/api/telegram",{
+              method:"POST",keepalive:true,headers:{"Content-Type":"application/json",Authorization:"Bearer "+idToken},
+              body:JSON.stringify({type:"push-user",uid,messageText:msg})
+            }).catch(()=>{});
+          }).catch(()=>{});
+        }
+      }catch(e){}
+      return result;
+    };
+  }catch(e){}
+}
+
 function initFirebase() {
   try {
     if (!HIM_READY || typeof firebase === "undefined") return;
@@ -48,6 +78,7 @@ function initFirebase() {
     db = firebase.database();
     testDb = db;
     himAuth.onAuthStateChanged(function (u) {
+      if(u) installAdminChatPushHook(u);
       if (u) {
         _himApiToken="";_himApiTokenAt=0;
         try { localStorage.setItem("him_user_id", u.uid); } catch (e) {}
