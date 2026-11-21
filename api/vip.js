@@ -45,7 +45,7 @@ export default async function handler(req,res){
       if(!/^[A-Za-z0-9-]{16,80}$/.test(liveSession)||!allowedFrames.includes(frame)||!mime||!/^data:image\/(jpeg|png|webp);base64,/i.test(raw))return res.status(400).json({ok:false,error:'invalid_frame'});
       const b64=raw.split(',')[1]||'';let buf;try{buf=Buffer.from(b64,'base64')}catch(e){return res.status(400).json({ok:false,error:'invalid_frame'})}
       if(!buf.length||buf.length>2*1024*1024)return res.status(400).json({ok:false,error:'frame_too_large'});
-      let bucket=String(process.env.FIREBASE_STORAGE_BUCKET||'').trim().replace(/^gs:\/\//,'').replace(/^https?:\\/\\//,'').replace(/\\/$/,'');
+      let bucket=String(process.env.FIREBASE_STORAGE_BUCKET||'').trim().replace(/^gs:\/\//,'').replace(/^https?:\/\//i,'').replace(/\/$/,'');
       if(!bucket){try{const raw=String(process.env.FIREBASE_SERVICE_ACCOUNT||'').trim(),sa=raw[0]==='{'?JSON.parse(raw):JSON.parse(Buffer.from(raw,'base64').toString('utf8'));if(sa.project_id)bucket=String(sa.project_id)+'.appspot.com';}catch(e){}}
       if(!bucket)return res.status(500).json({ok:false,error:'storage_not_configured'});
       const ext=mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg',path='girls-verification/'+u.uid+'/'+liveSession+'/'+frame+'.'+ext,token=await (await import('./_lib/fb.js')).accessToken();
