@@ -130,7 +130,7 @@
 <section class="pf-card"><h3 class="pf-h">Connect with us</h3>
   <div class="pf-links"><a href="chat.html"><span class="pf-ic" id="icChat"></span>Support</a><a href="https://t.me/skgnots" target="_blank" rel="noopener"><span class="pf-ic" id="icTg"></span>Telegram</a></div>
 </section>
-<button type="button" class="pf-logout" id="logoutBtn"></button>
+<button type="button" class="pf-row pf-btn" id="switchAccountBtn" style="margin-top:10px"><div class="pf-ic">⇄</div><div class="pf-t"><b>Switch Account</b><small>Sign in with another HIM APP account</small></div><span class="pf-go">›</span></button>\n<button type="button" class="pf-logout" id="logoutBtn"></button>
 <div class="footer-credit"><b>HIM APP</b><span>Made with ❤️ by Himanshu Jha</span></div>
 </main>
 <nav class="bottom-nav"><button type="button" class="nav-item" onclick="nav('index.html')"><span data-icon="home"></span>HOME</button><button type="button" class="nav-item" onclick="nav('apks.html')"><span data-icon="book"></span>FREE BATCHES</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span data-icon="chat"></span>CHAT</button><button type="button" class="nav-item active"><span data-icon="user"></span>PROFILE</button></nav></div><div id="toast"></div>
@@ -243,7 +243,7 @@ if(requireApp()){
  window.addEventListener("him-vip-updated",loadMyVipAccess);
  const themeNames={"light":"Light Mode","dark":"Dark Mode","sandalwood":"Sandalwood","forest-emerald":"Forest Emerald","ocean-deep":"Ocean Deep","sakura-blossom":"Sakura Blossom","dracula-midnight":"Dracula Midnight","lavender-mist":"Lavender Mist","cyberpunk-neon":"Cyberpunk Neon","system":"System Default"};
  const themeNameEl=$("currentThemeName");if(themeNameEl)themeNameEl.textContent=themeNames[localStorage.getItem("him_theme")||"light"]||"Light Mode";$("themeSelectBtn").onclick=()=>nav("theme.html");$("icChat").innerHTML=icon("chat",18);$("icTg").innerHTML=icon("plane",18);
- $("logoutBtn").innerHTML=icon("logout",18)+" Logout";$("logoutBtn").onclick=()=>doLogout();
+ $("logoutBtn").innerHTML=icon("logout",18)+" Logout";$("logoutBtn").onclick=()=>doLogout();\n $("switchAccountBtn").onclick=async()=>{const b=$("switchAccountBtn");if(b.disabled)return;b.disabled=true;try{await apiPost("/api/logout",{}).catch(()=>{});}catch(e){}try{if(himAuth)await himAuth.signOut();}catch(e){}logoutSession();location.replace("login.html?switch=1");};
  $("shareBtn").onclick=()=>openShare();
 
  let rating=0;
