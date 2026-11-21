@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v26";
+const CACHE = "him-app-v27";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "ts.js", "quiz-parser.js",
   "style.css", "data.js", "him.js", "nav.js", "manifest.json",
@@ -41,6 +41,13 @@ self.addEventListener("fetch", event => {
 
   // HTML + JS + CSS are network-first, so a new deploy is never mixed with old cached scripts
   const isHTML = req.mode === "navigate" || /\.(html?|js|css)$/.test(url.pathname) || url.pathname.endsWith("/") || url.pathname.endsWith("/manifest.json");
+  // Access-choice and Girls Free Access must never fall back to an old cached page.
+  // These pages contain live access/block state and must always come from the current deployment.
+  if (url.pathname === "/access-choice.html" || url.pathname === "/girls-access.html") {
+    event.respondWith(fetch(req, { cache: "no-store" }));
+    return;
+  }
+
   if (isHTML) {
     // Network first. Only if THIS exact page is cached do we give up waiting after 2.5s.
     // We never answer a different page (e.g. index.html) for him.html.
