@@ -41,9 +41,9 @@ self.addEventListener("fetch", event => {
 
   // HTML + JS + CSS are network-first, so a new deploy is never mixed with old cached scripts
   const isHTML = req.mode === "navigate" || /\.(html?|js|css)$/.test(url.pathname) || url.pathname.endsWith("/") || url.pathname.endsWith("/manifest.json");
-  // Access-choice and Girls Free Access must never fall back to an old cached page.
+  // Access-choice must never fall back to an old cached page.
   // These pages contain live access/block state and must always come from the current deployment.
-  if (url.pathname === "/access-choice.html" || url.pathname === "/girls-access.html" || url.pathname === "/profile.html") {
+  if (url.pathname === "/access-choice.html" || url.pathname === "/profile.html") {
     event.respondWith(fetch(req, { cache: "no-store" }));
     return;
   }
@@ -103,7 +103,7 @@ self.addEventListener("notificationclick", event => {
   let target="/chat.html";
   try{
     const u=new URL(raw||"/chat.html",self.location.origin);
-    if(u.origin===self.location.origin&&["/private-chat.html","/group-discuss.html","/chat.html","/profile.html","/apks.html","/access-choice.html","/girls-access.html","/vip-access.html"].includes(u.pathname))target=u.href;
+    if(u.origin===self.location.origin&&["/private-chat.html","/group-discuss.html","/chat.html","/profile.html","/apks.html","/access-choice.html","/vip-access.html"].includes(u.pathname))target=u.href;
   }catch(e){}
   event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{
     for(const c of list){if("focus" in c){c.navigate(target);return c.focus();}}
