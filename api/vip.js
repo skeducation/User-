@@ -125,10 +125,14 @@ export default async function handler(req,res){
     if(action==='girlsOpen'){
       const blocked=await dbGet('girlsAccessBlocks/'+u.uid);if(blocked&&blocked.blocked===true)return res.status(403).json({ok:false,error:'girls_access_blocked'});
       const apkId=clean(b.apkId,120);if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'invalid_site'});
-      const [specific,all,apk]=await Promise.all([dbGet('girlsSiteAccess/'+u.uid+'/'+apkId),dbGet('girlsSiteAccess/'+u.uid+'/all'),dbGet('apks/'+apkId)]);
+      // Girls Free Access is strictly per-site: only the exact site record
+      // granted by Admin can unlock this site. Never fall back to an "all" record.
+      const [specific,apk]=await Promise.all([
+        dbGet('girlsSiteAccess/'+u.uid+'/'+apkId),
+        dbGet('apks/'+apkId)
+      ]);
       if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'site_not_found'});
-      const direct=(specific&&specific.apkId===apkId)?specific:specific;
-      const access=girlsAlive(direct)?direct:(girlsAlive(all)?all:null);
+      const access=(specific&&specific.apkId===apkId&&girlsAlive(specific))?specific:null;
       if(!access)return res.status(403).json({ok:false,error:'no_access'});
       const url=clean(apk.url,2000);if(!/^https?:\/\//i.test(url))return res.status(404).json({ok:false,error:'site_link_unavailable'});
       return res.status(200).json({ok:true,url,expiresAt:Number(access.expiresAt)||0,lifetime:access.lifetime===true});
