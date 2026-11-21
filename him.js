@@ -164,31 +164,40 @@ function vipPlatform(){
 window.openVipPurchase = async function(apkId, apkName) {
   const id=String(apkId||"").trim().slice(0,120);
   if(!id) return;
-  // First ask the server to open VIP directly. If there is no active VIP,
-  // ALWAYS go to the access chooser so the user can select VIP or Girls Free Access.
   try{
     const tok=window.himToken?await Promise.race([
       window.himToken(),
       new Promise(r=>setTimeout(()=>r(""),2500))
     ]):"";
     if(tok){
-      const platform=/Android/i.test(navigator.userAgent)?"android":/iPhone|iPad|iPod/i.test(navigator.userAgent)?"ios":"web";
-      const ctl=window.AbortController?new AbortController():null;
-      const timer=setTimeout(()=>{try{ctl&&ctl.abort()}catch(e){}},5000);
-      const r=await fetch("/api/vip",{
-        method:"POST",cache:"no-store",
-        headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},
-        body:JSON.stringify({action:"open",apkId:id,platform}),
-        ...(ctl?{signal:ctl.signal}:{})
-      });
-      clearTimeout(timer);
-      const j=await r.json().catch(()=>({}));
-      if(r.ok&&j.ok&&j.url){location.replace(j.url);return;}
+      const platform=vipPlatform();
+      // Girls Free Access is account/site based. Check it before VIP so an
+      // Admin-granted Girls site opens directly instead of being sent to VIP.
+      try{
+        const gr=await fetch("/api/vip",{
+          method:"POST",cache:"no-store",
+          headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},
+          body:JSON.stringify({action:"girlsOpen",apkId:id})
+        });
+        const gj=await gr.json().catch(()=>({}));
+        if(gr.ok&&gj.ok&&gj.url){location.replace(gj.url);return;}
+      }catch(e){console.warn("Girls direct open:",e&&e.message||e)}
+      try{
+        const ctl=window.AbortController?new AbortController():null;
+        const timer=setTimeout(()=>{try{ctl&&ctl.abort()}catch(e){}},5000);
+        const r=await fetch("/api/vip",{
+          method:"POST",cache:"no-store",
+          headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},
+          body:JSON.stringify({action:"open",apkId:id,platform}),
+          ...(ctl?{signal:ctl.signal}:{})
+        });
+        clearTimeout(timer);
+        const j=await r.json().catch(()=>({}));
+        if(r.ok&&j.ok&&j.url){location.replace(j.url);return;}
+      }catch(e){console.warn("VIP direct open:",e&&e.message||e)}
     }
-  }catch(e){console.warn("VIP direct open:",e&&e.message||e)}
-  // No VIP access (or a temporary check failure): let access-choice decide
-  // whether Girls Free Access is available/blocked for this account.
-  location.href="access-choice.html?apkId="+encodeURIComponent(id)+"&v=20261121-access-flow-2";
+  }catch(e){console.warn("Access check:",e&&e.message||e)}
+  location.href="access-choice.html?apkId="+encodeURIComponent(id)+"&v=20261121-access-flow-3";
 };
 window.openAllVipAccess = async function() {
   location.href="vip-access.html?v=20261118-3&scope=all";
