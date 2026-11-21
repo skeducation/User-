@@ -73,6 +73,7 @@
     letter-spacing: 1px;
     font-family: monospace;
 }
+</style>
 <style>
 .footer-credit{margin:22px auto 18px;max-width:320px;padding:12px 18px;border:1px solid color-mix(in srgb,var(--brand1) 45%,var(--border));border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--brand1) 12%,var(--surface)),var(--surface));box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.18);text-align:center;position:relative;overflow:hidden;font-size:12px;color:var(--muted)}
 .footer-credit:before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.13) 45%,transparent 70%);transform:translateX(-120%);animation:himCreditShine 4s ease-in-out infinite}
@@ -117,7 +118,8 @@
 <section class="pf-card" id="vipProfileCard"><h3 class="pf-h">👑 My VIP Access</h3><div id="myVipAccessList"><p class="pf-p">VIP access load ho raha hai…</p></div></section>
 <section class="pf-card"><h3 class="pf-h">Settings</h3>
   <button type="button" class="pf-row pf-btn" id="themeSelectBtn"><div class="pf-ic" id="icTheme"></div><div class="pf-t"><b>Theme</b><small id="currentThemeName">Choose your app theme</small></div><span class="pf-go">›</span></button>
-  <button type="button" class="pf-row pf-btn" id="shareBtn"><div class="pf-ic" id="icShare"></div><div class="pf-t"><b>Share HIM APP</b><small>Invite your friends</small></div><span class="pf-go">›</span></button>\n  <div class="pf-row" style="display:flex;align-items:center;gap:10px;cursor:default"><div class="pf-ic">🔔</div><div class="pf-t" style="flex:1"><b>Browser Notifications</b><small id="himUserPushStatus">OFF — tap Enable to receive app alerts.</small></div><button type="button" class="secondary" id="himUserPushSetup" style="min-width:110px">Enable</button></div>
+  <button type="button" class="pf-row pf-btn" id="shareBtn"><div class="pf-ic" id="icShare"></div><div class="pf-t"><b>Share HIM APP</b><small>Invite your friends</small></div><span class="pf-go">›</span></button>
+  <div class="pf-row" style="display:flex;align-items:center;gap:10px;cursor:default"><div class="pf-ic">🔔</div><div class="pf-t" style="flex:1"><b>Browser Notifications</b><small id="himUserPushStatus">OFF — tap Enable to receive app alerts.</small></div><button type="button" class="secondary" id="himUserPushSetup" style="min-width:110px">Enable</button></div>
 </section>
 <section class="pf-card" id="rate"><h3 class="pf-h">Rate HIM APP</h3>
   <p class="pf-p">Your feedback helps us improve.</p>
@@ -130,7 +132,8 @@
 <section class="pf-card"><h3 class="pf-h">Connect with us</h3>
   <div class="pf-links"><a href="chat.html"><span class="pf-ic" id="icChat"></span>Support</a><a href="https://t.me/skgnots" target="_blank" rel="noopener"><span class="pf-ic" id="icTg"></span>Telegram</a></div>
 </section>
-<button type="button" class="pf-row pf-btn" id="switchAccountBtn" style="margin-top:10px"><div class="pf-ic">⇄</div><div class="pf-t"><b>Switch Account</b><small>Sign in with another HIM APP account</small></div><span class="pf-go">›</span></button>\n<button type="button" class="pf-logout" id="logoutBtn"></button>
+<button type="button" class="pf-row pf-btn" id="switchAccountBtn" style="margin-top:10px"><div class="pf-ic">⇄</div><div class="pf-t"><b>Switch Account</b><small>Sign in with another HIM APP account</small></div><span class="pf-go">›</span></button>
+<button type="button" class="pf-logout" id="logoutBtn"></button>
 <div class="footer-credit"><b>HIM APP</b><span>Made with ❤️ by Himanshu Jha</span></div>
 </main>
 <nav class="bottom-nav"><button type="button" class="nav-item" onclick="nav('index.html')"><span data-icon="home"></span>HOME</button><button type="button" class="nav-item" onclick="nav('apks.html')"><span data-icon="book"></span>FREE BATCHES</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span data-icon="chat"></span>CHAT</button><button type="button" class="nav-item active"><span data-icon="user"></span>PROFILE</button></nav></div><div id="toast"></div>
@@ -170,10 +173,11 @@ function updateDateTime() {
     if(dayDateEl) dayDateEl.textContent = dateString;
     if(timeEl) timeEl.textContent = timeString;
 }
-setInterval(updateDateTime, 1000);
+let himDateTimer=null;
+function startDateClock(){updateDateTime();if(himDateTimer)clearInterval(himDateTimer);himDateTimer=setInterval(updateDateTime,1000)}
 
 document.addEventListener("DOMContentLoaded",function(){
-updateDateTime();
+startDateClock();
 if(requireApp()){
  idle(watchBlocked,2000);
  const $=i=>document.getElementById(i),name=getUserName()||"User";
@@ -221,7 +225,7 @@ if(requireApp()){
    finally{saveProfileBtn.disabled=false;saveProfileBtn.textContent="Save Profile"}
  };
  function stats(d){$("stTotal").textContent=d.length;$("stFav").textContent=getFavs().filter(id=>d.some(x=>x.id===id)).length}
- loadApks(stats).then(stats);syncFavs(()=>loadApks().then(stats));
+ loadApks(stats).then(stats).catch(()=>{});syncFavs(()=>loadApks().then(stats).catch(()=>{}));
  const T=(href,ic,t,c)=>`<a class="pf-tile" href="${href}" style="--c:${c}"><span class="pf-ic">${icon(ic,22)}</span><b>${t}</b></a>`;
  $("pfTiles").innerHTML=T("apks.html","crown","FREE BATCHES","#8B6CFF")+T("favourites.html","heart","Favourite Batch","#FF4D79")+T("chat.html","chat","Support","#34B47C")+T("apks.html","globe","Mod Site","#38BDF8");
  $("icTheme").innerHTML=icon("palette",20);$("icShare").innerHTML=icon("share",20);
