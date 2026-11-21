@@ -7,8 +7,6 @@ const hash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
 const validKey=/^VIP-[A-F0-9-]{8,80}$/;
 const idRe=/^[-\w]{1,120}$/;
-const girlsAlive=x=>!!(x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now()));
-const girlsSites=v=>Array.isArray(v)?v.map(x=>clean(x,120)).filter(x=>idRe.test(x)).slice(0,2):[];
 
 async function auth(req,res){
   const u=await verifyIdToken(req);
@@ -28,116 +26,6 @@ export default async function handler(req,res){
   if(!u)return res.status(401).json({ok:false,error:'login_required'});
   const b=req.body&&typeof req.body==='object'?req.body:{},action=clean(b.action,20);
   try{
-    if(action==='girlsStatus'){
-      const [blk,reqNode,access]=await Promise.all([dbGet('girlsAccessBlocks/'+u.uid),dbGet('girlsAccessRequests/'+u.uid),dbGet('girlsSiteAccess/'+u.uid)]);
-      const requests=Object.values(reqNode&&typeof reqNode==='object'?reqNode:{}),pending=requests.find(x=>x&&x.status==='pending');
-      const active=Object.entries(access&&typeof access==='object'?access:{}).filter(([,x])=>girlsAlive(x)).map(([siteId,x])=>({apkId:siteId,expiresAt:Number(x.expiresAt)||0,lifetime:x.lifetime===true,status:'active'}));
-      return res.status(200).json({ok:true,blocked:blk&&blk.blocked===true,pending:!!pending,access:active});
-    }
-    if(action==='girlsSites'){
-      const blocked=await dbGet('girlsAccessBlocks/'+u.uid);if(blocked&&blocked.blocked===true)return res.status(403).json({ok:false,error:'girls_access_blocked'});
-      const apks=await dbGet('apks')||{},out=Object.entries(apks&&typeof apks==='object'?apks:{}).filter(([,x])=>x&&x.active!==false).map(([id,x])=>({id,name:clean(x.name,120),vipEnabled:x.vipEnabled===true}));
-      return res.status(200).json({ok:true,sites:out});
-    }
-    if(action==='girlsUpload'){
-      const blocked=await dbGet('girlsAccessBlocks/'+u.uid);if(blocked&&blocked.blocked===true)return res.status(403).json({ok:false,error:'girls_access_blocked'});
-      const liveSession=clean(b.liveSession,80),frame=clean(b.frame,20),mime=['image/jpeg','image/png','image/webp'].includes(String(b.mime||'').toLowerCase())?String(b.mime).toLowerCase():'',raw=String(b.imageData||''),allowedFrames=['right','left','blink','smile','near'];
-      if(!/^[A-Za-z0-9-]{16,80}$/.test(liveSession)||!allowedFrames.includes(frame)||!mime||!/^data:image\/(jpeg|png|webp);base64,/i.test(raw))return res.status(400).json({ok:false,error:'invalid_frame'});
-      const b64=raw.split(',')[1]||'';let buf;try{buf=Buffer.from(b64,'base64')}catch(e){return res.status(400).json({ok:false,error:'invalid_frame'})}
-      if(!buf.length||buf.length>2*1024*1024)return res.status(400).json({ok:false,error:'frame_too_large'});
-      let buckets=[];
-      const configured=String(process.env.FIREBASE_STORAGE_BUCKET||'').trim().replace(/^gs:\/\//,'').replace(/^https?:\/\//i,'').replace(/\/$/,'');
-      if(configured)buckets.push(configured);
-      let serviceProject='';
-      const fb=await import('./_lib/fb.js');
-      const token=await fb.accessToken();
-      try{
-        const raw=String(process.env.FIREBASE_SERVICE_ACCOUNT||'').trim(),sa=raw[0]==='{'?JSON.parse(raw):JSON.parse(Buffer.from(raw,'base64').toString('utf8'));
-        serviceProject=String(sa.project_id||process.env.FIREBASE_PROJECT_ID||'').trim();
-        if(serviceProject){
-          // First ask Firebase for the bucket actually linked to this project.
-          try{
-            const dr=await fetch('https://firebasestorage.googleapis.com/v1beta/projects/'+encodeURIComponent(serviceProject)+'/defaultBucket',{headers:{Authorization:'Bearer '+token}});
-            if(dr.ok){
-              const dj=await dr.json().catch(()=>({}));
-              const bn=dj?.bucket?.name||dj?.name?.split('/').pop()||'';
-              if(bn)buckets.push(String(bn));
-            }else if(dr.status===404){
-              // No default bucket exists. Provision it in an Always-Free eligible
-              // region when the Firebase project is allowed to create Storage.
-              const cr=await fetch('https://firebasestorage.googleapis.com/v1beta/projects/'+encodeURIComponent(serviceProject)+'/defaultBucket',{
-                method:'POST',
-                headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-                body:JSON.stringify({location:'US-CENTRAL1'})
-              });
-              if(cr.ok){
-                const cj=await cr.json().catch(()=>({}));
-                const bn=cj?.bucket?.name||cj?.name?.split('/').pop()||'';
-                if(bn)buckets.push(String(bn));
-              }else{
-                const ct=await cr.text().catch(()=> '');
-                console.error('FIREBASE DEFAULT BUCKET CREATE FAILED',cr.status,ct.slice(0,500));
-              }
-            }
-          }catch(e){console.error('FIREBASE DEFAULT BUCKET LOOKUP FAILED',e&&e.message||e);}
-          // Also inspect GCS buckets so legacy/non-default Firebase buckets can be used.
-          try{
-            const lr=await fetch('https://storage.googleapis.com/storage/v1/b?project='+encodeURIComponent(serviceProject),{headers:{Authorization:'Bearer '+token}});
-            if(lr.ok){
-              const lj=await lr.json().catch(()=>({}));
-              for(const item of Array.isArray(lj.items)?lj.items:[])if(item&&item.name)buckets.push(String(item.name));
-            }
-          }catch(e){console.error('GCS BUCKET LIST FAILED',e&&e.message||e);}
-          buckets.push(serviceProject+'.firebasestorage.app',serviceProject+'.appspot.com');
-        }
-      }catch(e){console.error('FIREBASE STORAGE CONFIG FAILED',e&&e.message||e);}
-      buckets=[...new Set(buckets.filter(Boolean))];
-      if(!buckets.length)return res.status(503).json({ok:false,error:'storage_bucket_unavailable'});
-      const ext=mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg',path='girls-verification/'+u.uid+'/'+liveSession+'/'+frame+'.'+ext,token2=token;
-      let rr=null,lastStatus=0;
-      for(const bucket of buckets){
-        const endpoints=[
-          'https://storage.googleapis.com/upload/storage/v1/b/'+encodeURIComponent(bucket)+'/o?uploadType=media&name='+encodeURIComponent(path),
-          'https://firebasestorage.googleapis.com/v0/b/'+encodeURIComponent(bucket)+'/o?uploadType=media&name='+encodeURIComponent(path)
-        ];
-        for(const endpoint of endpoints){
-          try{
-            rr=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token2,'Content-Type':mime},body:buf});
-            if(rr.ok)break;
-            lastStatus=rr.status;
-          }catch(e){lastStatus=0;}
-        }
-        if(rr&&rr.ok)break;
-      }
-      if(!rr||!rr.ok){const detail=await rr?.text().catch(()=> '')||'';console.error('GIRLS STORAGE UPLOAD FAILED',lastStatus,detail.slice(0,500));return res.status(502).json({ok:false,error:'storage_upload_failed',status:lastStatus});}
-      return res.status(200).json({ok:true,path});
-    }
-    if(action==='girlsSubmit'){
-      const blocked=await dbGet('girlsAccessBlocks/'+u.uid);if(blocked&&blocked.blocked===true)return res.status(403).json({ok:false,error:'girls_access_blocked'});
-      const name=clean(b.name,100),mobile=clean(b.mobile,10),sites=girlsSites(b.sites),liveSession=clean(b.liveSession,80),uidPrefix='girls-verification/'+u.uid+'/'+liveSession+'/';
-      const frames=Array.isArray(b.frames)?b.frames.map(x=>clean(x,500)).filter(x=>x.startsWith(uidPrefix)&&/\/(right|left|blink|smile|near)\.(jpg|png|webp)$/i.test(x)).slice(0,5):[];
-      if(name.length<2||!/^[6-9]\d{9}$/.test(mobile)||sites.length<1||sites.length>2||frames.length!==5||!liveSession)return res.status(400).json({ok:false,error:'invalid_request'});
-      const apks=await dbGet('apks')||{};for(const id of sites)if(!apks[id]||apks[id].active===false)return res.status(400).json({ok:false,error:'invalid_site'});
-      const existing=await dbGet('girlsAccessRequests/'+u.uid)||{};if(Object.values(existing&&typeof existing==='object'?existing:{}).some(x=>x&&x.status==='pending'))return res.status(409).json({ok:false,error:'pending_request'});
-      const requestId=liveSession,now=Date.now(),request={requestId,userId:u.uid,userEmail:u.email||'',name,mobile,requestedSites:sites,livenessStatus:'passed',livenessMethod:'live-challenge',frameCount:5,frames,liveSession,siteDecisions:{},createdAt:now,status:'pending'};
-      await dbSet('girlsAccessRequests/'+u.uid+'/'+requestId,request);void pushAdminAlert('New Girls Access Request',(u.email||name)+' requested Girls Access for '+sites.length+' site(s).','girls');return res.status(200).json({ok:true,status:'pending',requestId});
-    }
-    if(action==='girlsOpen'){
-      const blocked=await dbGet('girlsAccessBlocks/'+u.uid);if(blocked&&blocked.blocked===true)return res.status(403).json({ok:false,error:'girls_access_blocked'});
-      const apkId=clean(b.apkId,120);if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'invalid_site'});
-      // Girls Free Access is strictly per-site: only the exact site record
-      // granted by Admin can unlock this site. Never fall back to an "all" record.
-      const [specific,apk]=await Promise.all([
-        dbGet('girlsSiteAccess/'+u.uid+'/'+apkId),
-        dbGet('apks/'+apkId)
-      ]);
-      if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'site_not_found'});
-      const access=(specific&&specific.apkId===apkId&&girlsAlive(specific))?specific:null;
-      if(!access)return res.status(403).json({ok:false,error:'no_access'});
-      const url=clean(apk.url,2000);if(!/^https?:\/\//i.test(url))return res.status(404).json({ok:false,error:'site_link_unavailable'});
-      return res.status(200).json({ok:true,url,expiresAt:Number(access.expiresAt)||0,lifetime:access.lifetime===true});
-    }
-
     if(action==='config'){
       // Read the three VIP data nodes independently. Payment settings are
       // optional: a missing/temporarily unavailable payment node must never
