@@ -164,8 +164,8 @@ function vipPlatform(){
 window.openVipPurchase = async function(apkId, apkName) {
   const id=String(apkId||"").trim().slice(0,120);
   if(!id) return;
-  // The server is the security boundary: it decides whether this account has
-  // active access and returns the real URL only after that check passes.
+  // First ask the server to open VIP directly. If there is no active VIP,
+  // ALWAYS go to the access chooser so the user can select VIP or Girls Free Access.
   try{
     const tok=window.himToken?await Promise.race([
       window.himToken(),
@@ -186,8 +186,9 @@ window.openVipPurchase = async function(apkId, apkName) {
       if(r.ok&&j.ok&&j.url){location.replace(j.url);return;}
     }
   }catch(e){console.warn("VIP direct open:",e&&e.message||e)}
-  // No active access: never expose the real VIP URL; show the activation page.
-  location.href="vip-access.html?v=20261118-3&apkId="+encodeURIComponent(id);
+  // No VIP access (or a temporary check failure): let access-choice decide
+  // whether Girls Free Access is available/blocked for this account.
+  location.href="access-choice.html?apkId="+encodeURIComponent(id)+"&v=20261121-access-flow-2";
 };
 window.openAllVipAccess = async function() {
   location.href="vip-access.html?v=20261118-3&scope=all";
