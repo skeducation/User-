@@ -93,7 +93,7 @@ export default async function handler(req,res){
       }catch(e){console.error('FIREBASE STORAGE CONFIG FAILED',e&&e.message||e);}
       buckets=[...new Set(buckets.filter(Boolean))];
       if(!buckets.length)return res.status(503).json({ok:false,error:'storage_bucket_unavailable'});
-      const ext=mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg',path='girls-verification/'+u.uid+'/'+liveSession+'/'+frame+'.'+ext,token2=token;+u.uid+'/'+liveSession+'/'+frame+'.'+ext,token=await (await import('./_lib/fb.js')).accessToken();
+      const ext=mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg',path='girls-verification/'+u.uid+'/'+liveSession+'/'+frame+'.'+ext,token2=token;
       let rr=null,lastStatus=0;
       for(const bucket of buckets){
         const endpoints=[
