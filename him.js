@@ -328,6 +328,8 @@ function toast(msg,type="ok",ms){
 }
 
 async function apiPost(url,body){
+  const ctl=window.AbortController?new AbortController():null;
+  const timer=setTimeout(()=>{try{ctl&&ctl.abort()}catch(e){}},9000);
   try{
     const hd={"Content-Type":"application/json"};
     try{
@@ -336,11 +338,12 @@ async function apiPost(url,body){
       else{t=window.himToken?await window.himToken():"";if(t){_himApiToken=t;_himApiTokenAt=Date.now();}}
       if(t)hd.Authorization="Bearer "+t;
     }catch(e){}
-    const r=await fetch(url,{method:"POST",headers:hd,body:JSON.stringify(body)});
+    const r=await fetch(url,{method:"POST",headers:hd,body:JSON.stringify(body),signal:ctl?ctl.signal:undefined});
     const j=await r.json().catch(()=>({}));
     if((r.status===401||j.error==="login_required")&&_himApiToken){_himApiToken="";_himApiTokenAt=0;}
     return Object.assign({status:r.status},j);
-  }catch(e){return {ok:false,status:0}}
+  }catch(e){return {ok:false,status:0,error:e&&e.name==="AbortError"?"timeout":"network_error"}}
+  finally{clearTimeout(timer)}
 }
 
 function authFailMsg(err){
