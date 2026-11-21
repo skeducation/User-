@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Profile - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-exact-128.svg?v=20261116-2"><link rel="apple-touch-icon" href="icons/him-exact-128.svg?v=20261116-2"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js"></script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Profile - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-exact-128.svg?v=20261116-2"><link rel="apple-touch-icon" href="icons/him-exact-128.svg?v=20261116-2"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="nav.js"></script>
 <style>
 /* --- LIVE DATE, TIME & HINDI DAY BOX STYLING --- */
 .live-datetime-card {
@@ -117,7 +117,7 @@
 <section class="pf-card" id="vipProfileCard"><h3 class="pf-h">👑 My VIP Access</h3><div id="myVipAccessList"><p class="pf-p">VIP access load ho raha hai…</p></div></section>
 <section class="pf-card"><h3 class="pf-h">Settings</h3>
   <button type="button" class="pf-row pf-btn" id="themeSelectBtn"><div class="pf-ic" id="icTheme"></div><div class="pf-t"><b>Theme</b><small id="currentThemeName">Choose your app theme</small></div><span class="pf-go">›</span></button>
-  <button type="button" class="pf-row pf-btn" id="shareBtn"><div class="pf-ic" id="icShare"></div><div class="pf-t"><b>Share HIM APP</b><small>Invite your friends</small></div><span class="pf-go">›</span></button>
+  <button type="button" class="pf-row pf-btn" id="shareBtn"><div class="pf-ic" id="icShare"></div><div class="pf-t"><b>Share HIM APP</b><small>Invite your friends</small></div><span class="pf-go">›</span></button>\n  <div class="pf-row" style="display:flex;align-items:center;gap:10px;cursor:default"><div class="pf-ic">🔔</div><div class="pf-t" style="flex:1"><b>Browser Notifications</b><small id="himUserPushStatus">OFF — tap Enable to receive app alerts.</small></div><button type="button" class="secondary" id="himUserPushSetup" style="min-width:110px">Enable</button></div>
 </section>
 <section class="pf-card" id="rate"><h3 class="pf-h">Rate HIM APP</h3>
   <p class="pf-p">Your feedback helps us improve.</p>
@@ -268,4 +268,78 @@ if(requireApp()){
  if(location.hash==="#rate")$("rate").scrollIntoView({behavior:"smooth"});
 }
 });
-</script></body></html>
+<script>
+(function(){
+ const VAPID_KEY="BOyazibgRwkUq1Psr641c5yWb4Z_uJ1s8Sz6sKFG0oOk99HpU6RT4QFmXUtrnz61gpxPfKUPH_wiejRJdcFr8AU";
+ const ENABLED_KEY="him_user_push_enabled_v1",DISABLED_KEY="him_user_push_disabled_v1",TOKEN_KEY="him_user_push_token_v1";
+ let btn=null,working=false;
+ const get=(k,d="")=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+ const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+ const remove=k=>{try{localStorage.removeItem(k)}catch(e){}};
+ function ui(on){
+   if(btn){btn.textContent=on?"ON":"Enable";btn.className=on?"danger":"secondary";}
+   const s=document.getElementById("himUserPushStatus");
+   if(s)s.textContent=on?"ON — app, VIP, Girls and chat alerts will arrive on this device.":"OFF — tap Enable to receive app alerts.";
+ }
+ async function waitMessaging(){
+   for(let i=0;i<30;i++){
+     if(window.firebase&&firebase.messaging&&typeof firebase.messaging==="function")return;
+     await new Promise(r=>setTimeout(r,200));
+   }
+   throw new Error("Firebase Messaging could not load. Please refresh once.");
+ }
+ async function registerThisDevice(){
+   await window.himAuthReady;
+   if(!himAuth||!himAuth.currentUser)throw new Error("Please login first.");
+   if(!("Notification" in window)||!("serviceWorker" in navigator))throw new Error("This browser does not support notifications.");
+   await waitMessaging();
+   const reg=await navigator.serviceWorker.register("/sw.js");
+   await navigator.serviceWorker.ready;
+   const messaging=firebase.messaging();
+   const token=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+   if(!token)throw new Error("Firebase did not return a notification token.");
+   const idToken=await himAuth.currentUser.getIdToken();
+   const r=await fetch("/api/user-push",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({token})});
+   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||"Could not save this device.");
+   set(TOKEN_KEY,token);return {messaging,token};
+ }
+ async function disablePush(){
+   const token=get(TOKEN_KEY);
+   if(token&&himAuth&&himAuth.currentUser){
+     const idToken=await himAuth.currentUser.getIdToken();
+     await fetch("/api/user-push",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({token})});
+   }
+   try{await waitMessaging();if(firebase.messaging)await firebase.messaging().deleteToken()}catch(e){}
+   remove(TOKEN_KEY);remove(ENABLED_KEY);set(DISABLED_KEY,"1");ui(false);
+ }
+ async function restore(){
+   if(working)return;
+   if(get(DISABLED_KEY)==="1"){ui(false);return;}
+   if(Notification.permission!=="granted"){ui(false);return;}
+   if(get(ENABLED_KEY)==="1"){
+     working=true;
+     try{await registerThisDevice();ui(true)}catch(e){console.warn("User push refresh failed:",e);ui(false)}finally{working=false}
+   }
+ }
+ document.addEventListener("DOMContentLoaded",()=>{
+   btn=document.getElementById("himUserPushSetup");if(!btn)return;
+   ui(get(ENABLED_KEY)==="1");
+   btn.onclick=async()=>{
+     if(working)return;
+     btn.disabled=true;working=true;
+     try{
+       if(get(ENABLED_KEY)==="1"){await disablePush();return;}
+       if(!("Notification" in window))throw new Error("This browser does not support notifications.");
+       const permission=await Notification.requestPermission();
+       if(permission!=="granted")throw new Error("Notification permission was not granted. Allow notifications in browser site settings.");
+       await registerThisDevice();
+       set(ENABLED_KEY,"1");remove(DISABLED_KEY);ui(true);
+       const reg=await navigator.serviceWorker.ready;
+       await reg.showNotification("HIM APP",{body:"Browser notifications are enabled on this device.",icon:"/icons/him-apps-bear.svg?v=3",badge:"/icons/him-apps-bear.svg?v=3"});
+     }catch(e){console.error("User notification setup:",e);alert(e.message||"Notification setup failed.");}
+     finally{working=false;btn.disabled=false;}
+   };
+   restore();
+ });
+})();
+</script></script></body></html>
