@@ -49,23 +49,51 @@ export default async function handler(req,res){
       const configured=String(process.env.FIREBASE_STORAGE_BUCKET||'').trim().replace(/^gs:\/\//,'').replace(/^https?:\/\//i,'').replace(/\/$/,'');
       if(configured)buckets.push(configured);
       let serviceProject='';
+      const fb=await import('./_lib/fb.js');
+      const token=await fb.accessToken();
       try{
         const raw=String(process.env.FIREBASE_SERVICE_ACCOUNT||'').trim(),sa=raw[0]==='{'?JSON.parse(raw):JSON.parse(Buffer.from(raw,'base64').toString('utf8'));
-        serviceProject=String(sa.project_id||'').trim();
+        serviceProject=String(sa.project_id||process.env.FIREBASE_PROJECT_ID||'').trim();
         if(serviceProject){
-          buckets.push(serviceProject+'.firebasestorage.app');
-          buckets.push(serviceProject+'.appspot.com');
-          const token=await (await import('./_lib/fb.js')).accessToken();
-          const lr=await fetch('https://storage.googleapis.com/storage/v1/b?project='+encodeURIComponent(serviceProject),{headers:{Authorization:'Bearer '+token}});
-          if(lr.ok){
-            const lj=await lr.json().catch(()=>({}));
-            for(const item of Array.isArray(lj.items)?lj.items:[])if(item&&item.name)buckets.push(String(item.name));
-          }
+          // First ask Firebase for the bucket actually linked to this project.
+          try{
+            const dr=await fetch('https://firebasestorage.googleapis.com/v1beta/projects/'+encodeURIComponent(serviceProject)+'/defaultBucket',{headers:{Authorization:'Bearer '+token}});
+            if(dr.ok){
+              const dj=await dr.json().catch(()=>({}));
+              const bn=dj?.bucket?.name||dj?.name?.split('/').pop()||'';
+              if(bn)buckets.push(String(bn));
+            }else if(dr.status===404){
+              // No default bucket exists. Provision it in an Always-Free eligible
+              // region when the Firebase project is allowed to create Storage.
+              const cr=await fetch('https://firebasestorage.googleapis.com/v1beta/projects/'+encodeURIComponent(serviceProject)+'/defaultBucket',{
+                method:'POST',
+                headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+                body:JSON.stringify({location:'US-CENTRAL1'})
+              });
+              if(cr.ok){
+                const cj=await cr.json().catch(()=>({}));
+                const bn=cj?.bucket?.name||cj?.name?.split('/').pop()||'';
+                if(bn)buckets.push(String(bn));
+              }else{
+                const ct=await cr.text().catch(()=> '');
+                console.error('FIREBASE DEFAULT BUCKET CREATE FAILED',cr.status,ct.slice(0,500));
+              }
+            }
+          }catch(e){console.error('FIREBASE DEFAULT BUCKET LOOKUP FAILED',e&&e.message||e);}
+          // Also inspect GCS buckets so legacy/non-default Firebase buckets can be used.
+          try{
+            const lr=await fetch('https://storage.googleapis.com/storage/v1/b?project='+encodeURIComponent(serviceProject),{headers:{Authorization:'Bearer '+token}});
+            if(lr.ok){
+              const lj=await lr.json().catch(()=>({}));
+              for(const item of Array.isArray(lj.items)?lj.items:[])if(item&&item.name)buckets.push(String(item.name));
+            }
+          }catch(e){console.error('GCS BUCKET LIST FAILED',e&&e.message||e);}
+          buckets.push(serviceProject+'.firebasestorage.app',serviceProject+'.appspot.com');
         }
-      }catch(e){}
+      }catch(e){console.error('FIREBASE STORAGE CONFIG FAILED',e&&e.message||e);}
       buckets=[...new Set(buckets.filter(Boolean))];
-      if(!buckets.length)return res.status(500).json({ok:false,error:'storage_not_configured'});
-      const ext=mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg',path='girls-verification/'+u.uid+'/'+liveSession+'/'+frame+'.'+ext,token=await (await import('./_lib/fb.js')).accessToken();
+      if(!buckets.length)return res.status(503).json({ok:false,error:'storage_bucket_unavailable'});
+      const ext=mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg',path='girls-verification/'+u.uid+'/'+liveSession+'/'+frame+'.'+ext,token2=token;+u.uid+'/'+liveSession+'/'+frame+'.'+ext,token=await (await import('./_lib/fb.js')).accessToken();
       let rr=null,lastStatus=0;
       for(const bucket of buckets){
         const endpoints=[
@@ -74,7 +102,7 @@ export default async function handler(req,res){
         ];
         for(const endpoint of endpoints){
           try{
-            rr=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':mime},body:buf});
+            rr=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token2,'Content-Type':mime},body:buf});
             if(rr.ok)break;
             lastStatus=rr.status;
           }catch(e){lastStatus=0;}
