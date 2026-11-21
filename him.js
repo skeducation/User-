@@ -171,17 +171,6 @@ window.openVipPurchase = async function(apkId, apkName) {
     ]):"";
     if(tok){
       const platform=vipPlatform();
-      // Girls Free Access is account/site based. Check it before VIP so an
-      // Admin-granted Girls site opens directly instead of being sent to VIP.
-      try{
-        const gr=await fetch("/api/vip",{
-          method:"POST",cache:"no-store",
-          headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},
-          body:JSON.stringify({action:"girlsOpen",apkId:id})
-        });
-        const gj=await gr.json().catch(()=>({}));
-        if(gr.ok&&gj.ok&&gj.url){location.replace(gj.url);return;}
-      }catch(e){console.warn("Girls direct open:",e&&e.message||e)}
       try{
         const ctl=window.AbortController?new AbortController():null;
         const timer=setTimeout(()=>{try{ctl&&ctl.abort()}catch(e){}},5000);
