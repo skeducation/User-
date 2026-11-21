@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v27";
+const CACHE = "him-app-v28";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "ts.js", "quiz-parser.js",
   "style.css", "data.js", "him.js", "nav.js", "manifest.json",
@@ -103,7 +103,7 @@ self.addEventListener("notificationclick", event => {
   let target="/chat.html";
   try{
     const u=new URL(raw||"/chat.html",self.location.origin);
-    if(u.origin===self.location.origin&&["/private-chat.html","/group-discuss.html","/chat.html"].includes(u.pathname))target=u.href;
+    if(u.origin===self.location.origin&&["/private-chat.html","/group-discuss.html","/chat.html","/profile.html","/apks.html","/access-choice.html","/girls-access.html","/vip-access.html"].includes(u.pathname))target=u.href;
   }catch(e){}
   event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{
     for(const c of list){if("focus" in c){c.navigate(target);return c.focus();}}
