@@ -48,9 +48,20 @@ export default async function handler(req,res){
       let buckets=[];
       const configured=String(process.env.FIREBASE_STORAGE_BUCKET||'').trim().replace(/^gs:\/\//,'').replace(/^https?:\/\//i,'').replace(/\/$/,'');
       if(configured)buckets.push(configured);
+      let serviceProject='';
       try{
         const raw=String(process.env.FIREBASE_SERVICE_ACCOUNT||'').trim(),sa=raw[0]==='{'?JSON.parse(raw):JSON.parse(Buffer.from(raw,'base64').toString('utf8'));
-        if(sa.project_id){buckets.push(String(sa.project_id)+'.firebasestorage.app');buckets.push(String(sa.project_id)+'.appspot.com');}
+        serviceProject=String(sa.project_id||'').trim();
+        if(serviceProject){
+          buckets.push(serviceProject+'.firebasestorage.app');
+          buckets.push(serviceProject+'.appspot.com');
+          const token=await (await import('./_lib/fb.js')).accessToken();
+          const lr=await fetch('https://storage.googleapis.com/storage/v1/b?project='+encodeURIComponent(serviceProject),{headers:{Authorization:'Bearer '+token}});
+          if(lr.ok){
+            const lj=await lr.json().catch(()=>({}));
+            for(const item of Array.isArray(lj.items)?lj.items:[])if(item&&item.name)buckets.push(String(item.name));
+          }
+        }
       }catch(e){}
       buckets=[...new Set(buckets.filter(Boolean))];
       if(!buckets.length)return res.status(500).json({ok:false,error:'storage_not_configured'});
