@@ -247,7 +247,8 @@ if(requireApp()){
  window.addEventListener("him-vip-updated",loadMyVipAccess);
  const themeNames={"light":"Light Mode","dark":"Dark Mode","sandalwood":"Sandalwood","forest-emerald":"Forest Emerald","ocean-deep":"Ocean Deep","sakura-blossom":"Sakura Blossom","dracula-midnight":"Dracula Midnight","lavender-mist":"Lavender Mist","cyberpunk-neon":"Cyberpunk Neon","system":"System Default"};
  const themeNameEl=$("currentThemeName");if(themeNameEl)themeNameEl.textContent=themeNames[localStorage.getItem("him_theme")||"light"]||"Light Mode";$("themeSelectBtn").onclick=()=>nav("theme.html");$("icChat").innerHTML=icon("chat",18);$("icTg").innerHTML=icon("plane",18);
- $("logoutBtn").innerHTML=icon("logout",18)+" Logout";$("logoutBtn").onclick=()=>doLogout();\n $("switchAccountBtn").onclick=async()=>{const b=$("switchAccountBtn");if(b.disabled)return;b.disabled=true;try{await apiPost("/api/logout",{}).catch(()=>{});}catch(e){}try{if(himAuth)await himAuth.signOut();}catch(e){}logoutSession();location.replace("login.html?switch=1");};
+ $("logoutBtn").innerHTML=icon("logout",18)+" Logout";$("logoutBtn").onclick=()=>doLogout();
+ $("switchAccountBtn").onclick=async()=>{const b=$("switchAccountBtn");if(b.disabled)return;b.disabled=true;try{await apiPost("/api/logout",{}).catch(()=>{});}catch(e){}try{if(himAuth)await himAuth.signOut();}catch(e){}logoutSession();location.replace("login.html?switch=1");};
  $("shareBtn").onclick=()=>openShare();
 
  let rating=0;
