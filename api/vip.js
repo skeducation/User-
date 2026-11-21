@@ -229,7 +229,19 @@ export default async function handler(req,res){
       if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'invalid_input'});
       const [specific,all]=await Promise.all([dbGet('vipAccess/'+u.uid+'/'+apkId),dbGet('vipAccess/'+u.uid+'/all')]);
       const alive=x=>x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
+      const [girlsSpecific,girlsAll]=await Promise.all([
+        dbGet('girlsSiteAccess/'+u.uid+'/'+apkId),
+        dbGet('girlsSiteAccess/'+u.uid+'/all')
+      ]);
+      const girlsAccess=girlsAlive(girlsSpecific)?girlsSpecific:(girlsAlive(girlsAll)?girlsAll:null);
       const access=alive(specific)?specific:(alive(all)?all:null);
+      if(girlsAccess){
+        const girlsApk=await dbGet('apks/'+apkId);
+        const girlsUrl=clean(girlsApk?.url,2000);
+        if(girlsApk&&girlsApk.active!==false&&/^https?:\/\//i.test(girlsUrl)){
+          return res.status(200).json({ok:true,url:girlsUrl,validUntil:Number(girlsAccess.expiresAt)||0,lifetime:girlsAccess.lifetime===true,accessType:'girls'});
+        }
+      }
       if(!access)return res.status(403).json({ok:false,error:'no_access'});
       const accessPlatform=String(access.platform||'all');
       if(accessPlatform!=='all'&&accessPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
