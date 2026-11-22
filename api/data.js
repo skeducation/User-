@@ -1,51 +1,127 @@
-// Serves APKs, banners and Test Series content only after checking a Firebase ID token and
-// the registered/non-blocked account. Reads use the service account, so RTDB Rules do not
-// authorize this endpoint; these server-side checks are the access control.
-//   GET /api/data?p=apks|banners|testMeta|testSeries      GET /api/data?p=testQs&id=<testId>
+// Serves user-visible app content only after Firebase ID-token + account checks.
+// IMPORTANT: this endpoint uses the server-side Firebase service account, so RTDB
+// Rules do NOT protect this route. The response itself must therefore be treated
+// as an authorization boundary.
+//
+//   GET /api/data?p=apks|banners|testMeta|testSeries
+//   GET /api/data?p=testQs&id=<testId>
 import { guard } from './_lib/bot.js';
 import { verifyIdToken, allowedUid, dbGet } from './_lib/fb.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
 
 const OK = { apks: 1, banners: 1, testMeta: 1, testSeries: 1, testQs: 1 };
+
+// Never send these kinds of fields to the browser. They are not needed by the
+// normal UI and are especially dangerous if an internal record is accidentally
+// added under a public-facing node.
+const PRIVATE_KEY = /^(?:password|passwd|secret|private.?key|service.?account|access.?token|refresh.?token|id.?token|api.?key)$/i;
+
+// For a VIP item that the current user is not entitled to open, remove every
+// common direct-download/link field. Do not remove ordinary banner/image URLs.
+const DOWNLOAD_KEY = /^(?:url|download|download.?url|direct.?url|file.?url|source.?url|telegram.?url)$/i;
+
+function scrub(value, { hideDownloads = false } = {}) {
+  if (Array.isArray(value)) return value.map((v) => scrub(v, { hideDownloads }));
+  if (!value || typeof value !== 'object') return value;
+
+  const out = {};
+  for (const [key, val] of Object.entries(value)) {
+    if (PRIVATE_KEY.test(key)) continue;
+    if (hideDownloads && DOWNLOAD_KEY.test(key)) {
+      out[key] = '';
+      continue;
+    }
+    out[key] = scrub(val, { hideDownloads });
+  }
+  return out;
+}
+
+function vipAlive(x) {
+  return !!x && x.status === 'active' &&
+    (x.lifetime === true || Number(x.expiresAt || 0) > Date.now());
+}
+
+function requestPlatform(req) {
+  const ua = String(req.headers?.['user-agent'] || '');
+  return /Android/i.test(ua) ? 'android'
+    : /iPhone|iPad|iPod/i.test(ua) ? 'ios'
+    : 'web';
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+
   if (req.method !== 'GET') return res.status(405).json({ ok: false });
   if (!guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
-  if (await isVpnIp(clientIp(req))) return res.status(403).json({ ok: false, error: 'vpn_blocked' });
+
+  // Network-level bot/VPN filtering is only an extra layer; authentication below
+  // remains mandatory and is the real authorization check.
+  if (await isVpnIp(clientIp(req))) {
+    return res.status(403).json({ ok: false, error: 'vpn_blocked' });
+  }
+
   const p = String((req.query && req.query.p) || '');
   if (!OK[p]) return res.status(400).json({ ok: false, error: 'bad_path' });
+
   let path = p;
   if (p === 'testQs') {
     const id = String((req.query && req.query.id) || '');
-    if (!/^[-\w]{1,80}$/.test(id)) return res.status(400).json({ ok: false, error: 'bad_id' });
+    if (!/^[-\\w]{1,80}$/.test(id)) {
+      return res.status(400).json({ ok: false, error: 'bad_id' });
+    }
     path = 'testQs/' + id;
   }
+
   const u = await verifyIdToken(req);
   if (!u) return res.status(401).json({ ok: false, error: 'login_required' });
+
   try {
-    if (!(await allowedUid(u.uid))) return res.status(403).json({ ok: false, error: 'not_allowed' });
-    res.setHeader('Cache-Control', 'private, max-age=20');
-    let payload=await dbGet(path);
-    // Never expose the real URL of a VIP batch to a user who has no active VIP access.
-    // The browser UI is only a convenience; this server-side filter is the actual gate.
-    if(p==='apks'&&payload&&typeof payload==='object'){
-      const accesses=await dbGet('vipAccess/'+u.uid)||{};
-      const alive=x=>x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
-      const ua=String(req.headers?.['user-agent']||''), platform=/Android/i.test(ua)?'android':/iPhone|iPad|iPod/i.test(ua)?'ios':'web';
-      const specific=Object.keys(accesses).filter(k=>k!=='all').reduce((o,k)=>{o[k]=accesses[k];return o;},{});
-      const out={};
-      for(const [id,item] of Object.entries(payload)){
-        if(!item||typeof item!=='object')continue;
-        const copy={...item};
-        if(item.vipEnabled===true){
-          const a=alive(specific[id])?specific[id]:(alive(accesses.all)?accesses.all:null);
-          const ap=String(a?.platform||'all');
-          if(!a|| (ap!=='all'&&ap!==platform)) copy.url='';
-        }
-        out[id]=copy;
-      }
-      payload=out;
+    // Only registered, non-blocked accounts may use this service-account-backed API.
+    if (!(await allowedUid(u.uid))) {
+      return res.status(403).json({ ok: false, error: 'not_allowed' });
     }
+
+    res.setHeader('Cache-Control', 'private, no-store');
+
+    let payload = await dbGet(path);
+
+    // VIP authorization is checked server-side. The browser cannot bypass this by
+    // editing JS because the real value is removed before the response is returned.
+    if (p === 'apks' && payload && typeof payload === 'object') {
+      const accesses = await dbGet('vipAccess/' + u.uid) || {};
+      const platform = requestPlatform(req);
+      const specific = Object.keys(accesses)
+        .filter((k) => k !== 'all')
+        .reduce((o, k) => { o[k] = accesses[k]; return o; }, {});
+
+      const out = {};
+      for (const [id, item] of Object.entries(payload)) {
+        if (!item || typeof item !== 'object') continue;
+
+        const access = vipAlive(specific[id])
+          ? specific[id]
+          : (vipAlive(accesses.all) ? accesses.all : null);
+
+        const allowed = item.vipEnabled !== true ||
+          (!!access && (
+            String(access.platform || 'all') === 'all' ||
+            String(access.platform || 'all') === platform
+          ));
+
+        // Non-VIP content keeps its existing fields. Unauthorized VIP content
+        // keeps the metadata the UI needs, but every direct-download URL field is
+        // blanked, preventing the old "read whole node then extract URL" leak.
+        out[id] = scrub(item, { hideDownloads: !allowed && item.vipEnabled === true });
+      }
+      payload = out;
+    } else {
+      // Even for non-VIP datasets, never accidentally return obvious secret fields
+      // that may have been inserted into a record by an admin or migration.
+      payload = scrub(payload);
+    }
+
     return res.status(200).json(payload);
-  } catch (e) { return res.status(502).json({ ok: false, error: 'db' }); }
+  } catch (e) {
+    return res.status(502).json({ ok: false, error: 'db' });
+  }
 }
