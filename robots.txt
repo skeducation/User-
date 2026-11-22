@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://himapps000122.vercel.app/sitemap.xml
