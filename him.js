@@ -624,6 +624,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if(!(await waitFirebase()))throw new Error("firebase_not_ready");
       if(firebase.messaging.isSupported&&!(await firebase.messaging.isSupported()))throw new Error("messaging_unsupported");
       let reg;
+      let messaging=null;
       let token="";
       let lastErr=null;
       // Mobile Chrome can keep an older service-worker registration alive after a
@@ -633,7 +634,7 @@ document.addEventListener("DOMContentLoaded", () => {
           reg=await navigator.serviceWorker.register("/sw.js?v=31",{scope:"/",updateViaCache:"none"});
           await reg.update().catch(()=>{});
           await navigator.serviceWorker.ready;
-          const messaging=firebase.messaging();
+          messaging=firebase.messaging();
           token=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
           if(!token)throw new Error("no_token");
         }catch(err){
