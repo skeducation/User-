@@ -608,8 +608,8 @@ document.addEventListener("DOMContentLoaded", () => {
   async function saveToken(token){
     const user=himAuth&&himAuth.currentUser;
     if(!user)throw new Error("login_required");
-    const id=await user.getIdToken();
-    const r=await fetch("/api/telegram",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id},body:JSON.stringify({type:"push-token",token})});
+    const id=await user.getIdToken(true);
+    const r=await fetch("/api/user-push",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id},body:JSON.stringify({token})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error(j.error||"token_save_failed");
   }
@@ -630,7 +630,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // deploy. Refresh it once and retry FCM token creation before showing an error.
       for(let attempt=0;attempt<2&&!token;attempt++){
         try{
-          reg=await navigator.serviceWorker.register("/sw.js?v=26",{scope:"/",updateViaCache:"none"});
+          reg=await navigator.serviceWorker.register("/sw.js?v=31",{scope:"/",updateViaCache:"none"});
           await reg.update().catch(()=>{});
           await navigator.serviceWorker.ready;
           const messaging=firebase.messaging();
