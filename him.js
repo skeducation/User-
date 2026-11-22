@@ -631,7 +631,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // deploy. Refresh it once and retry FCM token creation before showing an error.
       for(let attempt=0;attempt<2&&!token;attempt++){
         try{
-          reg=await navigator.serviceWorker.register("/sw.js?v=31",{scope:"/",updateViaCache:"none"});
+          reg=await navigator.serviceWorker.register("/sw.js?v=32",{scope:"/",updateViaCache:"none"});
           await reg.update().catch(()=>{});
           await navigator.serviceWorker.ready;
           messaging=firebase.messaging();
@@ -640,8 +640,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }catch(err){
           lastErr=err;
           if(attempt===0){
+            // A stale/broken worker is a common cause of FCM registration failure on mobile Chrome.
+            // Refresh the active root registration before the second token attempt.
+            try{
+              const regs=await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.filter(r=>r.scope===location.origin+"/").map(r=>r.unregister().catch(()=>false)));
+            }catch(e){}
             try{await navigator.serviceWorker.getRegistration("/")?.then(r=>r&&r.update().catch(()=>{}))}catch(e){}
-            await new Promise(r=>setTimeout(r,700));
+            await new Promise(r=>setTimeout(r,900));
           }
         }
       }
