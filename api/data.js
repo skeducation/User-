@@ -66,7 +66,7 @@ export default async function handler(req, res) {
   let path = p;
   if (p === 'testQs') {
     const id = String((req.query && req.query.id) || '');
-    if (!/^[-\\w]{1,80}$/.test(id)) {
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) {
       return res.status(400).json({ ok: false, error: 'bad_id' });
     }
     path = 'testQs/' + id;
