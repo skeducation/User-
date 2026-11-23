@@ -15,20 +15,20 @@
   "theme_color": "#f8fcff",
   "icons": [
     {
-      "src": "icons/him-exact-128.svg",
-      "sizes": "128x128",
+      "src": "icons/him-exact.svg",
+      "sizes": "256x256",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icons/him-exact-128.svg",
-      "sizes": "128x128",
+      "src": "icons/him-exact.svg",
+      "sizes": "256x256",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icons/him-exact-128.svg",
-      "sizes": "128x128",
+      "src": "icons/him-exact.svg",
+      "sizes": "256x256",
       "type": "image/svg+xml",
       "purpose": "maskable"
     }
