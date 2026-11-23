@@ -126,6 +126,15 @@ HIMData.banners(d=>renderBanners(d)).catch(()=>renderBanners([]));
 (function(){
   const overlay=document.getElementById("himWelcome"),typing=document.getElementById("himWelcomeTyping"),petals=document.getElementById("himPetals");
   if(!overlay)return;
+  // Show the welcome screen only once per app/browser session.
+  // Internal navigation or returning to Home must not replay it.
+  try{
+    if(sessionStorage.getItem("him_welcome_shown")==="1"){
+      overlay.classList.add("hide");
+      return;
+    }
+    sessionStorage.setItem("him_welcome_shown","1");
+  }catch(e){}
   const flowers=["🌸","🌼","🌺","🌷","💮","✿"];
   for(let i=0;i<8;i++){const p=document.createElement("span");p.className="him-petal";p.textContent=flowers[i%flowers.length];p.style.left=(Math.random()*100)+"%";p.style.fontSize=(14+Math.random()*13)+"px";p.style.animationDuration=(3.8+Math.random()*3.2)+"s";p.style.animationDelay=(Math.random()*1.7)+"s";p.style.setProperty("--drift",(Math.random()*180-90)+"px");petals.appendChild(p);}
   const msg="Aapka favourite learning space tayyar hai… Chaliye shuru karte hain! 💚";
