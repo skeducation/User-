@@ -75,9 +75,9 @@
 }
 </style>
 <style>
-.footer-credit{margin:22px auto 18px;max-width:320px;padding:12px 18px;border:1px solid color-mix(in srgb,var(--brand1) 45%,var(--border));border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--brand1) 12%,var(--surface)),var(--surface));box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.18);text-align:center;position:relative;overflow:hidden;font-size:12px;color:var(--muted)}
-.footer-credit:before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.13) 45%,transparent 70%);transform:translateX(-120%);animation:himCreditShine 4s ease-in-out infinite}
-.footer-credit b{display:block;color:var(--text);font-size:15px;letter-spacing:1.5px;margin-bottom:5px;position:relative}
+.footer-credit{margin:22px auto 18px;max-width:320px;padding:12px 18px;border:1px solid color-mix(in srgb,var(--brand1) 30%,var(--border));border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--surface) 94%,var(--brand1)),var(--surface));box-shadow:0 8px 24px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.22);text-align:center;position:relative;overflow:hidden;font-size:12px;color:var(--muted)}
+.footer-credit:before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 48%,transparent 66%);transform:translateX(-120%);animation:himCreditShine 5s ease-in-out infinite}
+.footer-credit b{display:block;color:var(--text);font-size:15px;letter-spacing:1.5px;margin-bottom:5px;position:relative;text-shadow:none}
 .footer-credit span{position:relative}
 @keyframes himCreditShine{0%,65%,100%{transform:translateX(-120%)}80%{transform:translateX(120%)}}
 </style>
@@ -180,9 +180,7 @@ document.addEventListener("DOMContentLoaded",async function(){
 startDateClock();
 if(requireApp()){
  idle(watchBlocked,2000);
- try{
-   if(window.himAuthReady) await Promise.race([window.himAuthReady,new Promise(r=>setTimeout(r,2500))]);
- }catch(e){}
+ 
  const $=i=>document.getElementById(i),name=getUserName()||"User";
  $("pName").textContent=name;
  $("pfAv").textContent=[...name.trim()][0]?[...name.trim()][0].toUpperCase():"U";
@@ -269,7 +267,7 @@ if(requireApp()){
    if(!rating){toast("⭐ Please select a star rating first","error");return}
    const review=$("reviewText").value.trim();
    try{
-     await testDb.ref("ratings").push({userId:getUserId(),userName:getUserName(),stars:rating,review,timestamp:new Date().toISOString()});
+     const db=await waitForProfileDb();if(!db)throw new Error("Database is still connecting.");await db.ref("ratings").push({userId:getUserId(),userName:getUserName(),stars:rating,review,timestamp:new Date().toISOString()});
      notifyTelegram("rating",{userName:getUserName(),stars:rating,review}).catch(()=>{});
      toast("✅ Thank you! Your rating has been submitted");
      e.target.reset();rating=0;paintStars(0);
