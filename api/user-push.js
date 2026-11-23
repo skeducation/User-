@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { send, readJson, dbSet, dbDel, verifyIdToken, allowedUid } from './_lib/fb.js';
+import { dbSet, dbDel, verifyIdToken, allowedUid } from './_lib/fb.js';
+import { send, readJson } from './_lib/core.js';
 
 const keyForToken=token=>crypto.createHash('sha256').update(String(token)).digest('hex').slice(0,40);
 
