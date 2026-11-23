@@ -23,23 +23,14 @@ document.addEventListener("DOMContentLoaded",async function(){
      document.head.appendChild(s);
    });
  };
- const verifyPaymentScreenshot=async(file,price,ref)=>{
+ const verifyPaymentScreenshot=async(file)=>{
    const T=await loadPaymentOCR();
    const result=await T.recognize(file,"eng");
    const raw=String(result?.data?.text||"");
-   const text=raw.toLowerCase().replace(/[^a-z0-9₹]+/g," ");
-   const compact=text.replace(/[^a-z0-9]/g,"");
-   const paymentWords=["payment","paid","successful","success","debited","credited","transfer","amount","rupees","inr","bank"];
-   const transactionWords=["transaction","utr","reference","ref","txn","upi","debited","credited","transfer"];
-   const paymentHits=paymentWords.filter(x=>text.includes(x)).length;
-   const transactionHits=transactionWords.filter(x=>text.includes(x)).length;
-   const p=String(Number(price)||0);
-   const normalizedRaw=raw.replace(/,/g,"");
-   const amountHit=!!p&&(normalizedRaw.includes("₹"+p)||normalizedRaw.toLowerCase().includes("rs"+p)||normalizedRaw.toLowerCase().includes("inr"+p));
-   const refCompact=String(ref||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-   const refTail=refCompact.slice(-4);
-   const refHit=refTail.length===4&&compact.includes(refTail);
-   if(paymentHits<2||transactionHits<1||!amountHit||!refHit)throw Object.assign(new Error("not_payment_screenshot"),{code:"not_payment_screenshot"});
+   // Screenshot check: only verify that the image contains digits.
+   // Do not require payment words, amount text, UPI text, or transaction text.
+   const digits=(raw.match(/\d/g)||[]).length;
+   if(digits<1)throw Object.assign(new Error("not_payment_screenshot"),{code:"not_payment_screenshot"});
    return true;
  };
  const call=async(body)=>{
@@ -126,7 +117,7 @@ document.addEventListener("DOMContentLoaded",async function(){
        if(dims.w<300||dims.h<300){throw Object.assign(new Error("image_too_small"),{code:"image_too_small"})}
        const buf=await file.arrayBuffer(),digest=await crypto.subtle.digest("SHA-256",buf),hash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
        st.textContent="Payment screenshot verify ho raha hai…";
-       await verifyPaymentScreenshot(file,selected?.price,ref);
+       await verifyPaymentScreenshot(file);
        st.textContent="Screenshot upload ho raha hai…";
        uploadedUrl=await uploadImageFile(file);
        const mobileNumber=String(localStorage.getItem("him_vip_mobile")||"").replace(/\D/g,"");
