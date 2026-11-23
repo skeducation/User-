@@ -191,7 +191,8 @@ if(requireApp()){
  let savedPhoto=localStorage.getItem("him_user_photo")||"";
  const paintProfile=(nm,photo)=>{
    const first=[...(String(nm||"User").trim())][0]||"U";
-   $("pName").textContent=nm||"User";$("pfAv").innerHTML=photo?'<img src="'+esc(photo)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':esc(first.toUpperCase());
+   $("pName").textContent=nm||"User";
+   $("pfAv").innerHTML=photo?'<img src="'+esc(photo)+'" alt="Profile photo" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit">':esc(first.toUpperCase());
    profilePhotoFallback.textContent=first.toUpperCase();
    if(photo){profilePhotoPreview.src=photo;profilePhotoPreview.style.display="block";profilePhotoFallback.style.display="none"}
    else{profilePhotoPreview.style.display="none";profilePhotoFallback.style.display="flex"}
@@ -213,7 +214,12 @@ if(requireApp()){
  profilePhotoInput.onchange=()=>{
    const file=profilePhotoInput.files&&profilePhotoInput.files[0];if(!file)return;
    if(!file.type.startsWith("image/")||file.size>4*1024*1024){profilePhotoInput.value="";toast("Choose an image smaller than 4 MB","error");return}
-   const reader=new FileReader();reader.onload=()=>{profilePhotoPreview.src=reader.result;profilePhotoPreview.style.display="block";profilePhotoFallback.style.display="none"};reader.readAsDataURL(file);
+   const reader=new FileReader();reader.onload=()=>{
+     const preview=String(reader.result||"");
+     profilePhotoPreview.src=preview;profilePhotoPreview.style.display="block";profilePhotoFallback.style.display="none";
+     /* Show the selected photo immediately in the profile header too; do not wait for Save. */
+     paintProfile(profileNameInput.value.trim()||name,preview);
+   };reader.readAsDataURL(file);
  };
  async function waitForProfileDb(){for(let i=0;i<30;i++){try{if(testDb)return testDb}catch(e){}await new Promise(r=>setTimeout(r,100))}return null}
  $("profileEditForm").onsubmit=async e=>{
