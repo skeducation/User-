@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Profile - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-exact-128.svg?v=20261116-2"><link rel="apple-touch-icon" href="icons/him-exact-128.svg?v=20261116-2"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js?v=20261121-profile-fix-1"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="nav.js"></script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Profile - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-apps-bear.svg?v=20261123-2"><link rel="apple-touch-icon" href="icons/him-apps-bear.svg?v=20261123-2"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js?v=20261121-profile-fix-1"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="nav.js"></script>
 <style>
 /* --- LIVE DATE, TIME & HINDI DAY BOX STYLING --- */
 .live-datetime-card {
@@ -82,7 +82,7 @@
 @keyframes himCreditShine{0%,65%,100%{transform:translateX(-120%)}80%{transform:translateX(120%)}}
 </style>
 </head>
-<body><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-exact-128.svg?v=20261116-2" width="36" height="36" alt="HIM APP"><div><span>Profile</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" aria-label="Back" onclick="nav('index.html')">←</button></header>
+<body><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-apps-bear.svg?v=20261123-2" width="36" height="36" alt="HIM APP"><div><span>Profile</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" aria-label="Back" onclick="nav('index.html')">←</button></header>
 <main class="content pf">
 <section class="pf-hero"><div class="pf-av" id="pfAv">U</div><div class="pf-who"><h2 id="pName"></h2><small id="pLoginId"></small><span class="pf-chip">HIM APP member</span></div></section>
 <section class="pf-card" id="profileEdit">
@@ -181,13 +181,8 @@ startDateClock();
 if(requireApp()){
  idle(watchBlocked,2000);
  try{
-   if(window.himAuthReady) await Promise.race([window.himAuthReady,new Promise(r=>setTimeout(r,7000))]);
+   if(window.himAuthReady) await Promise.race([window.himAuthReady,new Promise(r=>setTimeout(r,2500))]);
  }catch(e){}
- if(!testDb){
-   const status=document.getElementById("profileSaveStatus");
-   if(status) status.textContent="Profile service is still connecting. Refresh once if this message remains.";
-   return;
- }
  const $=i=>document.getElementById(i),name=getUserName()||"User";
  $("pName").textContent=name;
  $("pfAv").textContent=[...name.trim()][0]?[...name.trim()][0].toUpperCase():"U";
@@ -202,30 +197,32 @@ if(requireApp()){
    else{profilePhotoPreview.style.display="none";profilePhotoFallback.style.display="flex"}
  };
  paintProfile(name,savedPhoto);profileNameInput.value=name;
- if(testDb){
-   testDb.ref("public_profiles/"+getUserId()).once("value").then(s=>{
+ (async()=>{const db=await waitForProfileDb();if(!db)return;
+   db.ref("public_profiles/"+getUserId()).once("value").then(s=>{
      const d=s.val()||{},nm=d.displayName||getUserName()||name,photo=d.photoUrl||savedPhoto;
      savedPhoto=photo;profileNameInput.value=nm;paintProfile(nm,photo);
      if(photo)localStorage.setItem("him_user_photo",photo);
    }).catch(()=>{});
- }
+ })();
  profilePhotoInput.onchange=()=>{
    const file=profilePhotoInput.files&&profilePhotoInput.files[0];if(!file)return;
    if(!file.type.startsWith("image/")||file.size>4*1024*1024){profilePhotoInput.value="";toast("Choose an image smaller than 4 MB","error");return}
    const reader=new FileReader();reader.onload=()=>{profilePhotoPreview.src=reader.result;profilePhotoPreview.style.display="block";profilePhotoFallback.style.display="none"};reader.readAsDataURL(file);
  };
+ async function waitForProfileDb(){for(let i=0;i<30;i++){try{if(testDb)return testDb}catch(e){}await new Promise(r=>setTimeout(r,100))}return null}
  $("profileEditForm").onsubmit=async e=>{
    e.preventDefault();const nm=profileNameInput.value.trim(),uid=getUserId();
    if(nm.length<2||nm.length>40){toast("Name must be 2-40 characters","error");return}
    saveProfileBtn.disabled=true;saveProfileBtn.textContent="Saving…";profileSaveStatus.textContent="";
    try{
+     const db=await waitForProfileDb();if(!db)throw new Error("Profile service is still connecting.");
      let photo=savedPhoto;const file=profilePhotoInput.files&&profilePhotoInput.files[0];
      if(file)photo=await uploadImageFile(file);
      const now=new Date().toISOString(),updates={};
      updates["public_profiles/"+uid]={displayName:nm,photoUrl:photo||null,updatedAt:now};
      updates["users/"+uid+"/name"]=nm;updates["users/"+uid+"/profilePhoto"]=photo||null;
      updates["chats/"+uid+"/user_name"]=nm;updates["chats/"+uid+"/user_photo"]=photo||null;
-     await testDb.ref().update(updates);
+     await db.ref().update(updates);
      localStorage.setItem("him_user_name",nm);if(photo)localStorage.setItem("him_user_photo",photo);else localStorage.removeItem("him_user_photo");
      savedPhoto=photo;paintProfile(nm,photo);profilePhotoInput.value="";
      profileSaveStatus.textContent="✓ Profile updated. Your name and photo are now shared.";toast("Profile updated successfully");
@@ -233,7 +230,7 @@ if(requireApp()){
    finally{saveProfileBtn.disabled=false;saveProfileBtn.textContent="Save Profile"}
  };
  function stats(d){$("stTotal").textContent=d.length;$("stFav").textContent=getFavs().filter(id=>d.some(x=>x.id===id)).length}
- loadApks(stats).then(stats).catch(()=>{});syncFavs(()=>loadApks().then(stats).catch(()=>{}));
+ loadApks(stats).then(stats).catch(()=>{});
  const T=(href,ic,t,c)=>`<a class="pf-tile" href="${href}" style="--c:${c}"><span class="pf-ic">${icon(ic,22)}</span><b>${t}</b></a>`;
  $("pfTiles").innerHTML=T("apks.html","crown","FREE BATCHES","#8B6CFF")+T("favourites.html","heart","Favourite Batch","#FF4D79")+T("chat.html","chat","Support","#34B47C")+"";
  $("icTheme").innerHTML=icon("palette",20);$("icShare").innerHTML=icon("share",20);
