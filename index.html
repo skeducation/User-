@@ -86,10 +86,10 @@ function counts(d){
 }
 loadApks(counts).catch(()=>{});
 syncFavs(()=>{const f=document.getElementById("favCount");if(f){const n=getFavs().length;f.textContent=n?n+" saved":"Your saved apps";}});
-HIMData.testSeries(map=>{
+idle(()=>HIMData.testSeries(map=>{
   const labels=Array.from(new Set(Object.values(map||{}).map(s=>s&&String(s.label||s.tag||"")).filter(Boolean))).slice(0,6);
   const t=document.getElementById("testCount"); if(t) t.textContent=(labels.length||"")+(labels.length?" series":"Available tests");
-}).catch(()=>{});
+}).catch(()=>{}),2200);
 
 const state={bi:0,timer:null,sig:""};
 function renderBanners(arr){
