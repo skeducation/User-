@@ -8,9 +8,42 @@
 /* Home theme quick menu */
 .theme-menu-wrap{position:relative;display:flex;align-items:center}.home-theme-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:1200;width:190px;padding:7px;border:1px solid color-mix(in srgb,var(--brand1) 25%,var(--border));border-radius:15px;background:var(--surface);box-shadow:0 12px 30px rgba(0,0,0,.22);backdrop-filter:blur(14px)}.home-theme-menu[hidden]{display:none}.home-theme-menu button{width:100%;display:flex;align-items:center;gap:10px;border:0;border-radius:11px;background:transparent;color:var(--text);padding:10px 11px;text-align:left;font:inherit;cursor:pointer}.home-theme-menu button:active{background:color-mix(in srgb,var(--brand1) 12%,transparent)}.home-theme-menu button span{width:22px;text-align:center}.home-theme-menu button b{font-size:12px}.home-theme-menu .theme-all{margin-top:3px;border-top:1px solid var(--border);border-radius:0;padding-top:12px}.home-theme-menu .theme-all i{margin-left:auto;font-style:normal;font-size:20px;color:var(--muted)}
 </style>
-</head>
+<style>
+.him-welcome{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 35%,#f3ffe5 0,#dff4c2 28%,#b8d98e 62%,#8eb46a 100%);transition:opacity .55s ease,visibility .55s ease}
+.him-welcome.hide{opacity:0;visibility:hidden;pointer-events:none}
+.him-welcome-card{position:relative;z-index:2;width:min(88vw,390px);padding:28px 22px 24px;text-align:center;border:1px solid rgba(255,255,255,.72);border-radius:30px;background:linear-gradient(145deg,rgba(255,255,255,.76),rgba(244,255,228,.56));box-shadow:0 24px 70px rgba(39,70,12,.24),inset 0 1px 0 rgba(255,255,255,.9);backdrop-filter:blur(16px);animation:himWelcomeCard .8s cubic-bezier(.2,.8,.2,1) both}
+.him-welcome-logo{width:124px;height:124px;margin:0 auto 13px;border-radius:34px;display:grid;place-items:center;background:rgba(255,255,255,.38);box-shadow:0 12px 32px rgba(47,84,15,.18);animation:himLogoFloat 2.8s ease-in-out infinite}
+.him-welcome-logo img{width:112px;height:112px;object-fit:contain}
+.him-welcome-kicker{font-weight:900;letter-spacing:3px;font-size:12px;color:#355d08;margin-bottom:7px}
+.him-welcome h1{margin:0;font-size:27px;line-height:1.15;font-weight:950;letter-spacing:.5px;color:#173400}
+.him-welcome h1 span{background:linear-gradient(90deg,#ff3b81,#7c4dff,#009eea,#18a85b,#ff9f1c,#ff3b81);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:himRainbow 4s linear infinite}
+.him-welcome-typing{min-height:44px;margin:14px auto 16px;max-width:310px;font-size:14px;line-height:1.65;font-weight:700;color:#31510d}
+.him-welcome-line{display:flex;align-items:center;gap:8px;justify-content:center;color:#274b06;font-size:11px;letter-spacing:2px}
+.him-welcome-line i{height:2px;flex:1;border-radius:99px;background:linear-gradient(90deg,transparent,#ff4d9d,#7c5cff,#00b7ff,#23b26d,transparent);background-size:220% 100%;animation:himSilk 2.2s linear infinite}
+.him-welcome-line b{padding:7px 12px;border-radius:999px;background:linear-gradient(110deg,rgba(255,255,255,.75),rgba(255,224,243,.75),rgba(225,239,255,.75),rgba(231,255,214,.75));border:1px solid rgba(255,255,255,.85);box-shadow:0 5px 18px rgba(59,91,22,.13);white-space:nowrap}
+.him-petals{position:absolute;inset:0;z-index:1;pointer-events:none}
+.him-petal{position:absolute;top:-40px;font-size:20px;animation:himFall linear forwards;filter:drop-shadow(0 3px 4px rgba(0,0,0,.12))}
+@keyframes himWelcomeCard{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes himLogoFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1deg)}}
+@keyframes himRainbow{to{background-position:300% 0}}
+@keyframes himSilk{to{background-position:220% 0}}
+@keyframes himFall{to{transform:translate3d(var(--drift),110vh,0) rotate(420deg);opacity:.08}}
+@media(prefers-reduced-motion:reduce){.him-welcome-card,.him-welcome-logo,.him-welcome h1 span,.him-welcome-line i{animation:none}.him-petal{animation:none;display:none}}
+</style><style>
+.made-himanshu{display:inline-block!important;padding:7px 14px;border-radius:999px;background:linear-gradient(110deg,rgba(255,255,255,.74),rgba(255,222,242,.7),rgba(224,236,255,.75),rgba(226,255,214,.72));border:1px solid rgba(255,255,255,.9);background-size:240% 100%;box-shadow:0 5px 18px rgba(74,77,118,.14),inset 0 1px 0 rgba(255,255,255,.9);animation:himFooterSilk 3.8s ease-in-out infinite;color:#173400!important}
+@keyframes himFooterSilk{0%,100%{background-position:0 0}50%{background-position:100% 0}}
+</style></head>
 <body>
-
+<div id="himWelcome" class="him-welcome" aria-label="Welcome to HIM APP">
+  <div class="him-petals" id="himPetals" aria-hidden="true"></div>
+  <div class="him-welcome-card">
+    <div class="him-welcome-logo"><img src="icons/him-exact-128.svg?v=20261123-1" width="112" height="112" alt="HIM APP"></div>
+    <div class="him-welcome-kicker">✨ WELCOME ✨</div>
+    <h1>WELCOME TO <span>HIM APP</span></h1>
+    <p id="himWelcomeTyping" class="him-welcome-typing"></p>
+    <div class="him-welcome-line"><i></i><b>HIMANSHU JII</b><i></i></div>
+  </div>
+</div>
 <div class="app"><header class="topbar"><div class="brand"><img src="icons/him-exact-128.svg?v=20261116-3" width="36" height="36" alt="HIM APP"><div><span>HIM APP</span><small class="himanshu-glow">BY HIMANSHU</small></div></div><div class="theme-menu-wrap"><button class="icon-btn sk-theme-toggle" type="button" aria-label="Theme options" onclick="toggleHomeThemeMenu(event)"></button><div class="home-theme-menu" id="homeThemeMenu" hidden><button type="button" onclick="setTheme('light');closeHomeThemeMenu()"><span>☀️</span><b>Day Mode</b></button><button type="button" onclick="setTheme('dark');closeHomeThemeMenu()"><span>🌙</span><b>Night Mode</b></button><button type="button" class="theme-all" onclick="nav('theme.html')"><span>🎨</span><b>Theme Selection</b><i>›</i></button></div></div><button class="icon-btn menu-btn" type="button" aria-label="Menu" onclick="openDrawer()">☰</button></header>
 <main class="content"><div class="hello" id="hello"></div>
 <section class="banner"><div class="banner-track" id="bannerTrack"><div class="banner-slide skel"></div></div><div class="dots" id="bannerDots"></div></section>
@@ -90,4 +123,13 @@ function renderBanners(arr){
 }
 HIMData.banners(d=>renderBanners(d)).then(d=>renderBanners(d)).catch(()=>renderBanners([]));
 });
+</script><script>
+(function(){
+  const overlay=document.getElementById("himWelcome"),typing=document.getElementById("himWelcomeTyping"),petals=document.getElementById("himPetals");
+  if(!overlay)return;
+  const flowers=["🌸","🌼","🌺","🌷","💮","✿"];
+  for(let i=0;i<20;i++){const p=document.createElement("span");p.className="him-petal";p.textContent=flowers[i%flowers.length];p.style.left=(Math.random()*100)+"%";p.style.fontSize=(14+Math.random()*13)+"px";p.style.animationDuration=(3.8+Math.random()*3.2)+"s";p.style.animationDelay=(Math.random()*1.7)+"s";p.style.setProperty("--drift",(Math.random()*180-90)+"px");petals.appendChild(p);}
+  const msg="Aapka favourite learning space tayyar hai… Chaliye shuru karte hain! 💚";
+  let i=0; const step=()=>{if(i<=msg.length){typing.textContent=msg.slice(0,i++);setTimeout(step,28)}else setTimeout(()=>overlay.classList.add("hide"),650)}; setTimeout(step,420);
+})();
 </script></body></html>
