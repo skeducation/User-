@@ -143,8 +143,8 @@ function startAppPresence(user){
 
 const APP_NAME = "HIM APP";
 const APP_BY = "BY HIMANSHU";
-const APP_LOGO = "icons/him-apps-bear.svg?v=3";
-const LOGO_SM = "icons/him-apps-bear.svg?v=3";
+const APP_LOGO = "icons/him-exact-128.svg?v=20261123-3";
+const LOGO_SM = "icons/him-exact-128.svg?v=20261123-3";
 const TELEGRAM_URL = "https://t.me/HIMAPPS";
 const TELEGRAM_GROUP = TELEGRAM_URL;
 
@@ -660,7 +660,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const type=String(d.type||"alert");
           const body=String(n.body||d.body||"").slice(0,240);if(!body)return;
           const title=String(n.title||(type==="group"?"Group Discussion":type==="chat"?"Chat with Admin":"HIM APP"));
-          try{new Notification(title,{body,icon:"/icons/him-apps-bear.svg?v=3",badge:"/icons/him-apps-bear.svg?v=3",tag:"him-"+type,data:{url:d.url||(type==="group"?"/group-discuss.html":type==="chat"?"/private-chat.html":"/")}})}catch(e){}
+          try{new Notification(title,{body,icon:"/icons/him-exact-128.svg?v=20261123-3",badge:"/icons/him-exact-128.svg?v=20261123-3",tag:"him-"+type,data:{url:d.url||(type==="group"?"/group-discuss.html":type==="chat"?"/private-chat.html":"/")}})}catch(e){}
         });
       }
       try{
