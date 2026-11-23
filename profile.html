@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Profile - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-exact.svg?v=20261123-clean"><link rel="apple-touch-icon" href="icons/him-exact.svg?v=20261123-clean"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js?v=20261123-profile-photo-fix-4"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="nav.js"></script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Profile - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-exact-128.svg?v=20261123-3"><link rel="apple-touch-icon" href="icons/him-exact-128.svg?v=20261123-3"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js?v=20261123-profile-photo-fix-4"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script><script defer src="nav.js"></script>
 <style>
 /* --- LIVE DATE, TIME & HINDI DAY BOX STYLING --- */
 .live-datetime-card {
@@ -84,7 +84,7 @@
 @keyframes himCreditShine{0%,65%,100%{transform:translateX(-120%)}80%{transform:translateX(120%)}}
 </style>
 </head>
-<body><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-exact.svg?v=20261123-clean" width="36" height="36" alt="HIM APP"><div><span>Profile</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" aria-label="Back" onclick="nav('index.html')">←</button></header>
+<body><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-exact-128.svg?v=20261123-3" width="36" height="36" alt="HIM APP"><div><span>Profile</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" aria-label="Back" onclick="nav('index.html')">←</button></header>
 <main class="content pf">
 <section class="pf-hero"><div class="pf-av" id="pfAv">U</div><div class="pf-who"><h2 id="pName"></h2><small id="pLoginId"></small><span class="pf-chip">HIM APP member</span></div></section>
 <section class="pf-card" id="profileEdit">
@@ -324,7 +324,7 @@ if(requireApp()){
      messaging.onMessage(payload=>{
        try{
          const n=payload&&payload.notification||{},d=payload&&payload.data||{},title=String(n.title||"HIM APP").slice(0,100),body=String(n.body||d.body||"").slice(0,240),url=String(d.url||"/profile.html");
-         if(body&&Notification.permission==="granted")reg.showNotification(title,{body,icon:"/icons/him-exact.svg?v=20261123-clean",badge:"/icons/him-exact.svg?v=20261123-clean",data:{url}});
+         if(body&&Notification.permission==="granted")reg.showNotification(title,{body,icon:"/icons/him-exact-128.svg?v=20261123-3",badge:"/icons/him-exact-128.svg?v=20261123-3",data:{url}});
        }catch(e){console.warn("Foreground push:",e)}
      });
      messaging._himForegroundBound=true;
@@ -367,7 +367,7 @@ if(requireApp()){
        await registerThisDevice();
        set(ENABLED_KEY,"1");remove(DISABLED_KEY);ui(true);
        const reg=await navigator.serviceWorker.ready;
-       await reg.showNotification("HIM APP",{body:"Browser notifications are enabled on this device.",icon:"/icons/him-exact.svg?v=20261123-clean",badge:"/icons/him-exact.svg?v=20261123-clean"});
+       await reg.showNotification("HIM APP",{body:"Browser notifications are enabled on this device.",icon:"/icons/him-exact-128.svg?v=20261123-3",badge:"/icons/him-exact-128.svg?v=20261123-3"});
      }catch(e){console.error("User notification setup:",e);alert(e.message||"Notification setup failed.");}
      finally{working=false;btn.disabled=false;}
    };
