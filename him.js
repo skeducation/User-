@@ -348,11 +348,30 @@ async function notifyTelegram(type,p){
 }
 
 async function uploadImageFile(file){
+  if(!file||!file.type||!file.type.startsWith("image/"))throw new Error("Please choose a valid image");
   if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
-  const r=await fetch("/api/upload-image",{method:"POST",headers:{"Content-Type":file.type||"application/octet-stream"},body:file});
-  const j=await r.json().catch(()=>({}));
-  if(r.ok&&j.ok&&j.url)return j.url;
-  throw new Error(j.error||"Image upload failed. Paste an image LINK instead.");
+  let body=file,type=file.type;
+  try{
+    if(typeof createImageBitmap==="function"){
+      const bmp=await createImageBitmap(file);
+      const max=900,scale=Math.min(1,max/Math.max(bmp.width,bmp.height));
+      const w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale));
+      const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+      const ctx=cv.getContext("2d",{alpha:false});
+      if(ctx){ctx.drawImage(bmp,0,0,w,h);const blob=await new Promise(resolve=>cv.toBlob(resolve,"image/jpeg",.82));if(blob&&blob.size<1400000){body=blob;type="image/jpeg"}}
+      bmp.close();
+    }
+  }catch(e){console.warn("Image compression skipped:",e)}
+  const ctl=window.AbortController?new AbortController():null,t=setTimeout(()=>ctl&&ctl.abort(),15000);
+  try{
+    const r=await fetch("/api/upload-image",{method:"POST",cache:"no-store",headers:{"Content-Type":type},body:body,signal:ctl?ctl.signal:undefined});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.ok&&j.url)return j.url;
+    throw new Error(j.error||("Image upload failed ("+r.status+")"));
+  }catch(e){
+    if(e&&e.name==="AbortError")throw new Error("Image upload timed out. Please try again.");
+    throw e;
+  }finally{clearTimeout(t)}
 }
 
 async function dbPing(base){
