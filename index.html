@@ -122,7 +122,8 @@ function renderBanners(arr){
 }
 HIMData.banners(d=>renderBanners(d)).catch(()=>renderBanners([]));
 });
-</script><script>\n(function(){
+</script><script>
+(function(){
   const overlay=document.getElementById("himWelcome"),typing=document.getElementById("himWelcomeTyping"),petals=document.getElementById("himPetals");
   if(!overlay)return;
   // Show the welcome screen only once per app/browser session.
@@ -136,7 +137,7 @@ HIMData.banners(d=>renderBanners(d)).catch(()=>renderBanners([]));
   }catch(e){}
   const flowers=["🌸","🌼","🌺","🌷","💮","✿"];
   for(let i=0;i<8;i++){const p=document.createElement("span");p.className="him-petal";p.textContent=flowers[i%flowers.length];p.style.left=(Math.random()*100)+"%";p.style.fontSize=(14+Math.random()*13)+"px";p.style.animationDuration=(3.8+Math.random()*3.2)+"s";p.style.animationDelay=(Math.random()*1.7)+"s";p.style.setProperty("--drift",(Math.random()*180-90)+"px");petals.appendChild(p);}
-  const msg="⚡ FREE BATCHES  •  🏆 TEST SERIES  •  ❤️ FAVOURITES\\n💬 CHAT & GROUP DISCUSSION  •  👑 VIP ACCESS  •  🔔 NOTIFICATIONS\\n✨ Fast loading  •  Smooth experience  •  Everything in one place — HIM APP";
+  const msg="⚡ FREE BATCHES  •  🏆 TEST SERIES  •  ❤️ FAVOURITES\n💬 CHAT & GROUP DISCUSSION  •  👑 VIP ACCESS  •  🔔 NOTIFICATIONS\n✨ Fast loading  •  Smooth experience  •  Everything in one place — HIM APP";
   const started=performance.now(); let i=0;
   const step=()=>{if(i<=msg.length){typing.textContent=msg.slice(0,i++);setTimeout(step,38)}else{
     const wait=Math.max(0,6000-(performance.now()-started));setTimeout(()=>overlay.classList.add("hide"),wait);
