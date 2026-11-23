@@ -7,7 +7,7 @@ const CACHE = "him-app-v35";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "ts.js", "quiz-parser.js",
   "style.css", "silky-theme.css", "data.js", "him.js", "nav.js", "manifest.json",
-  "icons/him-exact-128.svg",""
+  "icons/him-exact.svg",""
 ];
 
 self.addEventListener("install", e => {
@@ -89,8 +89,8 @@ self.addEventListener("push", event => {
       const url=d.url||data.url||(type==="group"?"/group-discuss.html":type==="chat"?"/private-chat.html":"/");
       await self.registration.showNotification(title,{
         body,
-        icon:"/icons/him-exact-128.svg?v=20261123-3",
-        badge:"/icons/him-exact-128.svg?v=20261123-3",
+        icon:"/icons/him-exact.svg?v=20261123-3",
+        badge:"/icons/him-exact.svg?v=20261123-3",
         tag:"him-"+type,
         data:{url}
       });
