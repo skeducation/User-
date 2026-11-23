@@ -318,7 +318,7 @@ if(requireApp()){
      messaging.onMessage(payload=>{
        try{
          const n=payload&&payload.notification||{},d=payload&&payload.data||{},title=String(n.title||"HIM APP").slice(0,100),body=String(n.body||d.body||"").slice(0,240),url=String(d.url||"/profile.html");
-         if(body&&Notification.permission==="granted")reg.showNotification(title,{body,icon:"/icons/him-apps-bear.svg?v=3",badge:"/icons/him-apps-bear.svg?v=3",data:{url}});
+         if(body&&Notification.permission==="granted")reg.showNotification(title,{body,icon:"/icons/him-exact-128.svg?v=20261123-3",badge:"/icons/him-exact-128.svg?v=20261123-3",data:{url}});
        }catch(e){console.warn("Foreground push:",e)}
      });
      messaging._himForegroundBound=true;
@@ -361,7 +361,7 @@ if(requireApp()){
        await registerThisDevice();
        set(ENABLED_KEY,"1");remove(DISABLED_KEY);ui(true);
        const reg=await navigator.serviceWorker.ready;
-       await reg.showNotification("HIM APP",{body:"Browser notifications are enabled on this device.",icon:"/icons/him-apps-bear.svg?v=3",badge:"/icons/him-apps-bear.svg?v=3"});
+       await reg.showNotification("HIM APP",{body:"Browser notifications are enabled on this device.",icon:"/icons/him-exact-128.svg?v=20261123-3",badge:"/icons/him-exact-128.svg?v=20261123-3"});
      }catch(e){console.error("User notification setup:",e);alert(e.message||"Notification setup failed.");}
      finally{working=false;btn.disabled=false;}
    };
