@@ -123,7 +123,7 @@
         },
         "profilePhoto": {
           ".write": "auth != null && auth.uid === $uid",
-          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 2048 && newData.val().beginsWith('https://i.ibb.co/'))"
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 80000 && (newData.val().beginsWith('https://i.ibb.co/') || newData.val().beginsWith('data:image/')))"
         }
       },
       ".indexOn": [
@@ -178,7 +178,7 @@
         ],
         "user_photo": {
           ".write": "auth != null && auth.uid === $uid",
-          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 2048 && newData.val().beginsWith('https://i.ibb.co/'))"
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 80000 && (newData.val().beginsWith('https://i.ibb.co/') || newData.val().beginsWith('data:image/')))"
         }
       },
       ".indexOn": [
@@ -249,7 +249,7 @@
       ".read": "auth != null",
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
-        ".validate": "newData.hasChildren(['displayName','updatedAt']) && newData.child('displayName').isString() && newData.child('displayName').val().length >= 2 && newData.child('displayName').val().length <= 40 && newData.child('updatedAt').isString() && newData.child('updatedAt').val().length <= 40 && (!newData.child('photoUrl').exists() || (newData.child('photoUrl').isString() && newData.child('photoUrl').val().length <= 2048 && newData.child('photoUrl').val().beginsWith('https://i.ibb.co/')))"
+        ".validate": "newData.hasChildren(['displayName','updatedAt']) && newData.child('displayName').isString() && newData.child('displayName').val().length >= 2 && newData.child('displayName').val().length <= 40 && newData.child('updatedAt').isString() && newData.child('updatedAt').val().length <= 40 && (!newData.child('photoUrl').exists() || (newData.child('photoUrl').isString() && newData.child('photoUrl').val().length <= 80000 && (newData.child('photoUrl').val().beginsWith('https://i.ibb.co/') || newData.child('photoUrl').val().beginsWith('data:image/'))))"
       }
     },
     "vipSubscriptions": {
