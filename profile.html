@@ -176,10 +176,18 @@ function updateDateTime() {
 let himDateTimer=null;
 function startDateClock(){updateDateTime();if(himDateTimer)clearInterval(himDateTimer);himDateTimer=setInterval(updateDateTime,1000)}
 
-document.addEventListener("DOMContentLoaded",function(){
+document.addEventListener("DOMContentLoaded",async function(){
 startDateClock();
 if(requireApp()){
  idle(watchBlocked,2000);
+ try{
+   if(window.himAuthReady) await Promise.race([window.himAuthReady,new Promise(r=>setTimeout(r,7000))]);
+ }catch(e){}
+ if(!testDb){
+   const status=document.getElementById("profileSaveStatus");
+   if(status) status.textContent="Profile service is still connecting. Refresh once if this message remains.";
+   return;
+ }
  const $=i=>document.getElementById(i),name=getUserName()||"User";
  $("pName").textContent=name;
  $("pfAv").textContent=[...name.trim()][0]?[...name.trim()][0].toUpperCase():"U";
@@ -227,7 +235,7 @@ if(requireApp()){
  function stats(d){$("stTotal").textContent=d.length;$("stFav").textContent=getFavs().filter(id=>d.some(x=>x.id===id)).length}
  loadApks(stats).then(stats).catch(()=>{});syncFavs(()=>loadApks().then(stats).catch(()=>{}));
  const T=(href,ic,t,c)=>`<a class="pf-tile" href="${href}" style="--c:${c}"><span class="pf-ic">${icon(ic,22)}</span><b>${t}</b></a>`;
- $("pfTiles").innerHTML=T("apks.html","crown","FREE BATCHES","#8B6CFF")+T("favourites.html","heart","Favourite Batch","#FF4D79")+T("chat.html","chat","Support","#34B47C")+T("apks.html","globe","Mod Site","#38BDF8");
+ $("pfTiles").innerHTML=T("apks.html","crown","FREE BATCHES","#8B6CFF")+T("favourites.html","heart","Favourite Batch","#FF4D79")+T("chat.html","chat","Support","#34B47C")+"";
  $("icTheme").innerHTML=icon("palette",20);$("icShare").innerHTML=icon("share",20);
  async function loadMyVipAccess(){
    const box=$("myVipAccessList");if(!box)return;
