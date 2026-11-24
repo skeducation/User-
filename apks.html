@@ -19,6 +19,18 @@ function render(){
 bindApkList(list);
 document.getElementById("search").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(render,120)});
 syncFavs(render);
-HIMData.apks(d=>{items=d;render()}).then(d=>{items=d;render()}).catch(()=>{list.innerHTML=stateHtml("Could not load","Check your internet connection.",retryBtn())});
+HIMData.apks(d=>{items=d;render()}).then(d=>{
+  items=d;render();
+  const s=window.__himReturnBatches;
+  if(s){
+    const search=document.getElementById("search");
+    if(search&&s.search)search.value=String(s.search);
+    render();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      try{window.scrollTo(0,Math.max(0,Number(s.scrollY)||0))}catch(e){}
+    }));
+    window.__himReturnBatches=null;
+  }
+}).catch(()=>{list.innerHTML=stateHtml("Could not load","Check your internet connection.",retryBtn())});
 });
 </script></body></html>
