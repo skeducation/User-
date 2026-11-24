@@ -1343,3 +1343,117 @@ body.free-batches-neon .search{
   body.free-batches-neon .a-chip{font-size:7.5px!important;padding:3px 5px!important}
   body.free-batches-neon .a-dl{min-height:38px!important;font-size:8px!important}
 }
+
+
+/* ================= FREE BATCHES — COMPACT 2-COLUMN CARD ================= */
+/* Match the reference card proportions: shorter cards, same width, and all tags inside. */
+html[data-theme] body.free-batches-neon .alist,
+body.free-batches-neon .alist{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  column-gap:12px!important;
+  row-gap:38px!important;
+}
+html[data-theme] body.free-batches-neon .acard,
+body.free-batches-neon .acard{
+  height:370px!important;
+  min-height:370px!important;
+  max-height:370px!important;
+  padding:39px 8px 10px!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+}
+html[data-theme] body.free-batches-neon .a-meta,
+body.free-batches-neon .a-meta{
+  position:absolute!important;
+  top:8px!important;
+  left:7px!important;
+  right:7px!important;
+  width:auto!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  justify-content:center!important;
+  align-items:center!important;
+  gap:4px!important;
+  overflow:hidden!important;
+  z-index:6!important;
+}
+html[data-theme] body.free-batches-neon .a-chip,
+body.free-batches-neon .a-chip{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  max-width:calc(50% - 3px)!important;
+  min-height:23px!important;
+  box-sizing:border-box!important;
+  padding:4px 7px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
+html[data-theme] body.free-batches-neon .a-top,
+body.free-batches-neon .a-top{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  gap:8px!important;
+}
+html[data-theme] body.free-batches-neon .a-ic,
+body.free-batches-neon .a-ic{
+  flex:0 0 auto!important;
+  width:82px!important;
+  height:82px!important;
+  max-width:82px!important;
+  max-height:82px!important;
+}
+html[data-theme] body.free-batches-neon .a-info h3,
+body.free-batches-neon .a-info h3{
+  font-size:clamp(11px,2.8vw,15px)!important;
+  line-height:1.18!important;
+  -webkit-line-clamp:2!important;
+}
+html[data-theme] body.free-batches-neon .a-dl,
+body.free-batches-neon .a-dl{
+  flex:0 0 43px!important;
+  min-height:43px!important;
+  height:43px!important;
+  margin:8px 0 0!important;
+}
+@media(max-width:700px){
+  html[data-theme] body.free-batches-neon .acard,
+  body.free-batches-neon .acard{
+    height:360px!important;
+    min-height:360px!important;
+    max-height:360px!important;
+    padding:37px 7px 9px!important;
+  }
+  html[data-theme] body.free-batches-neon .a-ic,
+  body.free-batches-neon .a-ic{
+    width:76px!important;height:76px!important;max-width:76px!important;max-height:76px!important;
+  }
+  html[data-theme] body.free-batches-neon .a-chip,
+  body.free-batches-neon .a-chip{
+    min-height:22px!important;
+    padding:4px 6px!important;
+    font-size:8px!important;
+  }
+  html[data-theme] body.free-batches-neon .a-dl,
+  body.free-batches-neon .a-dl{
+    flex-basis:41px!important;height:41px!important;min-height:41px!important;
+    font-size:8.5px!important;
+  }
+}
+@media(max-width:390px){
+  html[data-theme] body.free-batches-neon .acard,
+  body.free-batches-neon .acard{
+    height:345px!important;min-height:345px!important;max-height:345px!important;
+    padding:35px 5px 8px!important;
+  }
+  html[data-theme] body.free-batches-neon .a-ic,
+  body.free-batches-neon .a-ic{
+    width:68px!important;height:68px!important;max-width:68px!important;max-height:68px!important;
+  }
+}
