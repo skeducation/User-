@@ -275,3 +275,55 @@ document.addEventListener("DOMContentLoaded",()=>{
     }
   }catch(e){}
 })();
+
+
+/* ---------- Performance: remove stray horizontal loading strips ---------- */
+(function(){
+  function strip(el){
+    if(!el || el.id==="himWelcome") return;
+    try{
+      const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+      const wide=r.width>=Math.min(window.innerWidth*0.60,420);
+      const thin=r.height<=6;
+      const placed=(cs.position==="fixed"||cs.position==="absolute"||cs.position==="sticky");
+      if(wide && thin && placed && r.top>=-8 && r.top<=window.innerHeight+8){
+        el.style.setProperty("display","none","important");
+        el.style.setProperty("visibility","hidden","important");
+        el.style.setProperty("height","0","important");
+        el.style.setProperty("max-height","0","important");
+        el.style.setProperty("pointer-events","none","important");
+      }
+    }catch(e){}
+  }
+  function scan(root){
+    if(!root)return;
+    if(root.nodeType===1)strip(root);
+    if(root.querySelectorAll)root.querySelectorAll("*").forEach(strip);
+  }
+  function bootStripGuard(){
+    scan(document.body);
+    try{
+      const mo=new MutationObserver(m=>m.forEach(x=>{
+        if(x.type==="childList")x.addedNodes.forEach(n=>scan(n));
+        else if(x.type==="attributes")strip(x.target);
+      }));
+      mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["style","class"]});
+      window.addEventListener("resize",()=>scan(document.body),{passive:true});
+    }catch(e){}
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bootStripGuard,{once:true});
+  else bootStripGuard();
+})();
+
+/* ---------- Performance: warm same-origin app pages before navigation ---------- */
+(function(){
+  const pages=["index.html","apks.html","test-series.html","chat.html","profile.html","favourites.html"];
+  function warm(){
+    try{
+      if(!("caches" in window))return;
+      caches.open("him-app-v36").then(c=>Promise.all(pages.map(p=>c.match(p).catch(()=>null)))).catch(()=>{});
+    }catch(e){}
+  }
+  if("requestIdleCallback" in window)requestIdleCallback(warm,{timeout:1800});
+  else setTimeout(warm,1200);
+})();
