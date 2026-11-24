@@ -1457,3 +1457,148 @@ body.free-batches-neon .a-dl{
     width:68px!important;height:68px!important;max-width:68px!important;max-height:68px!important;
   }
 }
+
+
+/* ================= FREE BATCHES — TRUE 2x2 CARD PROPORTION ================= */
+/* Cards stay square/compact on phones instead of becoming tall columns. */
+body.free-batches-neon .alist,
+html[data-theme] body.free-batches-neon .alist{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:22px 12px!important;
+  align-items:start!important;
+}
+body.free-batches-neon .acard,
+html[data-theme] body.free-batches-neon .acard{
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:1 / 1!important;
+  padding:38px 7px 8px!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  display:flex!important;
+  flex-direction:column!important;
+}
+body.free-batches-neon .a-meta,
+html[data-theme] body.free-batches-neon .a-meta{
+  position:absolute!important;
+  top:7px!important;
+  left:7px!important;
+  right:7px!important;
+  width:auto!important;
+  max-width:none!important;
+  transform:none!important;
+  margin:0!important;
+  padding:0!important;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  justify-content:center!important;
+  align-items:center!important;
+  gap:3px!important;
+  overflow:hidden!important;
+  z-index:8!important;
+}
+body.free-batches-neon .a-chip,
+html[data-theme] body.free-batches-neon .a-chip{
+  flex:0 1 auto!important;
+  max-width:calc(50% - 2px)!important;
+  min-height:20px!important;
+  padding:3px 5px!important;
+  font-size:7.5px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  box-sizing:border-box!important;
+}
+body.free-batches-neon .a-top,
+html[data-theme] body.free-batches-neon .a-top{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  width:100%!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:6px!important;
+  overflow:hidden!important;
+}
+body.free-batches-neon .a-ic,
+html[data-theme] body.free-batches-neon .a-ic{
+  flex:0 0 auto!important;
+  width:64px!important;
+  height:64px!important;
+  max-width:64px!important;
+  max-height:64px!important;
+}
+body.free-batches-neon .a-info,
+html[data-theme] body.free-batches-neon .a-info{
+  width:100%!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  text-align:center!important;
+}
+body.free-batches-neon .a-info h3,
+html[data-theme] body.free-batches-neon .a-info h3{
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  font-size:clamp(10px,2.7vw,14px)!important;
+  line-height:1.15!important;
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:normal!important;
+  word-break:break-word!important;
+}
+body.free-batches-neon .a-fav,
+html[data-theme] body.free-batches-neon .a-fav{
+  top:7px!important;
+  right:7px!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  min-height:30px!important;
+  z-index:9!important;
+}
+body.free-batches-neon .a-dl,
+html[data-theme] body.free-batches-neon .a-dl{
+  flex:0 0 38px!important;
+  width:100%!important;
+  height:38px!important;
+  min-height:38px!important;
+  margin:5px 0 0!important;
+  padding:0 4px!important;
+  font-size:8px!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+  text-overflow:ellipsis!important;
+}
+@media(max-width:390px){
+  body.free-batches-neon .alist,
+  html[data-theme] body.free-batches-neon .alist{gap:18px 8px!important}
+  body.free-batches-neon .acard,
+  html[data-theme] body.free-batches-neon .acard{padding:35px 5px 7px!important}
+  body.free-batches-neon .a-ic,
+  html[data-theme] body.free-batches-neon .a-ic{width:58px!important;height:58px!important;max-width:58px!important;max-height:58px!important}
+  body.free-batches-neon .a-chip,
+  html[data-theme] body.free-batches-neon .a-chip{font-size:7px!important;padding:3px 4px!important}
+  body.free-batches-neon .a-dl,
+  html[data-theme] body.free-batches-neon .a-dl{height:36px!important;min-height:36px!important;flex-basis:36px!important;font-size:7.5px!important}
+}
+
+/* Remove both decorative/loading lines from the welcome/loading overlay. */
+.him-welcome .him-welcome-line,
+.him-welcome .him-welcome-line i{
+  display:none!important;
+  animation:none!important;
+}
+#nprogress,#nprogress .bar,#nprogress .peg,.pace,.pace-progress,.pace-activity,
+.loading-progress,.loading-bar,.progress-line,.page-loading-line,.route-loading-line,
+[data-loading-bar],[data-progress-bar]{
+  display:none!important;
+  visibility:hidden!important;
+  opacity:0!important;
+}
