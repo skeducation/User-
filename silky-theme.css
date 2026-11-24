@@ -1655,3 +1655,42 @@ body.free-batches-neon .a-ic{width:56px!important;height:56px!important;flex-bas
 }
 /* Prevent expensive smooth-scroll animation from making section changes feel delayed. */
 html{scroll-behavior:auto!important}
+
+
+/* ---------- SUPER-FAST MOBILE RENDERING ----------
+   Keep the Neon Glass surfaces/colors, but avoid GPU-heavy backdrop filters on
+   the large scrolling list. This is the main mobile scroll optimization. */
+@media (max-width:700px){
+  body.free-batches-neon .acard,
+  body.free-batches-neon .a-fav,
+  body.free-batches-neon .a-dl,
+  body.free-batches-neon .batch-hero,
+  body.free-batches-neon .hero-note,
+  body.free-batches-neon .search,
+  body.free-batches-neon .topbar,
+  body.free-batches-neon .bottom-nav{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  body.free-batches-neon .acard{
+    background:linear-gradient(145deg,rgba(47,20,4,.78),rgba(14,10,12,.72))!important;
+    box-shadow:0 0 0 1px rgba(255,138,0,.07),0 6px 16px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.07)!important;
+    transform:translateZ(0);
+  }
+  body.free-batches-neon .a-ic{
+    box-shadow:0 0 0 1px rgba(111,76,255,.16),0 5px 12px rgba(0,0,0,.30)!important;
+  }
+  body.free-batches-neon .a-fav,
+  body.free-batches-neon .a-dl{
+    box-shadow:none!important;
+  }
+  body.free-batches-neon .bottom-nav{
+    box-shadow:0 -6px 18px rgba(0,0,0,.28)!important;
+  }
+  body.free-batches-neon .topbar{
+    box-shadow:0 4px 14px rgba(0,0,0,.24)!important;
+  }
+  body.free-batches-neon .alist{
+    contain:layout paint;
+  }
+}
