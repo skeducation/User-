@@ -15,7 +15,7 @@ async function auth(req,res){
   return u;
 }
 function publicPlan(id,p){
-  return {id,name:clean(p?.name,80),price:Number(p?.price)||0,scope:p?.scope==='all'?'all':'single',apkId:p?.scope==='single'?clean(p?.apkId,120):'',validityDays:p?.lifetime===true?0:Math.max(1,Math.min(3650,Number(p?.validityDays)||1)),lifetime:p?.lifetime===true,active:p?.active!==false};
+  return {id,name:clean(p?.name,80),price:Number(p?.price)||0,scope:p?.scope==='all'?'all':'single',apkId:'',validityDays:p?.lifetime===true?0:Math.max(1,Math.min(3650,Number(p?.validityDays)||1)),lifetime:p?.lifetime===true,active:p?.active!==false};
 }
 export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
@@ -37,16 +37,12 @@ export default async function handler(req,res){
       let apksRaw={};
       try{apksRaw=await dbGet('apks')||{};}catch(e){console.error('VIP APK CONFIG ERROR:',e);}
       const apks=Object.entries(apksRaw&&typeof apksRaw==='object'?apksRaw:{}).map(([id,x])=>({id,name:clean(x?.name,120),active:x?.active!==false,vipEnabled:x?.vipEnabled===true}));
-      const first=apks.find(x=>x.vipEnabled&&x.active);
       if(!Object.keys(plans).length){
         const now=new Date().toISOString();
         plans={
-          ...(first?{site99:{name:'1 Site VIP',price:99,scope:'single',apkId:first.id,validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}}:{}),
+          site99:{name:'1 Site VIP',price:99,scope:'single',apkId:'',validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now},
           all399:{name:'All VIP',price:399,scope:'all',apkId:'',validityDays:30,lifetime:false,active:true,createdAt:now,updatedAt:now}
         };
-      }else if(first&&plans.site99&&plans.site99.scope==='single'&&!plans.site99.apkId){
-        // Repair only in the response; config remains read-only.
-        plans={...plans,site99:{...plans.site99,apkId:first.id}};
       }
       let pay={};
       try{pay=await dbGet('vipPaymentSettings')||{};}catch(e){console.error('VIP PAYMENT CONFIG ERROR:',e);}
@@ -67,7 +63,12 @@ export default async function handler(req,res){
       const plan=await dbGet('vipSubscriptions/'+planId);
       if(!plan||plan.active===false)return res.status(403).json({ok:false,error:'plan_unavailable'});
       const planScope=plan.scope==='all'?'all':'single';
-      if(planScope==='single'&&String(plan.apkId||'')!==apkId)return res.status(403).json({ok:false,error:'wrong_batch'});
+      if(planScope==='single'){
+        if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'select_site'});
+        const target=await dbGet('apks/'+apkId);
+        if(!target||target.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
+        if(target.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
+      }
       const allRequests=await dbGet('vipPaymentRequests')||{};
       for(const [rid,x] of Object.entries(allRequests&&typeof allRequests==='object'?allRequests:{})){
         if(!x||typeof x!=='object')continue;
