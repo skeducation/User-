@@ -164,6 +164,21 @@ function vipPlatform(){
 window.openVipPurchase = async function(apkId, apkName) {
   const id=String(apkId||"").trim().slice(0,120);
   if(!id) return;
+  // When VIP is opened from FREE BATCHES, remember that section so browser/app
+  // back never drops the user onto Home. The batches page also restores its
+  // search text and scroll position.
+  try{
+    if(/(^|\/)apks\.html$/.test(location.pathname)){
+      const q=document.getElementById("search");
+      sessionStorage.setItem("him_return_section",JSON.stringify({
+        page:"apks.html",
+        search:q?String(q.value||""):"",
+        scrollY:window.scrollY||0,
+        at:Date.now()
+      }));
+    }
+  }catch(e){}
+
   try{
     const tok=window.himToken?await Promise.race([
       window.himToken(),
