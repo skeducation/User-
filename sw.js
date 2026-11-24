@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v35";
+const CACHE = "him-app-v36";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "ts.js", "quiz-parser.js",
   "style.css", "silky-theme.css", "data.js", "him.js", "nav.js", "manifest.json",
@@ -49,13 +49,19 @@ self.addEventListener("fetch", event => {
   }
 
   if (isHTML) {
-    // Network first. Only if THIS exact page is cached do we give up waiting after 2.5s.
-    // We never answer a different page (e.g. index.html) for him.html.
+    // Cache-first for instant in-app navigation. Refresh the exact page in the background.
+    // Protected/live state is still fetched by the page APIs after it renders.
     event.respondWith(
       caches.match(req).then(hit => {
-        const net = fetch(req).then(r => { if (r && r.status === 200) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; });
-        if (!hit) return net.catch(() => offlinePage());
-        return Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 2500))]).catch(() => hit);
+        const net = fetch(req, {cache:"no-store"}).then(r => {
+          if (r && r.status === 200) {
+            const cp = r.clone();
+            caches.open(CACHE).then(c => c.put(req, cp));
+          }
+          return r;
+        }).catch(() => hit);
+        if (hit) { net.catch(() => {}); return hit; }
+        return net.then(r => r || offlinePage()).catch(() => offlinePage());
       })
     );
     return;
