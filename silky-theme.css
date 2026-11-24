@@ -1694,3 +1694,77 @@ html{scroll-behavior:auto!important}
     contain:layout paint;
   }
 }
+
+/* ===== FINAL FREE BATCHES GLASS CARD FIX =====
+   Neon glass frame stays neon in every theme.
+   Active theme controls the surface seen through the glass.
+   Cards are true 2-column square cards and tags stay inside.
+*/
+body.free-batches-neon{background:var(--bg)!important;color:var(--text)!important}
+html[data-theme="neon-glass"] body.free-batches-neon{
+  background:radial-gradient(circle at 50% -10%,rgba(62,91,180,.20),transparent 30%),radial-gradient(circle at 15% 35%,rgba(255,106,0,.12),transparent 28%),radial-gradient(circle at 90% 70%,rgba(111,76,255,.10),transparent 30%),linear-gradient(145deg,#090a12 0%,#120d0c 48%,#080912 100%)!important;
+  color:#fff1e8!important;
+}
+body.free-batches-neon .alist,html[data-theme="neon-glass"] .alist{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:18px 16px!important;margin-top:18px!important;align-items:stretch!important;
+}
+body.free-batches-neon .acard,html[data-theme="neon-glass"] .acard{
+  position:relative!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;
+  aspect-ratio:1/1!important;height:auto!important;padding:52px 10px 10px!important;
+  display:flex!important;flex-direction:column!important;justify-content:space-between!important;
+  border-radius:24px!important;border:2px solid rgba(255,138,0,.72)!important;
+  background:color-mix(in srgb,var(--surface,#12161f) 62%,transparent)!important;
+  box-shadow:0 0 0 1px rgba(255,138,0,.10),0 8px 22px rgba(0,0,0,.32),0 0 20px rgba(255,106,0,.16),inset 0 1px 0 rgba(255,255,255,.10)!important;
+  backdrop-filter:blur(18px) saturate(135%)!important;-webkit-backdrop-filter:blur(18px) saturate(135%)!important;
+  overflow:hidden!important;
+}
+body.free-batches-neon .a-top,html[data-theme="neon-glass"] .a-top{
+  position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:flex-start!important;gap:8px!important;min-width:0!important;flex:1 1 auto!important;
+}
+body.free-batches-neon .a-ic,html[data-theme="neon-glass"] .a-ic{
+  width:112px!important;height:112px!important;flex:0 0 112px!important;border-radius:26px!important;
+  background:rgba(7,8,14,.78)!important;border:3px solid rgba(111,76,255,.88)!important;
+  box-shadow:0 0 0 2px rgba(111,76,255,.20),0 0 18px rgba(111,76,255,.30),0 6px 18px rgba(0,0,0,.32)!important;
+}
+body.free-batches-neon .a-ic img,html[data-theme="neon-glass"] .a-ic img{
+  width:100%!important;height:100%!important;object-fit:contain!important;padding:6%!important;
+}
+/* Tags stay inside the glass card, above the icon. */
+body.free-batches-neon .a-meta,html[data-theme="neon-glass"] .a-meta{
+  position:absolute!important;left:10px!important;right:58px!important;top:10px!important;transform:none!important;
+  width:auto!important;max-width:none!important;margin:0!important;display:flex!important;flex-wrap:wrap!important;
+  justify-content:flex-start!important;align-items:center!important;gap:4px!important;z-index:7!important;overflow:hidden!important;
+}
+body.free-batches-neon .a-chip,html[data-theme="neon-glass"] .a-chip{
+  flex:0 0 auto!important;max-width:100%!important;font-size:9px!important;line-height:1.1!important;
+  padding:4px 7px!important;border-radius:999px!important;font-weight:900!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;
+}
+body.free-batches-neon .a-info,html[data-theme="neon-glass"] .a-info{
+  width:100%!important;min-width:0!important;text-align:center!important;display:flex!important;flex-direction:column!important;align-items:center!important;
+}
+body.free-batches-neon .a-info h3,html[data-theme="neon-glass"] .a-info h3{
+  width:100%!important;margin:0!important;font-size:clamp(12px,2.8vw,17px)!important;line-height:1.18!important;
+  font-weight:900!important;letter-spacing:.2px!important;display:-webkit-box!important;-webkit-line-clamp:2!important;
+  -webkit-box-orient:vertical!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+body.free-batches-neon .a-about,html[data-theme="neon-glass"] .a-about,body.free-batches-neon .a-more,html[data-theme="neon-glass"] .a-more{display:none!important}
+body.free-batches-neon .a-fav,html[data-theme="neon-glass"] .a-fav{
+  position:absolute!important;top:10px!important;right:10px!important;z-index:8!important;width:38px!important;height:38px!important;
+  flex:0 0 38px!important;border-radius:13px!important;
+}
+body.free-batches-neon .a-dl,html[data-theme="neon-glass"] .a-dl{
+  position:relative!important;z-index:5!important;width:100%!important;min-height:44px!important;margin:8px 0 0!important;
+  border-radius:24px!important;font-size:clamp(10px,2.4vw,14px)!important;font-weight:900!important;letter-spacing:.7px!important;
+  background:linear-gradient(135deg,#28234f,#29214f)!important;border:2px solid rgba(111,76,255,.92)!important;color:#f2efff!important;
+  box-shadow:0 0 16px rgba(111,76,255,.22),inset 0 1px 0 rgba(255,255,255,.10)!important;flex-shrink:0!important;
+}
+@media(max-width:390px){
+  body.free-batches-neon .alist,html[data-theme="neon-glass"] .alist{gap:16px 10px!important}
+  body.free-batches-neon .acard,html[data-theme="neon-glass"] .acard{padding-left:8px!important;padding-right:8px!important}
+  body.free-batches-neon .a-ic,html[data-theme="neon-glass"] .a-ic{width:102px!important;height:102px!important;flex-basis:102px!important}
+  body.free-batches-neon .a-meta,html[data-theme="neon-glass"] .a-meta{left:8px!important;right:52px!important}
+  body.free-batches-neon .a-chip,html[data-theme="neon-glass"] .a-chip{font-size:8px!important;padding:4px 6px!important}
+}
