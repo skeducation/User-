@@ -474,7 +474,7 @@ function shareUrl(){
   return testDb ? withTimeout(testDb.ref("settings/domain").once("value")).then(s=>s.val()||location.origin).catch(()=>location.origin) : Promise.resolve(location.origin);
 }
 
-const HIM_THEMES=["light","dark","sandalwood","forest-emerald","ocean-deep","sakura-blossom","dracula-midnight","lavender-mist","cyberpunk-neon","system"];
+const HIM_THEMES=["light","dark","sandalwood","forest-emerald","ocean-deep","sakura-blossom","dracula-midnight","lavender-mist","cyberpunk-neon","neon-glass","system"];
 function resolveTheme(t){if(t==="system")return window.matchMedia&&window.matchMedia("(prefers-color-scheme:dark)").matches?"system-dark":"system-light";return t||"light";}
 function applyTheme(t,save){const chosen=HIM_THEMES.includes(t)?t:"light";if(save)localStorage.setItem("him_theme",chosen);document.documentElement.dataset.theme=resolveTheme(chosen);document.documentElement.dataset.themeName=chosen;updateThemeButtons();if(window.tgSyncColors)window.tgSyncColors();}
 function themeInit(){applyTheme(localStorage.getItem("him_theme")||"light",false);}
