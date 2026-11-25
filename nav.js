@@ -235,35 +235,29 @@ document.addEventListener("DOMContentLoaded",()=>{
   try{ if(isLoggedIn()&&!/(him|login|signup)\.html$/.test(location.pathname)) idle(()=>registerUser().catch(()=>{}),2500); }catch(e){}
 });
 
-/* ---- Keep the five-item user navigation consistent everywhere ---- */
+/* ---- Stable five-item user navigation: build the complete bar in one DOM update ---- */
 document.addEventListener("DOMContentLoaded",()=>{
   const bar=document.querySelector(".bottom-nav"); if(!bar)return;
-  const hasText=t=>[...bar.querySelectorAll(".nav-item")].some(x=>x.textContent.trim().toUpperCase().includes(t));
-  [...bar.querySelectorAll(".nav-item")].forEach(b=>{
-    const raw=b.textContent.trim().toUpperCase();
-    if(raw.includes("ALL APK")){b.innerHTML='<span>'+icon("apps",22)+'</span>FREE BATCHES';b.onclick=()=>nav("apks.html");}
+  const path=String(location.pathname||"").toLowerCase();
+  const items=[
+    ["index.html","home","HOME",/(^|\/)index\.html$|(^|\/)$/],
+    ["test-series.html","trophy","TEST SERIES",/test-(series|play)\.html$/],
+    ["apks.html","apps","FREE BATCHES",/apks\.html$/],
+    ["chat.html","chat","CHAT",/(^|\/)chat\.html$|group-discuss\.html$|private-chat\.html$/],
+    ["profile.html","user","PROFILE",/profile\.html$/]
+  ];
+  const frag=document.createDocumentFragment();
+  items.forEach(([href,ic,label,re])=>{
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="nav-item"+(re.test(path)?" active":"");
+    b.setAttribute("aria-label",label);
+    b.innerHTML='<span>'+icon(ic,22)+'</span>'+label;
+    b.onclick=()=>nav(href);
+    frag.appendChild(b);
   });
-  if(!hasText("TEST SERIES")){
-    const b=document.createElement("button");b.type="button";b.className="nav-item"+(/test-(series|play)/.test(location.pathname)?" active":"");
-    b.innerHTML='<span>'+icon("trophy",22)+'</span>TEST SERIES';b.onclick=()=>nav("test-series.html");
-    const free=[...bar.children].find(x=>x.textContent.includes("FREE BATCHES")); free?bar.insertBefore(b,free):bar.appendChild(b);
-  }
-  if(!hasText("FREE BATCHES")){
-    const b=document.createElement("button");b.type="button";b.className="nav-item";
-    b.innerHTML='<span>'+icon("apps",22)+'</span>FREE BATCHES';b.onclick=()=>nav("apks.html");
-    const chat=[...bar.children].find(x=>/CHAT/.test(x.textContent)); chat?bar.insertBefore(b,chat):bar.appendChild(b);
-  }
-});
-
-/* ---- Test Series tab in the bottom bar (added once, on every page that has the bar) ---- */
-document.addEventListener("DOMContentLoaded",()=>{
-  const bar=document.querySelector(".bottom-nav");
-  if(!bar||/TEST SERIES/.test(bar.textContent))return;
-  const b=document.createElement("button");
-  b.type="button";b.className="nav-item"+(/test-(series|play)/.test(location.pathname)?" active":"");
-  b.innerHTML=`<span>${icon("trophy",22)}</span>TEST SERIES`;b.onclick=()=>nav("test-series.html");
-  const chat=[...bar.children].find(x=>/CHAT/.test(x.textContent));
-  chat?bar.insertBefore(b,chat):bar.appendChild(b);
+  bar.replaceChildren(frag);
+  bar.setAttribute("data-nav-ready","1");
 });
 
 
