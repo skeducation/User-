@@ -15,8 +15,8 @@
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script defer src="nav.js"></script>
 <style>
-.group-page{height:calc(100dvh - 64px - 64px);min-height:300px;display:flex;flex-direction:column;max-width:900px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.group-page .messages{flex:1;min-height:0;overflow:auto;padding:12px}
+.group-page{height:calc(100dvh - 64px - 64px);min-height:300px;display:flex;flex-direction:column;max-width:900px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;contain:layout paint;transform:translateZ(0)}
+.group-page .messages{flex:1;min-height:0;overflow:auto;padding:12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;contain:strict}.group-page .messages .bubble{content-visibility:auto;contain:layout paint}
 .group-page .chat-compose{flex-shrink:0}
 .group-tag{display:inline-flex;vertical-align:middle;margin-left:5px;padding:2px 6px;border-radius:6px;background:#fff;color:#e11d48;font-size:9px;font-weight:900;letter-spacing:.3px}
 .group-photo{display:block;max-width:min(260px,70vw);max-height:280px;border-radius:10px;margin:5px 0}
@@ -103,7 +103,9 @@ document.addEventListener("DOMContentLoaded",function(){
  roles.on("value",s=>{roleMap=s.val()||{};myRole=roleMap[uid]||"";$("groupStatus").textContent=myRole?("Your tag: "+myRole+" · Everyone can discuss"):"Everyone in one group";refreshTags()});
  testDb.ref("public_profiles").on("value",s=>{publicProfiles=s.val()||{};renderData()});
  const recent=messages.orderByChild("timestamp").limitToLast(100);
- recent.on("value",render,err=>{$("groupMessages").innerHTML='<div class="empty">Group messages could not load: '+escText(err.message||"Permission/network error")+'</div>'});
+ let renderFrame=0,queuedSnapshot=null;
+ function queueGroupRender(snapshot){queuedSnapshot=snapshot;if(renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;const s=queuedSnapshot;queuedSnapshot=null;render(s)});}
+ recent.on("value",queueGroupRender,err=>{$("groupMessages").innerHTML='<div class="empty">Group messages could not load: '+escText(err.message||"Permission/network error")+'</div>'});
  function clearPhoto(){pendingPhoto=null;$("groupPhoto").value="";$("groupPhotoPending").style.display="none"}
  $("groupPhotoBtn").onclick=()=>$("groupPhoto").click();
  $("groupPhotoCancel").onclick=clearPhoto;
