@@ -1475,3 +1475,25 @@ body.is-scrolling .topbar{
     scroll-behavior:auto!important;
   }
 }
+
+
+/* ===== SUPER FAST MOBILE RENDER/SCROLL LAYER =====
+   Preserve the existing UI while reducing paint/compositing work. */
+html{scroll-behavior:auto!important}
+body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto}
+img,video{content-visibility:auto}
+img[loading="lazy"]{contain-intrinsic-size:160px 160px}
+.mcard,.acard,.feature,.course-card,.page-card,.admin-row,.ts-card,.ts-class,.ts-sub,.ts-test{
+  contain:layout paint;
+}
+@media (max-width:700px){
+  /* Blur is visually expensive on low/mid-range phones; keep the glass look via the existing surfaces. */
+  .topbar,.bottom-nav,.banner,.page-card,.mcard,.acard,.hero-note,.batch-hero{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
+@media (prefers-reduced-motion:no-preference){
+  /* Avoid global smooth-scroll interpolation that delays section changes. */
+  html{scroll-behavior:auto!important}
+}
