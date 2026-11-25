@@ -94,6 +94,20 @@ function registerServiceWorker(){
   if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(reg=>reg.update()).catch(err=>console.warn("SW registration failed:",err)));
 }
 registerServiceWorker();
+
+/* Warm the next likely app screens after the first paint. The service worker
+   serves these from cache on navigation, so taps feel immediate without
+   blocking the current screen. */
+(function warmAppRoutes(){
+  const routes=["apks.html","profile.html","chat.html","test-series.html","favourites.html"];
+  const run=()=>{
+    try{
+      if(!("requestIdleCallback" in window))return routes.forEach(p=>{const l=document.createElement("link");l.rel="prefetch";l.href=p;document.head.appendChild(l)});
+      requestIdleCallback(()=>routes.forEach(p=>{const l=document.createElement("link");l.rel="prefetch";l.href=p;document.head.appendChild(l)}),{timeout:1800});
+    }catch(e){}
+  };
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run,{once:true});else run();
+})();
 function requireLogin(){if(!isLoggedIn()){location.replace("signup.html");return false}return true}
 function requireApp(){return requireLogin()}
 function openSheet(id){document.getElementById(id)?.classList.add("open")}
