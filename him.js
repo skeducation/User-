@@ -201,7 +201,7 @@ window.openVipPurchase = async function(apkId, apkName) {
       }catch(e){console.warn("VIP direct open:",e&&e.message||e)}
     }
   }catch(e){console.warn("Access check:",e&&e.message||e)}
-  location.href="access-choice.html?apkId="+encodeURIComponent(id)+"&v=20261121-access-flow-3";
+  location.href="vip-access.html?v=20261121-vip-direct&apkId="+encodeURIComponent(id);
 };
 window.openAllVipAccess = async function() {
   location.href="vip-access.html?v=20261118-3&scope=all";
