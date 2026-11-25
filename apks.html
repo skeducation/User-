@@ -339,11 +339,151 @@ body.free-batches-neon .alist{
   body.free-batches-neon .a-meta{gap:2px!important}
 }
 </style>
+<style>
+/* FREE BATCHES — definitive compact glass card layout */
+body.free-batches-neon .content{padding-left:16px!important;padding-right:16px!important}
+body.free-batches-neon .batch-hero,
+body.free-batches-neon .hero-note{display:none!important}
+
+body.free-batches-neon .alist{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:14px 10px!important;
+  margin-top:16px!important;
+  align-items:stretch!important;
+}
+body.free-batches-neon .acard{
+  position:relative!important;
+  width:100%!important;
+  min-width:0!important;
+  height:auto!important;
+  min-height:0!important;
+  aspect-ratio:1/1!important;
+  box-sizing:border-box!important;
+  padding:42px 8px 8px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  overflow:hidden!important;
+  border-radius:20px!important;
+  background:color-mix(in srgb,var(--surface,#12161f) 78%,transparent)!important;
+  color:var(--text,#f5f7ff)!important;
+  border:1.5px solid color-mix(in srgb,var(--brand1,#5b7cfa) 70%,transparent)!important;
+  box-shadow:0 7px 18px rgba(0,0,0,.18),inset 0 1px 0 color-mix(in srgb,var(--text,#fff) 10%,transparent)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+body.free-batches-neon .a-meta{
+  position:absolute!important;
+  top:7px!important;
+  left:7px!important;
+  right:46px!important;
+  width:auto!important;
+  height:28px!important;
+  min-height:28px!important;
+  max-height:28px!important;
+  margin:0!important;
+  padding:0!important;
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  overflow:hidden!important;
+  z-index:20!important;
+}
+body.free-batches-neon .a-chip{
+  flex:0 1 auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:20px!important;
+  min-height:20px!important;
+  padding:3px 5px!important;
+  border-radius:999px!important;
+  box-sizing:border-box!important;
+  font-size:7.5px!important;
+  line-height:14px!important;
+  font-weight:800!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  background:color-mix(in srgb,var(--surface,#12161f) 55%,var(--brand1,#5b7cfa) 45%)!important;
+  color:var(--text,#f5f7ff)!important;
+  border:1px solid color-mix(in srgb,var(--brand1,#5b7cfa) 70%,transparent)!important;
+}
+body.free-batches-neon .a-top{
+  position:relative!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  flex:1 1 auto!important;
+  padding:0!important;
+  margin:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:6px!important;
+  overflow:hidden!important;
+}
+body.free-batches-neon .a-ic{
+  width:82px!important;
+  height:82px!important;
+  max-width:82px!important;
+  max-height:82px!important;
+  flex:0 0 82px!important;
+  margin:0 auto!important;
+  box-sizing:border-box!important;
+  border-radius:21px!important;
+  z-index:4!important;
+  background:color-mix(in srgb,var(--surface,#12161f) 88%,transparent)!important;
+  border:2px solid color-mix(in srgb,var(--brand1,#5b7cfa) 80%,transparent)!important;
+  box-shadow:0 5px 14px rgba(0,0,0,.18)!important;
+}
+body.free-batches-neon .a-ic img{
+  width:100%!important;height:100%!important;display:block!important;visibility:visible!important;opacity:1!important;
+  object-fit:contain!important;padding:6%!important;
+}
+body.free-batches-neon .a-info{
+  width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;
+  text-align:center!important;overflow:hidden!important;
+}
+body.free-batches-neon .a-info h3{
+  width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;
+  color:var(--text,#f5f7ff)!important;
+  font-size:clamp(10px,2.7vw,15px)!important;line-height:1.15!important;font-weight:800!important;
+  display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;word-break:break-word!important;
+}
+body.free-batches-neon .a-fav{
+  position:absolute!important;top:6px!important;right:6px!important;
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  z-index:25!important;
+  background:color-mix(in srgb,var(--surface,#12161f) 82%,transparent)!important;
+  color:var(--text,#f5f7ff)!important;
+  border:1px solid color-mix(in srgb,var(--brand1,#5b7cfa) 60%,transparent)!important;
+  box-shadow:none!important;
+}
+body.free-batches-neon .a-dl{
+  position:relative!important;width:100%!important;height:36px!important;min-height:36px!important;max-height:36px!important;
+  flex:0 0 36px!important;margin:6px 0 0!important;padding:0 5px!important;box-sizing:border-box!important;
+  border-radius:20px!important;font-size:9px!important;font-weight:800!important;
+  background:color-mix(in srgb,var(--brand1,#5b7cfa) 68%,var(--surface,#12161f) 32%)!important;
+  color:var(--text,#f5f7ff)!important;
+  border:1px solid color-mix(in srgb,var(--brand1,#5b7cfa) 78%,transparent)!important;
+  box-shadow:none!important;
+}
+@media(max-width:390px){
+  body.free-batches-neon .alist{gap:12px 8px!important}
+  body.free-batches-neon .acard{padding:40px 6px 7px!important}
+  body.free-batches-neon .a-meta{left:5px!important;right:42px!important}
+  body.free-batches-neon .a-chip{font-size:7px!important;padding:2px 4px!important}
+  body.free-batches-neon .a-ic{width:72px!important;height:72px!important;max-width:72px!important;max-height:72px!important;flex-basis:72px!important}
+}
+</style>
 </head>
 <body class="free-batches-neon"><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-app-icon.webp" width="36" height="36" alt="HIM APP"><div><span>FREE BATCHES</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" aria-label="Back" onclick="nav('index.html')">←</button><button class="icon-btn sk-theme-toggle" type="button" aria-label="Theme"></button></header>
-<main class="content"><div class="batch-hero"><div class="big">👑</div><div><b>FREE BATCHES</b><small id="heroSub">Mod Batches &amp; sites in one place</small></div></div>
-<div class="hero-note"><span>ℹ️</span><div><b>Download:</b> Batch files are provided by their respective sources. Download only if you trust the source.</div></div>
-<input class="search" id="search" type="search" placeholder="Search Batch..." autocomplete="off"><div class="alist" id="list"><div class="skel" style="height:150px"></div><div class="skel" style="height:150px"></div></div></main>
+<main class="content"><input class="search" id="search" type="search" placeholder="Search Batch..." autocomplete="off"><div class="alist" id="list"><div class="skel" style="height:150px"></div><div class="skel" style="height:150px"></div></div></main>
 <nav class="bottom-nav"><button type="button" class="nav-item" onclick="nav('index.html')"><span>⌂</span>HOME</button><button type="button" class="nav-item active"><span>▣</span>FREE BATCHESS</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button><button type="button" class="nav-item" onclick="nav('profile.html')"><span>●</span>PROFILE</button></nav></div><div id="toast"></div>
 <script>
 document.addEventListener("DOMContentLoaded",function(){
@@ -354,7 +494,6 @@ function render(){
   if(!items)return;
   const q=document.getElementById("search").value.trim().toLowerCase();
   const r=items.filter(x=>(x.name+" "+(x.about||"")).toLowerCase().includes(q));
-  document.getElementById("heroSub").textContent=items.length+" apps available";
   list.innerHTML=r.length?r.map(apkCard).join(""):stateHtml(items.length?"Nothing found":"No Batches yet",items.length?"Try a different search.":"New Mod Batches are coming soon.");
 }
 bindApkList(list);
