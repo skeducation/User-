@@ -775,18 +775,17 @@ document.addEventListener("DOMContentLoaded", () => {
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
 
-/* ---- High-performance scrolling + idle navigation prefetch ---- */
+/* ---- High-performance scrolling ----
+   Do not mutate a body class on every scroll/touch event: on mobile this can
+   force style recalculation across a large batch grid and cause visible blinking. */
 (function(){
-  let timer=0;
-  const start=()=>{
-    if(document.body)document.body.classList.add("is-scrolling");
-    clearTimeout(timer);
-    timer=setTimeout(()=>document.body&&document.body.classList.remove("is-scrolling"),120);
+  let ticking=false;
+  const markScrolling=()=>{
+    if(ticking)return;
+    ticking=true;
+    requestAnimationFrame(()=>{ticking=false;});
   };
-  window.addEventListener("scroll",start,{passive:true});
-  window.addEventListener("touchmove",start,{passive:true});
-  window.addEventListener("wheel",start,{passive:true});
-  window.addEventListener("touchend",start,{passive:true});
+  window.addEventListener("scroll",markScrolling,{passive:true});
 })();
 (function(){
   const pages=["index.html","apks.html","test-series.html","chat.html","profile.html"];
