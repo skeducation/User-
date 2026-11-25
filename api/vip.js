@@ -58,16 +58,20 @@ export default async function handler(req,res){
 
     if(action==='submitPayment'){
       const planId=clean(b.planId,120),apkId=clean(b.apkId,120),screenshotUrl=clean(b.screenshotUrl,2000);
-      const screenshotHash=clean(b.screenshotHash,128),transactionRef=clean(b.transactionRef,40),mobileNumber=clean(b.mobileNumber,10);
-      if(!/^[-\w]{1,120}$/.test(planId)||!/^[6-9]\d{9}$/.test(mobileNumber)||!/^https:\/\//i.test(screenshotUrl)||!/^[a-f0-9]{64}$/i.test(screenshotHash)||!/^[A-Za-z0-9][A-Za-z0-9._-]{5,39}$/.test(transactionRef))return res.status(400).json({ok:false,error:'invalid_payment_request'});
+      const screenshotHash=clean(b.screenshotHash,128),transactionRef=clean(b.transactionRef,40),rawMobile=clean(b.mobileNumber,20);
+      const mobileDigits=rawMobile.replace(/\D/g,'').replace(/^91(?=[6-9]\d{9}$)/,'');
+      const mobileNumber=/^[6-9]\d{9}$/.test(mobileDigits)?'+91'+mobileDigits:'';
+      if(!/^[-\w]{1,120}$/.test(planId)||!mobileNumber||!/^\+91[6-9]\d{9}$/.test(mobileNumber)||!/^https:\/\//i.test(screenshotUrl)||!/^[a-f0-9]{64}$/i.test(screenshotHash)||!/^[A-Za-z0-9][A-Za-z0-9._-]{5,39}$/.test(transactionRef))return res.status(400).json({ok:false,error:'invalid_payment_request'});
       const plan=await dbGet('vipSubscriptions/'+planId);
       if(!plan||plan.active===false)return res.status(403).json({ok:false,error:'plan_unavailable'});
       const planScope=plan.scope==='all'?'all':'single';
+      let targetSiteName='';
       if(planScope==='single'){
         if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'select_site'});
         const target=await dbGet('apks/'+apkId);
         if(!target||target.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
         if(target.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
+        targetSiteName=clean(target.name,160);
       }
       const allRequests=await dbGet('vipPaymentRequests')||{};
       for(const [rid,x] of Object.entries(allRequests&&typeof allRequests==='object'?allRequests:{})){
@@ -76,7 +80,7 @@ export default async function handler(req,res){
         if(String(x.screenshotHash||'').toLowerCase()===screenshotHash.toLowerCase())return res.status(409).json({ok:false,error:'duplicate_screenshot'});
       }
       const reqData={userId:u.uid,userEmail:u.email||'',mobileNumber,planId,planName:clean(plan.name,80),price:Number(plan.price)||0,
-        scope:planScope,apkId:planScope==='all'?'':apkId,screenshotUrl,screenshotHash,transactionRef,createdAt:new Date().toISOString(),
+        scope:planScope,apkId:planScope==='all'?'':apkId,siteName:planScope==='all'?'All VIP Sites':targetSiteName,screenshotUrl,screenshotHash,transactionRef,createdAt:new Date().toISOString(),
         status:'pending',reviewedAt:'',reviewedBy:'',keyId:''};
       const requestId=crypto.randomBytes(12).toString('hex'); await dbSet('vipPaymentRequests/'+requestId,reqData);
       // Payment submission must stay fast; FCM notification is best-effort and non-blocking.
