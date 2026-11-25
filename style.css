@@ -1497,3 +1497,55 @@ img[loading="lazy"]{contain-intrinsic-size:160px 160px}
   /* Avoid global smooth-scroll interpolation that delays section changes. */
   html{scroll-behavior:auto!important}
 }
+
+
+/* ===== STABLE MOBILE NAVIGATION =====
+   Keep the bottom navigation permanently visible and stop route-change flicker. */
+@media (max-width:1023px){
+  .bottom-nav{
+    position:fixed!important;
+    left:10px!important;
+    right:10px!important;
+    bottom:calc(10px + var(--safe-b))!important;
+    z-index:9999!important;
+    display:flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    pointer-events:auto!important;
+    transform:translateZ(0)!important;
+    transition:none!important;
+    animation:none!important;
+    will-change:auto!important;
+  }
+  .bottom-nav .nav-item,
+  .bottom-nav .nav-item span,
+  .bottom-nav .nav-item svg{
+    transition:none!important;
+    animation:none!important;
+  }
+  .bottom-nav .nav-item{
+    min-width:0!important;
+  }
+  /* Never let the group composer cover the navigation bar. */
+  .group-page{
+    padding-bottom:calc(76px + var(--safe-b))!important;
+  }
+}
+@media (min-width:1024px){
+  html:not(.tg) .bottom-nav{
+    transition:none!important;
+    animation:none!important;
+  }
+}
+
+/* Admin panel bottom navigation: stable, non-blinking fixed bar. */
+html.adm-in .adm-bar{
+  visibility:visible!important;
+  opacity:1!important;
+  animation:none!important;
+  transition:none!important;
+}
+html.adm-in .adm-bar button{
+  transition:none!important;
+  animation:none!important;
+}
