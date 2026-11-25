@@ -481,7 +481,33 @@ body.free-batches-neon .a-dl{
   body.free-batches-neon .a-ic{width:72px!important;height:72px!important;max-width:72px!important;max-height:72px!important;flex-basis:72px!important}
 }
 </style>
-</head>
+
+<style id="him-performance-apks">
+/* Super-smooth mobile rendering: keep off-screen cards out of the active layout/paint work. */
+html{scroll-behavior:auto!important}
+body.free-batches-neon{overscroll-behavior-y:auto;-webkit-tap-highlight-color:transparent}
+body.free-batches-neon .alist{contain:layout style}
+body.free-batches-neon .acard{
+  content-visibility:auto!important;
+  contain:layout paint style!important;
+  contain-intrinsic-size:0 170px;
+  transform:translateZ(0);
+  box-shadow:none!important;
+}
+body.free-batches-neon .a-ic,
+body.free-batches-neon .a-fav,
+body.free-batches-neon .a-dl{box-shadow:none!important}
+body.free-batches-neon.is-scrolling .acard,
+body.free-batches-neon.is-scrolling .a-ic,
+body.free-batches-neon.is-scrolling .a-fav,
+body.free-batches-neon.is-scrolling .a-dl{
+  animation:none!important;
+  transition:none!important;
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style></head>
 <body class="free-batches-neon"><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-app-icon.webp" width="36" height="36" alt="HIM APP"><div><span>FREE BATCHES</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" aria-label="Back" onclick="nav('index.html')">←</button><button class="icon-btn sk-theme-toggle" type="button" aria-label="Theme"></button></header>
 <main class="content"><input class="search" id="search" type="search" placeholder="Search Batch..." autocomplete="off"><div class="alist" id="list"><div class="skel" style="height:150px"></div><div class="skel" style="height:150px"></div></div></main>
 <nav class="bottom-nav"><button type="button" class="nav-item" onclick="nav('index.html')"><span>⌂</span>HOME</button><button type="button" class="nav-item active"><span>▣</span>FREE BATCHESS</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button><button type="button" class="nav-item" onclick="nav('profile.html')"><span>●</span>PROFILE</button></nav></div><div id="toast"></div>
@@ -490,11 +516,31 @@ document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
 idle(watchBlocked,2000);
 const list=document.getElementById("list");let items=null,t=null;
+let renderSeq=0;
 function render(){
   if(!items)return;
+  const seq=++renderSeq;
   const q=document.getElementById("search").value.trim().toLowerCase();
   const r=items.filter(x=>(x.name+" "+(x.about||"")).toLowerCase().includes(q));
-  list.innerHTML=r.length?r.map(apkCard).join(""):stateHtml(items.length?"Nothing found":"No Batches yet",items.length?"Try a different search.":"New Mod Batches are coming soon.");
+  if(!r.length){list.innerHTML=stateHtml(items.length?"Nothing found":"No Batches yet",items.length?"Try a different search.":"New Mod Batches are coming soon.");return;}
+  // Paint cards in small animation-frame batches so 100+ cards never block the main thread.
+  list.innerHTML="";
+  const fragSize=12;
+  let i=0;
+  const paint=()=>{
+    if(seq!==renderSeq)return;
+    const frag=document.createDocumentFragment();
+    const end=Math.min(i+fragSize,r.length);
+    for(;i<end;i++){
+      const wrap=document.createElement("div");
+      wrap.innerHTML=apkCard(r[i]);
+      const card=wrap.firstElementChild;
+      if(card)frag.appendChild(card);
+    }
+    list.appendChild(frag);
+    if(i<r.length)requestAnimationFrame(paint);
+  };
+  requestAnimationFrame(paint);
 }
 bindApkList(list);
 document.getElementById("search").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(render,120)});
