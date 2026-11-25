@@ -774,3 +774,34 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(()=>{try{boot()}catch(e){}},300)},{passive:true});
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
+
+/* ---- High-performance scrolling + idle navigation prefetch ---- */
+(function(){
+  let timer=0;
+  const start=()=>{
+    if(document.body)document.body.classList.add("is-scrolling");
+    clearTimeout(timer);
+    timer=setTimeout(()=>document.body&&document.body.classList.remove("is-scrolling"),120);
+  };
+  window.addEventListener("scroll",start,{passive:true});
+  window.addEventListener("touchmove",start,{passive:true});
+  window.addEventListener("wheel",start,{passive:true});
+  window.addEventListener("touchend",start,{passive:true});
+})();
+(function(){
+  const pages=["index.html","apks.html","test-series.html","chat.html","profile.html"];
+  const preload=()=>{
+    pages.forEach((p,i)=>{
+      if(location.pathname.endsWith("/"+p)||location.pathname.endsWith(p))return;
+      setTimeout(()=>{
+        try{
+          const l=document.createElement("link");
+          l.rel="prefetch";l.as="document";l.href=p;
+          document.head.appendChild(l);
+        }catch(e){}
+      },i*350);
+    });
+  };
+  if("requestIdleCallback" in window)requestIdleCallback(preload,{timeout:3500});
+  else setTimeout(preload,2500);
+})();
