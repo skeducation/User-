@@ -483,22 +483,20 @@ body.free-batches-neon .a-dl{
 </style>
 
 <style id="him-performance-apks">
-/* Super-smooth mobile rendering: keep off-screen cards out of the active layout/paint work. */
+/* FREE BATCHES — stable mobile scrolling: avoid per-frame class/style churn and
+   avoid content-visibility/transform layer recycling, which can flash cards on Chrome Android. */
 html{scroll-behavior:auto!important}
 body.free-batches-neon{overscroll-behavior-y:auto;-webkit-tap-highlight-color:transparent}
-body.free-batches-neon .alist{contain:layout style}
-body.free-batches-neon .acard{
-  content-visibility:auto!important;
-  contain:layout paint style!important;
-  contain-intrinsic-size:0 170px;
-  transform:translateZ(0);
+body.free-batches-neon .alist{
+  contain:layout style;
 }
-body.free-batches-neon.is-scrolling .acard,
-body.free-batches-neon.is-scrolling .a-ic,
-body.free-batches-neon.is-scrolling .a-fav,
-body.free-batches-neon.is-scrolling .a-dl{
-  animation:none!important;
-  transition:none!important;
+body.free-batches-neon .acard{
+  contain:layout paint style;
+  box-sizing:border-box;
+}
+body.free-batches-neon .a-ic img{
+  content-visibility:auto;
+  contain:paint;
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
