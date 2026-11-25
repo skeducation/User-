@@ -140,7 +140,206 @@ html[data-theme="neon-glass"] .a-dl{
   body.free-batches-neon .a-meta,
   html[data-theme="neon-glass"] .a-meta{gap:2px!important}
 }
-</style></head>
+</style>
+<style>
+/* ===== FREE BATCHES FINAL LAYOUT ===== */
+body.free-batches-neon .content{
+  padding-left:16px!important;
+  padding-right:16px!important;
+}
+
+/* Full-width heading box: reaches the content edges cleanly. */
+body.free-batches-neon .batch-hero{
+  width:calc(100% + 32px)!important;
+  margin-left:-16px!important;
+  margin-right:-16px!important;
+  min-height:116px!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:16px!important;
+  padding:18px 28px!important;
+}
+
+/* Remove the old information/download box completely. */
+body.free-batches-neon .hero-note{
+  display:none!important;
+}
+
+/* Theme-driven cards: no fixed neon/orange/light colors. */
+body.free-batches-neon .acard{
+  position:relative!important;
+  aspect-ratio:1/1!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  padding:6px!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  background:color-mix(in srgb,var(--surface,#12161f) 82%,transparent)!important;
+  color:var(--text,#f5f7ff)!important;
+  border:1.5px solid color-mix(in srgb,var(--brand1,#5b7cfa) 72%,transparent)!important;
+  box-shadow:0 7px 18px rgba(0,0,0,.18),inset 0 1px 0 color-mix(in srgb,var(--text,#fff) 12%,transparent)!important;
+}
+
+/* Tags occupy the empty top strip and NEVER sit over the site icon. */
+body.free-batches-neon .a-meta{
+  position:absolute!important;
+  top:7px!important;
+  left:7px!important;
+  right:7px!important;
+  width:auto!important;
+  height:29px!important;
+  min-height:29px!important;
+  max-height:29px!important;
+  margin:0!important;
+  padding:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:4px!important;
+  flex-wrap:nowrap!important;
+  overflow:hidden!important;
+  z-index:20!important;
+}
+
+body.free-batches-neon .a-chip{
+  flex:0 1 auto!important;
+  min-width:0!important;
+  max-width:46%!important;
+  height:21px!important;
+  min-height:21px!important;
+  padding:3px 6px!important;
+  font-size:8px!important;
+  line-height:15px!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  box-sizing:border-box!important;
+  background:color-mix(in srgb,var(--surface,#12161f) 58%,var(--brand1,#5b7cfa) 42%)!important;
+  color:var(--text,#f5f7ff)!important;
+  border:1px solid color-mix(in srgb,var(--brand1,#5b7cfa) 65%,transparent)!important;
+}
+
+/* Site icon starts BELOW the tag strip and stays centered. */
+body.free-batches-neon .a-top{
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  box-sizing:border-box!important;
+  padding:43px 0 0!important;
+  margin:0!important;
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:7px!important;
+  overflow:hidden!important;
+}
+
+body.free-batches-neon .a-ic{
+  position:relative!important;
+  z-index:3!important;
+  width:84px!important;
+  height:84px!important;
+  max-width:84px!important;
+  max-height:84px!important;
+  flex:0 0 84px!important;
+  margin:0 auto!important;
+  border-radius:21px!important;
+  box-sizing:border-box!important;
+  background:color-mix(in srgb,var(--surface,#12161f) 88%,transparent)!important;
+  border:2px solid color-mix(in srgb,var(--brand1,#5b7cfa) 80%,transparent)!important;
+}
+
+body.free-batches-neon .a-ic img{
+  width:100%!important;
+  height:100%!important;
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  object-fit:contain!important;
+  padding:5%!important;
+}
+
+/* Name stays inside the card. */
+body.free-batches-neon .a-info{
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0 3px!important;
+  display:flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:hidden!important;
+}
+body.free-batches-neon .a-info h3{
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:0!important;
+  color:var(--text,#f5f7ff)!important;
+  text-align:center!important;
+  font-size:clamp(10px,2.6vw,15px)!important;
+  line-height:1.15!important;
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  overflow:hidden!important;
+  word-break:break-word!important;
+}
+
+/* Favourite button remains inside the glass card. */
+body.free-batches-neon .a-fav{
+  position:absolute!important;
+  top:7px!important;
+  right:7px!important;
+  width:34px!important;
+  height:34px!important;
+  min-width:34px!important;
+  min-height:34px!important;
+  z-index:25!important;
+  background:color-mix(in srgb,var(--surface,#12161f) 82%,transparent)!important;
+  color:var(--text,#f5f7ff)!important;
+  border:1px solid color-mix(in srgb,var(--brand1,#5b7cfa) 62%,transparent)!important;
+}
+
+/* Button also follows active theme. */
+body.free-batches-neon .a-dl{
+  width:100%!important;
+  height:36px!important;
+  min-height:36px!important;
+  max-height:36px!important;
+  margin:5px 0 0!important;
+  padding:0 6px!important;
+  box-sizing:border-box!important;
+  border-radius:20px!important;
+  flex:0 0 36px!important;
+  position:relative!important;
+  z-index:10!important;
+  background:color-mix(in srgb,var(--brand1,#5b7cfa) 68%,var(--surface,#12161f) 32%)!important;
+  color:var(--text,#f5f7ff)!important;
+  border:1px solid color-mix(in srgb,var(--brand1,#5b7cfa) 78%,transparent)!important;
+}
+
+/* Keep 2 columns on mobile and compact the same square proportions. */
+body.free-batches-neon .alist{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:13px 9px!important;
+  align-items:stretch!important;
+}
+@media(max-width:390px){
+  body.free-batches-neon .a-top{padding-top:41px!important}
+  body.free-batches-neon .a-ic{
+    width:76px!important;height:76px!important;max-width:76px!important;max-height:76px!important;flex-basis:76px!important;
+  }
+  body.free-batches-neon .a-chip{font-size:7px!important;padding:3px 5px!important}
+  body.free-batches-neon .a-meta{gap:2px!important}
+}
+</style>
+</head>
 <body class="free-batches-neon"><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-app-icon.webp" width="36" height="36" alt="HIM APP"><div><span>FREE BATCHES</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" aria-label="Back" onclick="nav('index.html')">←</button><button class="icon-btn sk-theme-toggle" type="button" aria-label="Theme"></button></header>
 <main class="content"><div class="batch-hero"><div class="big">👑</div><div><b>FREE BATCHES</b><small id="heroSub">Mod Batches &amp; sites in one place</small></div></div>
 <div class="hero-note"><span>ℹ️</span><div><b>Download:</b> Batch files are provided by their respective sources. Download only if you trust the source.</div></div>
