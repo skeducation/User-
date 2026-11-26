@@ -265,7 +265,41 @@ if(requireApp()){
  const themeNames={"light":"Light Mode","dark":"Dark Mode","sandalwood":"Sandalwood","forest-emerald":"Forest Emerald","ocean-deep":"Ocean Deep","sakura-blossom":"Sakura Blossom","dracula-midnight":"Dracula Midnight","lavender-mist":"Lavender Mist","cyberpunk-neon":"Cyberpunk Neon","system":"System Default"};
  const themeNameEl=$("currentThemeName");if(themeNameEl)themeNameEl.textContent=themeNames[localStorage.getItem("him_theme")||"light"]||"Light Mode";$("themeSelectBtn").onclick=()=>nav("theme.html");$("icChat").innerHTML=icon("chat",18);$("icTg").innerHTML=icon("plane",18);
  $("logoutBtn").innerHTML=icon("logout",18)+" Logout";$("logoutBtn").onclick=()=>doLogout();
- $("switchAccountBtn").onclick=async()=>{const b=$("switchAccountBtn");if(b.disabled)return;b.disabled=true;try{await apiPost("/api/logout",{}).catch(()=>{});}catch(e){}try{if(himAuth)await himAuth.signOut();}catch(e){}logoutSession();location.replace("login.html?switch=1");};
+ $("switchAccountBtn").onclick=async()=>{
+   const b=$("switchAccountBtn");if(b.disabled)return;b.disabled=true;
+   const original=b.innerHTML;
+   try{
+     if(!himAuth){toast("Account service is still loading. Please try again.","error");return}
+     b.querySelector(".pf-t small").textContent="Choose your Gmail account…";
+     const prov=new firebase.auth.GoogleAuthProvider();
+     prov.setCustomParameters({prompt:"select_account"});
+     const r=await himAuth.signInWithPopup(prov);
+     const u=r&&r.user;
+     if(!u||!u.uid){throw new Error("No Google account selected.")}
+     const snap=await withTimeout(testDb.ref("accounts/"+u.uid).once("value"),8000);
+     const acc=snap.val();
+     if(!acc){
+       try{await himAuth.signOut()}catch(_){}
+       throw new Error("This Gmail is not registered in HIM APP.");
+     }
+     localStorage.setItem("him_user_id",u.uid);
+     setSession(acc.email||u.email||"",acc.name||u.displayName||u.email||"User");
+     try{if(await isBlocked()){logoutSession();try{await himAuth.signOut()}catch(_){ }throw new Error("Your account is blocked.")}}catch(x){if(x.message==="Your account is blocked.")throw x}
+     try{
+       const idToken=await u.getIdToken();
+       await withTimeout(fetch("/api/login-alert",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+idToken},body:"{}",keepalive:true}),5000);
+     }catch(e){console.warn("Switch-account login alert:",e)}
+     location.replace("index.html");
+   }catch(e){
+     const code=e&&e.code||"";
+     if(code!=="auth/popup-closed-by-user"&&code!=="auth/cancelled-popup-request"){
+       toast(e.message||"Could not switch account. Please try again.","error");
+     }
+   }finally{
+     b.disabled=false;
+     b.innerHTML=original;
+   }
+ };
  $("shareBtn").onclick=()=>openShare();
 
  let rating=0;
