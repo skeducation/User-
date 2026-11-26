@@ -1554,3 +1554,30 @@ html.adm-in .adm-bar button{
   transition:none!important;
   animation:none!important;
 }
+
+
+/* ===== HIM APP PERFORMANCE FINAL PASS ===== */
+/* Mobile-first paint budget: keep the exact UI while avoiding expensive compositing. */
+@media (max-width:700px){
+  .app,.content,.bottom-nav{backface-visibility:hidden;-webkit-backface-visibility:hidden;}
+  .content{isolation:isolate;}
+  .feature,.mcard,.acard,.course-card,.page-card,.admin-row,.ts-card,.ts-class,.ts-sub,.ts-test{
+    contain:layout paint;
+  }
+  .feature:hover,.mcard:hover,.acard:hover,.course-card:hover,.page-card:hover,.admin-row:hover{
+    transform:none!important;
+  }
+  .feature,.mcard,.acard,.course-card,.page-card,.admin-row,.ts-card,.ts-class,.ts-sub,.ts-test{
+    transition:none!important;
+  }
+  .drawer-back,.drawer,.modal-back,.sheet-back,.install-banner,.home-theme-menu,
+  .pop-card,.dlg-card,.join-card{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  html,body{overflow-x:hidden;max-width:100%;}
+  .bottom-nav{contain:layout paint;will-change:auto!important;}
+}
+@media (prefers-reduced-motion:reduce){
+  .him-welcome,.him-welcome *{animation:none!important;transition:none!important;}
+}
