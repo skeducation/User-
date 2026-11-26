@@ -511,36 +511,42 @@ if(!requireApp())return;
 idle(watchBlocked,2000);
 const list=document.getElementById("list");let items=null,t=null;
 let renderSeq=0;
+let renderQueued=false;
 function render(){
   if(!items)return;
-  const seq=++renderSeq;
-  const q=document.getElementById("search").value.trim().toLowerCase();
-  const r=items.filter(x=>(x.name+" "+(x.about||"")).toLowerCase().includes(q));
-  if(!r.length){list.innerHTML=stateHtml(items.length?"Nothing found":"No Batches yet",items.length?"Try a different search.":"New Mod Batches are coming soon.");return;}
-  // Paint cards in small animation-frame batches so 100+ cards never block the main thread.
-  list.innerHTML="";
-  const fragSize=12;
-  let i=0;
-  const paint=()=>{
-    if(seq!==renderSeq)return;
-    const frag=document.createDocumentFragment();
-    const end=Math.min(i+fragSize,r.length);
-    for(;i<end;i++){
-      const wrap=document.createElement("div");
-      wrap.innerHTML=apkCard(r[i]);
-      const card=wrap.firstElementChild;
-      if(card)frag.appendChild(card);
-    }
-    list.appendChild(frag);
-    if(i<r.length)requestAnimationFrame(paint);
-  };
-  requestAnimationFrame(paint);
+  if(renderQueued)return;
+  renderQueued=true;
+  requestAnimationFrame(()=>{
+    renderQueued=false;
+    const seq=++renderSeq;
+    const q=document.getElementById("search").value.trim().toLowerCase();
+    const r=items.filter(x=>(x.name+" "+(x.about||"")).toLowerCase().includes(q));
+    if(!r.length){list.innerHTML=stateHtml(items.length?"Nothing found":"No Batches yet",items.length?"Try a different search.":"New Mod Batches are coming soon.");return;}
+    list.innerHTML="";
+    // Parse each batch in one HTML operation instead of creating a temporary
+    // element for every card. This cuts DOM/layout work heavily on Android.
+    const batchSize=24;
+    let i=0;
+    const template=document.createElement("template");
+    const paint=()=>{
+      if(seq!==renderSeq)return;
+      const end=Math.min(i+batchSize,r.length);
+      let html="";
+      for(;i<end;i++)html+=apkCard(r[i]);
+      template.innerHTML=html;
+      list.appendChild(template.content.cloneNode(true));
+      if(i<r.length)requestAnimationFrame(paint);
+    };
+    paint();
+  });
 }
 bindApkList(list);
 document.getElementById("search").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(render,120)});
 syncFavs(render);
 HIMData.apks(d=>{items=d;render()}).then(d=>{
-  items=d;render();
+  // The SWR callback already renders cache/fresh data. Avoid a second full
+  // grid rebuild on the same visit, which was causing visible jank.
+  items=d;
   const s=window.__himReturnBatches;
   if(s){
     const search=document.getElementById("search");
