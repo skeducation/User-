@@ -78,7 +78,7 @@ export default async function handler(req,res){
         if(String(x.screenshotHash||'').toLowerCase()===screenshotHash.toLowerCase())return res.status(409).json({ok:false,error:'duplicate_screenshot'});
       }
       const reqData={userId:u.uid,userEmail:u.email||'',planId,planName:clean(plan.name,80),price:Number(plan.price)||0,
-        scope:planScope,apkId:planScope==='all'?'':apkId,siteName:planScope==='all'?'All VIP Sites':targetSiteName,screenshotUrl,screenshotHash,transactionRef,transactionId,transactionRef:transactionId,createdAt:new Date().toISOString(),
+        scope:planScope,apkId:planScope==='all'?'':apkId,siteName:planScope==='all'?'All VIP Sites':targetSiteName,screenshotUrl,screenshotHash,transactionId,transactionRef:transactionId,createdAt:new Date().toISOString(),
         status:'pending',reviewedAt:'',reviewedBy:'',keyId:''};
       const requestId=crypto.randomBytes(12).toString('hex'); await dbSet('vipPaymentRequests/'+requestId,reqData);
       // Payment submission must stay fast; FCM notification is best-effort and non-blocking.
