@@ -249,74 +249,29 @@ document.addEventListener("DOMContentLoaded",()=>{
   try{ if(isLoggedIn()&&!/(him|login|signup)\.html$/.test(location.pathname)) idle(()=>registerUser().catch(()=>{}),2500); }catch(e){}
 });
 
-/* ---- Stable five-item user navigation: build the complete bar in one DOM update ---- */
+/* ---- Stable five-item user navigation ----
+   The HTML already contains the complete bottom bar. Do not rebuild it on DOMContentLoaded:
+   rebuilding caused a visible blink and forced layout/paint on mobile.
+   Only update the active state in place. */
 document.addEventListener("DOMContentLoaded",()=>{
   const bar=document.querySelector(".bottom-nav"); if(!bar)return;
   const path=String(location.pathname||"").toLowerCase();
-  const items=[
-    ["index.html","home","HOME",/(^|\/)index\.html$|(^|\/)$/],
-    ["test-series.html","trophy","TEST SERIES",/test-(series|play)\.html$/],
-    ["apks.html","apps","FREE BATCHES",/apks\.html$/],
-    ["chat.html","chat","CHAT",/(^|\/)chat\.html$|group-discuss\.html$|private-chat\.html$/],
-    ["profile.html","user","PROFILE",/profile\.html$/]
+  const rules=[
+    [/index\.html$|\/$/,"index.html"],
+    [/test-(series|play)\.html$/,"test-series.html"],
+    [/apks\.html$/,"apks.html"],
+    [/(^|\/)chat\.html$|group-discuss\.html$|private-chat\.html$/,"chat.html"],
+    [/profile\.html$/,"profile.html"]
   ];
-  const frag=document.createDocumentFragment();
-  items.forEach(([href,ic,label,re])=>{
-    const b=document.createElement("button");
-    b.type="button";
-    b.className="nav-item"+(re.test(path)?" active":"");
-    b.setAttribute("aria-label",label);
-    b.innerHTML='<span>'+icon(ic,22)+'</span>'+label;
-    b.onclick=()=>nav(href);
-    frag.appendChild(b);
-  });
-  bar.replaceChildren(frag);
+  const active=rules.find(r=>r[0].test(path));
+  if(active){
+    bar.querySelectorAll(".nav-item").forEach(b=>{
+      const on=b.getAttribute("onclick")||"";
+      const is=on.indexOf(active[1])>=0 || (active[1]==="index.html" && on.indexOf("index.html")>=0);
+      b.classList.toggle("active",is);
+    });
+  }
   bar.setAttribute("data-nav-ready","1");
 });
 
 
-/* Silky White UI theme loader */
-(function(){
-  try{
-    if(!document.querySelector('link[data-silky-theme]')){
-      const l=document.createElement('link');l.rel='stylesheet';l.href='silky-theme.css';l.dataset.silkyTheme='1';document.head.appendChild(l);
-    }
-  }catch(e){}
-})();
-
-
-/* ---------- Lightweight loading-strip cleanup (one pass only) ---------- */
-(function(){
-  function strip(el){
-    if(!el||el.id==="himWelcome")return;
-    try{
-      const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
-      const wide=r.width>=Math.min(window.innerWidth*0.60,420), thin=r.height<=6;
-      const placed=cs.position==="fixed"||cs.position==="absolute"||cs.position==="sticky";
-      if(wide&&thin&&placed&&r.top>=-8&&r.top<=window.innerHeight+8){
-        el.style.setProperty("display","none","important");
-        el.style.setProperty("visibility","hidden","important");
-        el.style.setProperty("pointer-events","none","important");
-      }
-    }catch(e){}
-  }
-  function scan(){
-    try{document.querySelectorAll("*").forEach(strip)}catch(e){}
-  }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(scan,120),{once:true});
-  else setTimeout(scan,120);
-})();
-
-/* ---------- Performance: warm same-origin app pages before navigation ---------- */
-
-(function(){
-  const pages=["index.html","apks.html","test-series.html","chat.html","profile.html","favourites.html"];
-  function warm(){
-    try{
-      if(!("caches" in window))return;
-      caches.open("him-app-v36").then(c=>Promise.all(pages.map(p=>c.match(p).catch(()=>null)))).catch(()=>{});
-    }catch(e){}
-  }
-  if("requestIdleCallback" in window)requestIdleCallback(warm,{timeout:1800});
-  else setTimeout(warm,1200);
-})();
