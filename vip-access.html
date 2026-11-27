@@ -71,7 +71,18 @@ document.addEventListener("DOMContentLoaded",async function(){
    document.getElementById("backNotice").onclick=()=>location.reload();
    try{
      cfg=await call({action:"config"});
-     const plans=(cfg.subscriptions||[]).filter(p=>p.active!==false&&((scope==="single"&&(p.scope==="single"||p.scope==="all"))||(scope==="all"&&p.scope==="all"))).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
+     const allPlans=Array.isArray(cfg.subscriptions)?cfg.subscriptions:[];
+     const activePlans=allPlans.filter(p=>p&&p.active!==false);
+     const specialPlans=activePlans.filter(p=>p.scope==="special"&&String(p.apkId||"")===apkId);
+     // Special-site rule: when this site has an active Special Site plan,
+     // show ONLY that site's Special Site plan(s). Never mix 1 Site/All VIP
+     // plans or another site's Special Site plans into this page.
+     const plans=scope==="all"
+       ? activePlans.filter(p=>p.scope==="all")
+       : specialPlans.length
+         ? specialPlans
+         : activePlans.filter(p=>(p.scope==="single"&&String(p.apkId||"")===apkId)||p.scope==="all");
+     plans.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
      const el=document.getElementById("vipPlans");
      if(!plans.length){el.innerHTML='<div class="vip-empty">No active VIP plan is available right now.</div>';return}
      el.innerHTML=plans.map((p,i)=>{
