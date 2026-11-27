@@ -224,7 +224,8 @@ function himJoinPopup(opts){
   const show=cfg=>{
     cfg=Object.assign({},DEF,cfg||{});
     if(cfg.enabled===false||document.getElementById("joinModal"))return;
-    const links=cfg.socialLinks||{};
+    const links=Object.assign({},cfg.socialLinks||{});
+    if(!links.telegram&&cfg.url)links.telegram=cfg.url;
     const items=[["telegram","TELEGRAM","✈"],["whatsapp","WHATSAPP","◉"],["youtube","YOUTUBE","▶"],["instagram","INSTAGRAM","◎"]]
       .map(x=>({kind:x[0],label:x[1],ico:x[2],url:safeUrl(links[x[0]])})).filter(x=>x.url);
     if(!items.length)return;
@@ -243,7 +244,7 @@ function himJoinPopup(opts){
     items.forEach(x=>{const el=document.getElementById("join-"+x.kind);if(el)el.onclick=()=>done("join")});
   };
   let fired=false;
-  const go=c=>{if(!fired){fired=true;show(Object.assign({},c||{}, {socialLinks:(c&&c.socialLinks)||{}}))}};
+  const go=c=>{if(!fired){fired=true;show(c||{})}};
   Promise.all([
     HIMData.joinPopup().catch(()=>({})),
     HIMData.socialLinks().catch(()=>({}))
