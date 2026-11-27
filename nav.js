@@ -99,11 +99,20 @@ registerServiceWorker();
    serves these from cache on navigation, so taps feel immediate without
    blocking the current screen. */
 (function warmAppRoutes(){
+  // Do not compete with the FREE BATCHES grid for CPU/network on mobile.
+  // That page is already cache-first and should get the whole frame budget.
+  if(/(^|\/)apks\.html$/.test(location.pathname))return;
   const routes=["apks.html","profile.html","chat.html","test-series.html","favourites.html"];
   const run=()=>{
     try{
-      if(!("requestIdleCallback" in window))return routes.forEach(p=>{const l=document.createElement("link");l.rel="prefetch";l.href=p;document.head.appendChild(l)});
-      requestIdleCallback(()=>routes.forEach(p=>{const l=document.createElement("link");l.rel="prefetch";l.href=p;document.head.appendChild(l)}),{timeout:1800});
+      const warm=()=>routes.forEach(p=>{
+        if(location.pathname.endsWith("/"+p)||location.pathname.endsWith(p))return;
+        const l=document.createElement("link");l.rel="prefetch";l.as="document";l.href=p;document.head.appendChild(l);
+      });
+      setTimeout(()=>{
+        if("requestIdleCallback" in window)requestIdleCallback(warm,{timeout:5000});
+        else warm();
+      },4500);
     }catch(e){}
   };
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run,{once:true});else run();
