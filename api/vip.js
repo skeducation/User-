@@ -15,7 +15,7 @@ async function auth(req,res){
   return u;
 }
 function publicPlan(id,p){
-  return {id,name:clean(p?.name,80),price:Number(p?.price)||0,scope:p?.scope==='all'?'all':'single',apkId:'',validityDays:p?.lifetime===true?0:Math.max(1,Math.min(3650,Number(p?.validityDays)||1)),lifetime:p?.lifetime===true,active:p?.active!==false};
+  return {id,name:clean(p?.name,80),price:Number(p?.price)||0,scope:['all','single','special'].includes(String(p?.scope))?String(p.scope):'single',apkId:p?.scope==='special'?clean(p?.apkId,120):'',validityDays:p?.lifetime===true?0:Math.max(1,Math.min(3650,Number(p?.validityDays)||1)),lifetime:p?.lifetime===true,active:p?.active!==false};
 }
 export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
@@ -62,11 +62,12 @@ export default async function handler(req,res){
       if(!/^[-\w]{1,120}$/.test(planId)||!/^[A-Za-z0-9][A-Za-z0-9._-]{5,39}$/.test(transactionId)||!/^https:\/\//i.test(screenshotUrl)||!/^[a-f0-9]{64}$/i.test(screenshotHash))return res.status(400).json({ok:false,error:'invalid_payment_request'});
       const plan=await dbGet('vipSubscriptions/'+planId);
       if(!plan||plan.active===false)return res.status(403).json({ok:false,error:'plan_unavailable'});
-      const planScope=plan.scope==='all'?'all':'single';
+      const planScope=plan.scope==='all'?'all':plan.scope==='special'?'special':'single';
       let targetSiteName='';
-      if(planScope==='single'){
-        if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'select_site'});
-        const target=await dbGet('apks/'+apkId);
+      if(planScope==='single'||planScope==='special'){
+        const targetId=planScope==='special'?clean(plan.apkId,120):apkId;
+        if(!idRe.test(targetId)|| (planScope==='special' && targetId!==apkId))return res.status(400).json({ok:false,error:'select_site'});
+        const target=await dbGet('apks/'+(planScope==='special'?clean(plan.apkId,120):apkId));
         if(!target||target.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
         if(target.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
         targetSiteName=clean(target.name,160);
@@ -78,7 +79,7 @@ export default async function handler(req,res){
         if(String(x.screenshotHash||'').toLowerCase()===screenshotHash.toLowerCase())return res.status(409).json({ok:false,error:'duplicate_screenshot'});
       }
       const reqData={userId:u.uid,userEmail:u.email||'',planId,planName:clean(plan.name,80),price:Number(plan.price)||0,
-        scope:planScope,apkId:planScope==='all'?'':apkId,siteName:planScope==='all'?'All VIP Sites':targetSiteName,screenshotUrl,screenshotHash,transactionId,transactionRef:transactionId,createdAt:new Date().toISOString(),
+        scope:planScope,apkId:planScope==='all'?'':(planScope==='special'?clean(plan.apkId,120):apkId),siteName:planScope==='all'?'All VIP Sites':targetSiteName,screenshotUrl,screenshotHash,transactionId,transactionRef:transactionId,createdAt:new Date().toISOString(),
         status:'pending',reviewedAt:'',reviewedBy:'',keyId:''};
       const requestId=crypto.randomBytes(12).toString('hex'); await dbSet('vipPaymentRequests/'+requestId,reqData);
       // Payment submission must stay fast; FCM notification is best-effort and non-blocking.
@@ -158,8 +159,9 @@ export default async function handler(req,res){
       // The redemption screen itself is part of the security boundary:
       // an ALL-VIP key must be entered only from the ALL VIP screen, while
       // a site-specific key must be entered only from that site's VIP screen.
-      const codeScope=code.scope==='all'?'all':'single';
-      if(codeScope!==requestedScope)return res.status(403).json({ok:false,error:'wrong_scope'});
+      const codeScope=code.scope==='all'?'all':(code.scope==='special'?'special':'single');
+      const pageScope=codeScope==='all'?'all':'single';
+      if(pageScope!==requestedScope)return res.status(403).json({ok:false,error:'wrong_scope'});
 
       const maxUsers=Math.max(1,Number(code.maxUsers)||1),count=Math.max(0,Number(code.redemptionCount)||0);
       if(count>=maxUsers)return res.status(403).json({ok:false,error:'used_key'});
@@ -168,7 +170,7 @@ export default async function handler(req,res){
       const allowedPlatform=String(code.platform||'all');
       if(allowedPlatform!=='all'&&allowedPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
 
-      if(codeScope==='single'){
+      if(codeScope==='single'||codeScope==='special'){
         const target=await dbGet('apks/'+apkId);
         if(!target||target.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
         if(target.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
