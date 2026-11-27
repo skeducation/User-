@@ -4,8 +4,8 @@
    with stale-while-revalidate so repeat visits can paint quickly while fresh data is checked. */
 (function () {
   function dbUrl() { try { return String(firebaseConfig.databaseURL || "").replace(/\/$/, ""); } catch (e) { return ""; } }
-  var VER = "3"; // bump to invalidate every user's cache
-  var TTL = { banners: 10 * 60e3, apks: 45 * 1e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
+  var VER = "4"; // bump to invalidate every user's cache
+  var TTL = { banners: 10 * 60e3, apks: 45 * 1e3, joinPopup: 10 * 60e3, socialLinks: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
   var inflight = {};
   var sigCache = {};
 
@@ -120,6 +120,7 @@
     /* APKs / mod sites added from the admin panel (him.html): apks/<id> */
     apks: function (cb) { return swr("apks", "apks", apkMap, cb); },
     joinPopup: function (cb) { return swr("joinPopup", "settings/joinPopup", function (r) { return r.main || {}; }, cb); },
+    socialLinks: function (cb) { return swr("socialLinks", "settings/socialLinks", function (r) { return r.main || {}; }, cb); },
     VER: VER,
     lastError: "",
     cacheAge: function (n) { var c = cget(n); return c ? Date.now() - c.t : Infinity; },
