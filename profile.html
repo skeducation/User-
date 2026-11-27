@@ -134,7 +134,13 @@
 <section class="pf-card"><h3 class="pf-h">Connect with us</h3>
   <div class="pf-links"><a href="chat.html"><span class="pf-ic" id="icChat"></span>Support</a><a href="https://t.me/skgnots" target="_blank" rel="noopener"><span class="pf-ic" id="icTg"></span>Telegram</a></div>
 </section>
-<button type="button" class="pf-row pf-btn" id="switchAccountBtn" style="margin-top:10px"><div class="pf-ic">⇄</div><div class="pf-t"><b>Switch Account</b><small>Sign in with another HIM APP account</small></div><span class="pf-go">›</span></button>
+<div id="himAccountSwitchModal" hidden style="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.48);backdrop-filter:blur(8px);padding:20px;align-items:flex-end;justify-content:center">
+  <div id="himAccountSwitchCard" style="width:min(100%,430px);max-height:78vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,#ddd);border-radius:24px 24px 18px 18px;padding:18px;box-shadow:0 22px 70px rgba(0,0,0,.3)">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><div style="font-size:25px">⇄</div><div style="flex:1"><b style="font-size:18px">Switch Account</b><small style="display:block;color:var(--muted,#777);margin-top:3px">Choose a saved HIM APP account</small></div><button type="button" id="himCloseAccounts" aria-label="Close" style="border:0;background:transparent;font-size:27px;color:inherit">×</button></div>
+    <div id="himSavedAccountsList"></div>
+    <button type="button" id="himOtherAccount" class="secondary" style="width:100%;margin-top:12px">＋ Use another account</button>
+  </div>
+</div><button type="button" class="pf-row pf-btn" id="switchAccountBtn" style="margin-top:10px"><div class="pf-ic">⇄</div><div class="pf-t"><b>Switch Account</b><small>Sign in with another HIM APP account</small></div><span class="pf-go">›</span></button>
 <button type="button" class="pf-logout" id="logoutBtn"></button>
 <div class="footer-credit"><b>HIM APP</b><span class="made-himanshu">POWERED BY • ✨ HIMANSHU JII ✨</span></div>
 </main>
@@ -265,41 +271,48 @@ if(requireApp()){
  const themeNames={"light":"Light Mode","dark":"Dark Mode","sandalwood":"Sandalwood","forest-emerald":"Forest Emerald","ocean-deep":"Ocean Deep","sakura-blossom":"Sakura Blossom","dracula-midnight":"Dracula Midnight","lavender-mist":"Lavender Mist","cyberpunk-neon":"Cyberpunk Neon","system":"System Default"};
  const themeNameEl=$("currentThemeName");if(themeNameEl)themeNameEl.textContent=themeNames[localStorage.getItem("him_theme")||"light"]||"Light Mode";$("themeSelectBtn").onclick=()=>nav("theme.html");$("icChat").innerHTML=icon("chat",18);$("icTg").innerHTML=icon("plane",18);
  $("logoutBtn").innerHTML=icon("logout",18)+" Logout";$("logoutBtn").onclick=()=>doLogout();
- $("switchAccountBtn").onclick=async()=>{
-   const b=$("switchAccountBtn");if(b.disabled)return;b.disabled=true;
-   const original=b.innerHTML;
+ function closeAccountSwitcher(){const m=$("himAccountSwitchModal");if(m)m.hidden=true}
+ function openAccountSwitcher(){
+   const m=$("himAccountSwitchModal"),list=$("himSavedAccountsList");if(!m||!list)return;
+   const accounts=typeof getSavedHimAccounts==="function"?getSavedHimAccounts():[];
+   const current=(getUserLoginId()||"").toLowerCase();
+   list.innerHTML=accounts.length?accounts.map((a,i)=>{
+     const active=String(a.email||"").toLowerCase()===current;
+     const letter=(String(a.name||a.email||"U").trim()[0]||"U").toUpperCase();
+     return '<button type="button" data-account-index="'+i+'" style="width:100%;display:flex;align-items:center;gap:12px;padding:12px 8px;border:0;border-radius:15px;background:transparent;color:inherit;text-align:left;cursor:pointer"><span style="width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand1,#4f46e5),var(--brand2,#06b6d4));color:#fff;font-weight:800">'+esc(letter)+'</span><span style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(a.name||a.email)+'</b><small style="display:block;color:var(--muted,#777);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(a.email)+'</small></span><span style="font-size:18px">'+(active?"✓":"›")+'</span></button>';
+   }).join(""):'<p class="pf-p" style="padding:10px 4px">No saved accounts yet. Login once and the account will appear here.</p>';
+   m.hidden=false;m.style.display="flex";
+ }
+ async function activateSavedAccount(a){
+   if(!a||!a.email)return;
+   if(String(a.email).toLowerCase()===(getUserLoginId()||"").toLowerCase()){closeAccountSwitcher();toast("Already using this account.");return}
+   const btn=$("switchAccountBtn");
    try{
+     closeAccountSwitcher();
      if(!himAuth){toast("Account service is still loading. Please try again.","error");return}
-     b.querySelector(".pf-t small").textContent="Choose your Gmail account…";
-     const prov=new firebase.auth.GoogleAuthProvider();
-     prov.setCustomParameters({prompt:"select_account"});
-     const r=await himAuth.signInWithPopup(prov);
-     const u=r&&r.user;
-     if(!u||!u.uid){throw new Error("No Google account selected.")}
-     const snap=await withTimeout(testDb.ref("accounts/"+u.uid).once("value"),8000);
-     const acc=snap.val();
-     if(!acc){
-       try{await himAuth.signOut()}catch(_){}
-       throw new Error("This Gmail is not registered in HIM APP.");
+     if(a.provider==="google.com"){
+       btn.disabled=true;
+       const prov=new firebase.auth.GoogleAuthProvider();
+       prov.setCustomParameters({login_hint:a.email,prompt:"select_account"});
+       const r=await himAuth.signInWithPopup(prov),u=r&&r.user;
+       if(!u||!u.uid)throw new Error("Account selection cancelled.");
+       const snap=await withTimeout(testDb.ref("accounts/"+u.uid).once("value"),8000),acc=snap.val();
+       if(!acc)throw new Error("This Gmail is not registered in HIM APP.");
+       localStorage.setItem("him_user_id",u.uid);setSession(acc.email||u.email,acc.name||u.displayName||u.email||"User");location.replace("index.html");
+     }else{
+       location.href="login.html?switchEmail="+encodeURIComponent(a.email);
      }
-     localStorage.setItem("him_user_id",u.uid);
-     setSession(acc.email||u.email||"",acc.name||u.displayName||u.email||"User");
-     try{if(await isBlocked()){logoutSession();try{await himAuth.signOut()}catch(_){ }throw new Error("Your account is blocked.")}}catch(x){if(x.message==="Your account is blocked.")throw x}
-     try{
-       const idToken=await u.getIdToken();
-       await withTimeout(fetch("/api/login-alert",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+idToken},body:"{}",keepalive:true}),5000);
-     }catch(e){console.warn("Switch-account login alert:",e)}
-     location.replace("index.html");
    }catch(e){
      const code=e&&e.code||"";
-     if(code!=="auth/popup-closed-by-user"&&code!=="auth/cancelled-popup-request"){
-       toast(e.message||"Could not switch account. Please try again.","error");
-     }
-   }finally{
-     b.disabled=false;
-     b.innerHTML=original;
-   }
- };
+     if(code!=="auth/popup-closed-by-user"&&code!=="auth/cancelled-popup-request")toast(e.message||"Could not switch account. Please try again.","error");
+   }finally{btn.disabled=false}
+ }
+ $("switchAccountBtn").onclick=()=>openAccountSwitcher();
+ $("himCloseAccounts").onclick=closeAccountSwitcher;
+ $("himOtherAccount").onclick=()=>{closeAccountSwitcher();location.href="login.html"};
+ $("himAccountSwitchModal").addEventListener("click",e=>{if(e.target.id==="himAccountSwitchModal")closeAccountSwitcher()});
+ $("himSavedAccountsList").addEventListener("click",e=>{const b=e.target.closest("[data-account-index]");if(!b)return;const a=getSavedHimAccounts()[Number(b.dataset.accountIndex)];activateSavedAccount(a)});
+
  $("shareBtn").onclick=()=>openShare();
 
  let rating=0;
