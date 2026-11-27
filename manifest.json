@@ -1,41 +1,37 @@
 {
-  "id": "him-app",
+  "id": "/",
   "name": "HIM APP",
   "short_name": "HIM APP",
   "description": "HIM APP by Himanshu - best Mod APKs in one place",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": [
-    "standalone"
-  ],
+  "display_override": ["window-controls-overlay", "standalone"],
   "prefer_related_applications": false,
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "background_color": "#f8fcff",
   "theme_color": "#f8fcff",
   "icons": [
     {
-      "src": "icons/him-app-icon.webp",
-      "sizes": "256x256",
+      "src": "icons/him-app-icon-192.svg",
+      "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icons/him-app-icon.webp",
-      "sizes": "256x256",
+      "src": "icons/him-app-icon-512.svg",
+      "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icons/him-app-icon.webp",
-      "sizes": "256x256",
+      "src": "icons/him-app-icon-512.svg",
+      "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "maskable"
     }
   ],
-  "categories": [
-    "utilities",
-    "entertainment"
-  ],
-  "lang": "hi-IN"
+  "categories": ["education", "utilities", "entertainment"],
+  "lang": "hi-IN",
+  "dir": "ltr"
 }
