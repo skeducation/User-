@@ -230,9 +230,11 @@ function himJoinPopup(opts){
       .map(x=>({kind:x[0],label:x[1],ico:x[2],url:safeUrl(links[x[0]])})).filter(x=>x.url);
     if(!items.length)return;
     const m=document.createElement("div");m.className="modal-back open pop";m.id="joinModal";
+    const popupTitle=(cfg.title&&cfg.title!=="Join us on Telegram")?cfg.title:DEF.title;
+    const popupText=(cfg.text&&cfg.text!=="Join our Telegram channel for new Mod APKs and the latest updates.")?cfg.text:DEF.text;
     m.innerHTML=`<div class="pop-card him-community-popup" role="dialog" aria-modal="true">
       <div class="pop-hero"><button type="button" class="pop-x" id="joinX" aria-label="Close">&#10005;</button><div class="pop-ico">✦</div></div>
-      <div class="pop-body"><h3>${esc(cfg.title||DEF.title)}</h3><p>${esc(cfg.text||DEF.text)}</p></div>
+      <div class="pop-body"><h3>${esc(popupTitle)}</h3><p>${esc(popupText)}</p></div>
       <div class="him-popup-links">${items.map(x=>`<a class="him-popup-link ${x.kind}" id="join-${x.kind}" href="${esc(x.url)}" target="_blank" rel="noopener"><span>${x.ico}</span><b>${x.label}</b></a>`).join("")}</div>
       <button type="button" class="pop-no" id="joinNo">Not now</button>
     </div>`;
