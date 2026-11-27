@@ -509,54 +509,72 @@ body.free-batches-neon .a-ic img{
 document.addEventListener("DOMContentLoaded",function(){
 if(!requireApp())return;
 idle(watchBlocked,2000);
-const list=document.getElementById("list");let items=null,t=null;
-let renderSeq=0;
-let renderQueued=false;
+const list=document.getElementById("list"),search=document.getElementById("search");let items=null,t=null;
+let renderSeq=0,renderQueued=false,lastRenderKey="";
+function updateFavoriteButtons(){
+  if(!list)return;
+  list.querySelectorAll(".a-fav[data-fav]").forEach(f=>{
+    const on=isFav(f.dataset.fav);
+    f.classList.toggle("on",on);
+    f.setAttribute("aria-pressed",on);
+  });
+}
 function render(){
-  if(!items)return;
-  if(renderQueued)return;
+  if(!items||renderQueued)return;
   renderQueued=true;
   requestAnimationFrame(()=>{
     renderQueued=false;
-    const seq=++renderSeq;
-    const q=document.getElementById("search").value.trim().toLowerCase();
+    const seq=++renderSeq,q=search.value.trim().toLowerCase();
     const r=items.filter(x=>(x.name+" "+(x.about||"")).toLowerCase().includes(q));
+    const key=String(items.length)+"|"+q+"|"+r.map(x=>x.id).join(",");
+    if(key===lastRenderKey)return;
+    lastRenderKey=key;
     if(!r.length){list.innerHTML=stateHtml(items.length?"Nothing found":"No Batches yet",items.length?"Try a different search.":"New Mod Batches are coming soon.");return;}
+    // Keep DOM work split across frames so a large batch list never blocks
+    // touch/scroll on Chrome Android.
     list.innerHTML="";
-    // Parse each batch in one HTML operation instead of creating a temporary
-    // element for every card. This cuts DOM/layout work heavily on Android.
-    const batchSize=24;
     let i=0;
-    const template=document.createElement("template");
     const paint=()=>{
       if(seq!==renderSeq)return;
-      const end=Math.min(i+batchSize,r.length);
+      const end=Math.min(i+20,r.length);
       let html="";
       for(;i<end;i++)html+=apkCard(r[i]);
+      const template=document.createElement("template");
       template.innerHTML=html;
-      list.appendChild(template.content.cloneNode(true));
+      list.appendChild(template.content);
       if(i<r.length)requestAnimationFrame(paint);
     };
     paint();
   });
 }
 bindApkList(list);
-document.getElementById("search").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(render,120)});
-syncFavs(render);
-HIMData.apks(d=>{items=d;render()}).then(d=>{
-  // The SWR callback already renders cache/fresh data. Avoid a second full
-  // grid rebuild on the same visit, which was causing visible jank.
+search.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{lastRenderKey="";render()},100)});
+syncFavs(updateFavoriteButtons);
+HIMData.apks(d=>{items=d;lastRenderKey="";render()}).then(d=>{
   items=d;
-  const s=window.__himReturnBatches;
-  if(s){
-    const search=document.getElementById("search");
-    if(search&&s.search)search.value=String(s.search);
+  const st=window.__himReturnBatches;
+  if(st){
+    if(st.search)search.value=String(st.search);
+    lastRenderKey="";
     render();
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      try{window.scrollTo(0,Math.max(0,Number(s.scrollY)||0))}catch(e){}
-    }));
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{try{window.scrollTo(0,Math.max(0,Number(st.scrollY)||0))}catch(e){}}));
     window.__himReturnBatches=null;
   }
 }).catch(()=>{list.innerHTML=stateHtml("Could not load","Check your internet connection.",retryBtn())});
+
+// Preserve the exact FREE BATCHES position/search when Android Chrome/PWA
+// recreates the document instead of restoring it from the back-forward cache.
+try{
+  const saved=JSON.parse(sessionStorage.getItem("him_batches_state")||"null");
+  if(saved&&Date.now()-Number(saved.at||0)<30*60*1000){
+    if(saved.search)search.value=String(saved.search);
+    window.__himRestoreBatchesState=saved;
+  }
+  const save=()=>{
+    try{sessionStorage.setItem("him_batches_state",JSON.stringify({search:search.value||"",scrollY:window.scrollY||0,at:Date.now()}))}catch(e){}
+  };
+  window.addEventListener("pagehide",save,{passive:true});
+  window.addEventListener("pageshow",()=>{const st=window.__himRestoreBatchesState;if(st){requestAnimationFrame(()=>requestAnimationFrame(()=>{try{window.scrollTo(0,Math.max(0,Number(st.scrollY)||0))}catch(e){}}))}}, {passive:true});
+}catch(e){}
 });
 </script></body></html>
