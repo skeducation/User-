@@ -15,7 +15,9 @@ async function auth(req,res){
   return u;
 }
 function publicPlan(id,p){
-  return {id,name:clean(p?.name,80),price:Number(p?.price)||0,scope:['all','single','special'].includes(String(p?.scope))?String(p.scope):'single',apkId:p?.scope==='special'?clean(p?.apkId,120):'',validityDays:p?.lifetime===true?0:Math.max(1,Math.min(3650,Number(p?.validityDays)||1)),lifetime:p?.lifetime===true,active:p?.active!==false};
+  const life=p?.lifetime===true||String(p?.lifetime).toLowerCase()==='true'||Number(p?.lifetime)===1;
+  const scope=['all','single','special'].includes(String(p?.scope))?String(p.scope):'single';
+  return {id,name:clean(p?.name,80),price:Number(p?.price)||0,scope,apkId:scope==='special'?clean(p?.apkId,120):'',validityDays:life?0:Math.max(1,Math.min(3650,Number(p?.validityDays)||1)),lifetime:life,active:p?.active!==false};
 }
 export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
