@@ -152,6 +152,19 @@ function ensureAllVipButton(){
   else if(theme)bar.insertBefore(b,theme);
   else bar.appendChild(b);
 }
+function ensureBottomNav(){
+  if(!document.querySelector(".app"))return;
+  if(document.querySelector(".app > .bottom-nav"))return;
+  const n=document.createElement("nav");
+  n.className="bottom-nav";
+  n.setAttribute("aria-label","Main navigation");
+  n.innerHTML=
+    '<button type="button" class="nav-item" data-nav="home" onclick="nav(\'index.html\')"><span data-icon="home"></span><b>HOME</b></button>'+
+    '<button type="button" class="nav-item" data-nav="batches" onclick="nav(\'apks.html\')"><span data-icon="apps"></span><b>FREE BATCHES</b></button>'+
+    '<button type="button" class="nav-item" data-nav="chat" onclick="nav(\'chat.html\')"><span data-icon="chat"></span><b>CHAT</b></button>'+
+    '<button type="button" class="nav-item" data-nav="profile" onclick="nav(\'profile.html\')"><span data-icon="user"></span><b>PROFILE</b></button>';
+  document.querySelector(".app").appendChild(n);
+}
 function enhanceUI(){
   ensureAllVipButton();
   const navMap={"HOME":"home","ALL APK":"apps","ALL APKS":"apps","FREE BATCHES":"apps","TEST SERIES":"trophy","GROUP DISCUSS":"users","CHAT":"chat","PROFILE":"user"};
@@ -190,7 +203,7 @@ function initAdminMsgPopup(){
   };
   ["last_sender","last_message","last_timestamp","user_read_until"].forEach(k=>base.child(k).on("value",s=>{st[k]=s.val();clearTimeout(t);t=setTimeout(recompute,400)}));
 }
-document.addEventListener("DOMContentLoaded",()=>{themeInit();enhanceUI();try{initAdminMsgPopup()}catch(e){console.warn("msg popup",e)}});
+document.addEventListener("DOMContentLoaded",()=>{themeInit();ensureBottomNav();enhanceUI();try{initAdminMsgPopup()}catch(e){console.warn("msg popup",e)}});
 
 /* ---- v2.2: styled dialogs (sheet on phones, centered card on desktop) ----
    himDialog({kind:"danger|warn|info|success", title, text, chips:[{n,label,tone}], ok, cancel, hideCancel}) -> Promise<boolean> */
