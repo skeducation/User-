@@ -36,14 +36,17 @@ document.addEventListener("DOMContentLoaded",async function(){
      const specialPlans=activePlans.filter(p=>p.scope==="special"&&String(p.apkId||"")===apkId);
      // Normal single site => show its 1 Site plan + the All VIP/All Batches plan.
      // Special site => show ONLY that site's Special Site plan(s).
-     const plans=scope==="all"
+     // 1 Site plans are intentionally not tied to one apkId: the user
+    // chooses the site first, then this same 1 Site plan can unlock that site.
+    // Special plans are the only plans that are site-specific.
+    const plans=scope==="all"
        ? activePlans.filter(p=>p.scope==="all")
        : specialPlans.length
          ? specialPlans
-         : activePlans.filter(p=>(p.scope==="single"&&String(p.apkId||"")===apkId)||p.scope==="all");
+         : activePlans.filter(p=>p.scope==="single"||p.scope==="all");
      const el=document.getElementById("vipPlans");
      if(!plans.length){el.innerHTML='<div class="vip-empty">No active VIP plan is available right now.</div>';return}
-     el.innerHTML=plans.map(p=>'<button type="button" class="vip-plan-card" data-plan="'+esc(p.id)+'"><span>👑</span><div><b>'+esc(p.name)+'</b><small>₹'+esc(p.price)+' · '+(p.lifetime?'Lifetime':esc(p.validityDays)+' days')+' · '+(p.scope==="all"?"All VIP Sites":esc((cfg.apks||[]).find(x=>x.id===p.apkId)?.name||"Selected Site"))+'</small></div><strong>›</strong></button>').join("");
+     el.innerHTML=plans.map(p=>'<button type="button" class="vip-plan-card" data-plan="'+esc(p.id)+'"><span>👑</span><div><b>'+esc(p.name)+'</b><small>₹'+esc(p.price)+' · '+(p.lifetime===true?'Lifetime':(Number(p.validityDays)>0?esc(p.validityDays)+' days':'Lifetime'))+' · '+(p.scope==="all"?"All VIP Sites":esc((cfg.apks||[]).find(x=>x.id===p.apkId)?.name||"Selected Site"))+'</small></div><strong>›</strong></button>').join("");
      el.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{selected=plans.find(p=>p.id===b.dataset.plan);showPayment()});
    }catch(e){document.getElementById("vipPlans").innerHTML='<div class="vip-empty">Plans load nahi ho paaye. Please try again.</div>'}
  }
@@ -58,7 +61,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    document.getElementById("toVerify").onclick=showVerify;
  }
  async function showVerify(){
-   root.innerHTML='<section class="page-card vip-flow-card"><h2>🧾 Payment Verification</h2><p class="vip-flow-sub">Step 2 — selected subscription ki payment ka screenshot upload karein.</p><div class="vip-selected-plan"><div><b>Selected Subscription</b><span>'+esc(selected?.name||'VIP')+' · ₹'+esc(selected?.price||0)+' · '+(selected?.lifetime?'Lifetime':esc(selected?.validityDays||1)+' days')+'</span></div></div><div class="vip-upload-box"><b>Payment kar diye</b><p>Payment screenshot gallery se select karein. Screenshot payment verification ke liye submit karein.</p><input id="vipScreenshot" type="file" accept="image/*"><div id="vipScreenshotPreview" style="margin-top:10px"></div><div class="field" style="margin-top:12px"><label for="vipTransactionId">Transaction ID</label><input id="vipTransactionId" type="text" maxlength="40" autocomplete="off" placeholder="Enter Transaction ID" required></div><div id="vipUploadStatus" class="vip-upload-status"></div></div><div class="vip-action-row"><button class="secondary" id="backPay">← Payment</button><button class="primary" id="submitPayment">Upload & Continue</button></div></section>';
+   root.innerHTML='<section class="page-card vip-flow-card"><h2>🧾 Payment Verification</h2><p class="vip-flow-sub">Step 2 — selected subscription ki payment ka screenshot upload karein.</p><div class="vip-selected-plan"><div><b>Selected Subscription</b><span>'+esc(selected?.name||'VIP')+' · ₹'+esc(selected?.price||0)+' · '+(selected?.lifetime===true?'Lifetime':(Number(selected?.validityDays)>0?esc(selected.validityDays)+' days':'Lifetime'))+'</span></div></div><div class="vip-upload-box"><b>Payment kar diye</b><p>Payment screenshot gallery se select karein. Screenshot payment verification ke liye submit karein.</p><input id="vipScreenshot" type="file" accept="image/*"><div id="vipScreenshotPreview" style="margin-top:10px"></div><div class="field" style="margin-top:12px"><label for="vipTransactionId">Transaction ID</label><input id="vipTransactionId" type="text" maxlength="40" autocomplete="off" placeholder="Enter Transaction ID" required></div><div id="vipUploadStatus" class="vip-upload-status"></div></div><div class="vip-action-row"><button class="secondary" id="backPay">← Payment</button><button class="primary" id="submitPayment">Upload & Continue</button></div></section>';
    document.getElementById("backPay").onclick=()=>showPayment();
    document.getElementById("submitPayment").onclick=async()=>{
      const file=document.getElementById("vipScreenshot").files?.[0],st=document.getElementById("vipUploadStatus"),btn=document.getElementById("submitPayment");
