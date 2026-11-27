@@ -237,11 +237,28 @@ function getUserName(){ return localStorage.getItem("him_user_name")||""; }
 function getUserLoginId(){ return localStorage.getItem("him_login_id")||""; }
 const SESSION_DAYS=30;
 
+function saveHimAccount(loginId,name){
+  try{
+    const email=String(loginId||"").trim().toLowerCase();
+    if(!email)return;
+    const uid=(()=>{try{return himAuth&&himAuth.currentUser?himAuth.currentUser.uid:""}catch(e){return""}})();
+    const provider=(()=>{try{return himAuth&&himAuth.currentUser&&himAuth.currentUser.providerData&&himAuth.currentUser.providerData[0]?himAuth.currentUser.providerData[0].providerId:""}catch(e){return""}})();
+    const key="him_saved_accounts_v1";
+    const list=JSON.parse(localStorage.getItem(key)||"[]");
+    const item={email,name:String(name||email),uid,provider,lastUsed:Date.now()};
+    const next=[item,...list.filter(x=>String(x.email||"").toLowerCase()!==email)].slice(0,6);
+    localStorage.setItem(key,JSON.stringify(next));
+  }catch(e){}
+}
+function getSavedHimAccounts(){
+  try{return JSON.parse(localStorage.getItem("him_saved_accounts_v1")||"[]").filter(x=>x&&x.email)}catch(e){return[]}
+}
 function setSession(loginId,name){
   localStorage.setItem("him_login_id",loginId);
   localStorage.setItem("him_user_name",name||loginId);
   localStorage.setItem("him_logged_in","1");
   localStorage.setItem("him_login_at",String(Date.now()));
+  saveHimAccount(loginId,name);
 }
 
 function logoutSession(){
