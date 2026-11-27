@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="google-site-verification" content="7KRqseOtzKWZ67EsXufU67Sm4IRkGlNZi1l5uRhTs6c" /><title>HIMAPP | HIM APPS | HIM APP</title><meta name="theme-color" content="#f8fcff"><meta name="description" content="HIMAPP (HIM APPS / HIM APP) by Himanshu — free batches, test series, favourites, chat and VIP access in one place."><meta name="keywords" content="HIMAPP, HIM APP, HIM APPS, Him App, Himanshu, free batches, test series, VIP access"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://himapps000122.vercel.app/"><meta property="og:type" content="website"><meta property="og:title" content="HIMAPP | HIM APPS | HIM APP"><meta property="og:description" content="HIMAPP (HIM APPS / HIM APP) by Himanshu — free batches, test series, favourites, chat and VIP access in one place."><meta property="og:url" content="https://himapps000122.vercel.app/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"HIMAPP","alternateName":["HIM APP","HIM APPS","Him App"],"url":"https://himapps000122.vercel.app/"}</script><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="silky-theme.css"><script src="/api/config"></script><script src="him.js?v=20261123-13"></script><script src="data.js"></script><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="google-site-verification" content="7KRqseOtzKWZ67EsXufU67Sm4IRkGlNZi1l5uRhTs6c" /><title>HIMAPP | HIM APPS | HIM APP</title><meta name="theme-color" content="#f8fcff"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="HIM APP"><meta name="description" content="HIMAPP (HIM APPS / HIM APP) by Himanshu — free batches, test series, favourites, chat and VIP access in one place."><meta name="keywords" content="HIMAPP, HIM APP, HIM APPS, Him App, Himanshu, free batches, test series, VIP access"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://himapps000122.vercel.app/"><meta property="og:type" content="website"><meta property="og:title" content="HIMAPP | HIM APPS | HIM APP"><meta property="og:description" content="HIMAPP (HIM APPS / HIM APP) by Himanshu — free batches, test series, favourites, chat and VIP access in one place."><meta property="og:url" content="https://himapps000122.vercel.app/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"HIMAPP","alternateName":["HIM APP","HIM APPS","Him App"],"url":"https://himapps000122.vercel.app/"}</script><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="silky-theme.css"><script src="/api/config"></script><script src="him.js?v=20261123-13"></script><script src="data.js"></script><script>
 /* Return directly to the Batches section after opening a VIP site from there. */
 (function(){
   try{
@@ -158,5 +158,40 @@ HIMData.banners(d=>renderBanners(d)).catch(()=>renderBanners([]));
     const wait=Math.max(0,6000-(performance.now()-started));setTimeout(()=>overlay.classList.add("hide"),wait);
   }};
   setTimeout(step,220); setTimeout(()=>overlay.classList.add("hide"),6000);
+})();
+</script><script>
+/* HIM APP cross-platform install experience: Android, Windows, macOS and iPhone/iPad. */
+(function(){
+  let deferredPrompt=null;
+  const banner=document.getElementById("installBanner");
+  const btn=document.getElementById("installBtn");
+  const close=document.getElementById("installClose");
+  if(!banner||!btn)return;
+  const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+  if(standalone){banner.style.display="none";return;}
+  const ua=navigator.userAgent||"";
+  const isIOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const isInApp=/FBAN|FBAV|Instagram|Telegram/i.test(ua);
+  const text=banner.querySelector(".grow small");
+  if(isIOS){
+    banner.style.display="";
+    if(text)text.textContent="iPhone/iPad: Share → Add to Home Screen";
+    btn.textContent="How";
+    btn.onclick=function(){alert("iPhone/iPad par Safari me Share button dabayein, phir “Add to Home Screen” select karein.");};
+  }else{
+    window.addEventListener("beforeinstallprompt",function(e){
+      e.preventDefault(); deferredPrompt=e; banner.style.display="";
+      if(text)text.textContent="Install on this device for a faster app-like experience";
+      btn.onclick=async function(){
+        if(!deferredPrompt)return;
+        deferredPrompt.prompt();
+        try{await deferredPrompt.userChoice;}catch(_){}
+        deferredPrompt=null; banner.style.display="none";
+      };
+    });
+    window.addEventListener("appinstalled",function(){banner.style.display="none";deferredPrompt=null;});
+  }
+  if(isInApp&&!isIOS) banner.style.display="none";
+  if(close)close.onclick=function(){banner.style.display="none";};
 })();
 </script></body></html>
