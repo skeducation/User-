@@ -217,23 +217,37 @@ function askConfirm(title,text,okLabel,opts){
 /* ---- v2.2: Telegram join popup (home: respects the quiet period; profile: opts.force shows it on every open) ---- */
 function himJoinPopup(opts){
   opts=opts||{};
-  const K="him_join",DEF={enabled:true,url:"https://t.me/skgnots",title:"Join us on Telegram",text:"Join our Telegram channel for new Mod APKs and the latest updates."};
+  const K="him_join",DEF={enabled:true,title:"JOIN OUR COMMUNITY",text:"Updates aur naye apps sabse pehle paao"};
   let st={};try{st=JSON.parse(localStorage.getItem(K)||"{}")}catch(e){}
   const quiet=st.a==="join"?30*864e5:st.a==="ignore"?864e5:0;
   if(!opts.force&&quiet&&Date.now()-st.t<quiet)return;
   const show=cfg=>{
-    cfg=Object.assign({},DEF,cfg||{});const url=safeUrl(cfg.url);
-    if(cfg.enabled===false||!url||document.getElementById("joinModal"))return;
+    cfg=Object.assign({},DEF,cfg||{});
+    if(cfg.enabled===false||document.getElementById("joinModal"))return;
+    const links=cfg.socialLinks||{};
+    const items=[["telegram","TELEGRAM","✈"],["whatsapp","WHATSAPP","◉"],["youtube","YOUTUBE","▶"],["instagram","INSTAGRAM","◎"]]
+      .map(x=>({kind:x[0],label:x[1],ico:x[2],url:safeUrl(links[x[0]])})).filter(x=>x.url);
+    if(!items.length)return;
     const m=document.createElement("div");m.className="modal-back open pop";m.id="joinModal";
-    m.innerHTML=`<div class="pop-card" role="dialog" aria-modal="true" style="--p1:#2AABEE;--p2:#1D6FE0"><div class="pop-hero"><button type="button" class="pop-x" id="joinX" aria-label="Close">&#10005;</button><div class="pop-ico">${icon("plane",34)}</div></div><div class="pop-body"><h3>${esc(cfg.title||DEF.title)}</h3><p>${esc(cfg.text||DEF.text)}</p></div><div class="pop-actions"><button type="button" class="pop-go" id="joinYes">${icon("plane",18)} Join Telegram</button><button type="button" class="pop-no" id="joinNo">Not now</button></div></div>`;
+    m.innerHTML=`<div class="pop-card him-community-popup" role="dialog" aria-modal="true">
+      <div class="pop-hero"><button type="button" class="pop-x" id="joinX" aria-label="Close">&#10005;</button><div class="pop-ico">✦</div></div>
+      <div class="pop-body"><h3>${esc(cfg.title||DEF.title)}</h3><p>${esc(cfg.text||DEF.text)}</p></div>
+      <div class="him-popup-links">${items.map(x=>`<a class="him-popup-link ${x.kind}" id="join-${x.kind}" href="${esc(x.url)}" target="_blank" rel="noopener"><span>${x.ico}</span><b>${x.label}</b></a>`).join("")}</div>
+      <button type="button" class="pop-no" id="joinNo">Not now</button>
+    </div>`;
     const done=a=>{try{localStorage.setItem(K,JSON.stringify({a,t:Date.now()}))}catch(e){}m.remove()};
     m.addEventListener("click",e=>{if(e.target===m)done("ignore")});
     document.body.appendChild(m);
-    document.getElementById("joinNo").onclick=()=>done("ignore");document.getElementById("joinX").onclick=()=>done("ignore");
-    document.getElementById("joinYes").onclick=()=>{done("join");openExternal(url)};
+    document.getElementById("joinNo").onclick=()=>done("ignore");
+    document.getElementById("joinX").onclick=()=>done("ignore");
+    items.forEach(x=>{const el=document.getElementById("join-"+x.kind);if(el)el.onclick=()=>done("join")});
   };
-  let fired=false;const go=c=>{if(!fired){fired=true;show(c)}};
-  HIMData.joinPopup(c=>go(c)).then(go).catch(()=>go(null));
+  let fired=false;
+  const go=c=>{if(!fired){fired=true;show(Object.assign({},c||{}, {socialLinks:(c&&c.socialLinks)||{}}))}};
+  Promise.all([
+    HIMData.joinPopup().catch(()=>({})),
+    HIMData.socialLinks().catch(()=>({}))
+  ]).then(([popup,social])=>go(Object.assign({},popup,{socialLinks:social||{}}))).catch(()=>go(null));
   setTimeout(()=>go(null),2500);
 }
 
