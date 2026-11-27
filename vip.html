@@ -27,11 +27,18 @@ document.addEventListener("DOMContentLoaded",async function(){
  root.innerHTML='<section class="page-card vip-flow-card"><div class="vip-flow-icon">👑</div><h1>VIP Access</h1><p class="vip-flow-sub">Secure VIP access ke liye neeche diye gaye steps follow karein.</p><div class="vip-steps-big"><div><b>1</b><span>Subscription plan choose karein</span></div><div><b>2</b><span>Diye gaye payment method se payment karein</span></div><div><b>3</b><span>Payment screenshot upload karein</span></div><div><b>4</b><span>Payment verification complete hone ke baad VIP Key milegi</span></div><div><b>5</b><span>VIP Key enter karein aur Continue Learning dabayein</span></div></div><div class="vip-disclaimer"><b>⚠️ Disclaimer</b><p>VIP access sirf valid payment, verified VIP Key aur selected site/plan ke according milega. Random, expired, revoked ya kisi doosri site ka key kaam nahi karega. Access expire ya Access expire hone par access dobara activate karne ke liye naya payment/verification zaroori hoga.</p></div><a class="vip-help" href="https://t.me/HIM_APP_BOT" target="_blank" rel="noopener">🆘 Help · @HIM_APP_BOT</a><button class="primary" id="vipNoticeContinue">Continue</button></section>';
  document.getElementById("vipNoticeContinue").onclick=showPlans;
  async function showPlans(){
-   root.innerHTML='<section class="page-card vip-flow-card"><h2>👑 Choose Subscription Plan</h2><p class="vip-flow-sub">Is site ka plan aur All VIP Access plan yahan available hain.</p><div id="vipPlans" class="vip-plan-list">Loading plans…</div><button class="secondary" id="backNotice">← Back</button></section>';
+   root.innerHTML='<section class="page-card vip-flow-card"><h2>👑 Choose Subscription Plan</h2><p class="vip-flow-sub">Is site ke available VIP plans yahan hain.</p><div id="vipPlans" class="vip-plan-list">Loading plans…</div><button class="secondary" id="backNotice">← Back</button></section>';
    document.getElementById("backNotice").onclick=()=>location.reload();
    try{
      cfg=await call({action:"config"});
-     const plans=(cfg.subscriptions||[]).filter(p=>p.active!==false&&((scope==="single"&&((p.scope==="single"&&p.apkId===apkId)||p.scope==="all"))||(scope==="all"&&p.scope==="all")));
+     const plans=(cfg.subscriptions||[]).filter(p=>{
+       if(p.active===false)return false;
+       if(scope==="all")return p.scope==="all";
+       // Special-site plans replace the normal 1 Site + All VIP plans on that site.
+       const hasSpecial=cfg.subscriptions.some(x=>x.active!==false&&x.scope==="special"&&x.apkId===apkId);
+       if(hasSpecial)return p.scope==="special"&&p.apkId===apkId;
+       return (p.scope==="single"&&p.apkId===apkId)||p.scope==="all";
+     });
      const el=document.getElementById("vipPlans");
      if(!plans.length){el.innerHTML='<div class="vip-empty">No active VIP plan is available right now.</div>';return}
      el.innerHTML=plans.map(p=>'<button type="button" class="vip-plan-card" data-plan="'+esc(p.id)+'"><span>👑</span><div><b>'+esc(p.name)+'</b><small>₹'+esc(p.price)+' · '+(p.lifetime?'Lifetime':esc(p.validityDays)+' days')+' · '+(p.scope==="all"?"All VIP Sites":esc((cfg.apks||[]).find(x=>x.id===p.apkId)?.name||"Selected Site"))+'</small></div><strong>›</strong></button>').join("");
@@ -56,7 +63,7 @@ document.addEventListener("DOMContentLoaded",async function(){
      if(!file){st.textContent="Payment screenshot select karein.";return}
      if(!file.type.startsWith("image/")||file.size>4*1024*1024){st.textContent="Image 4 MB se chhoti honi chahiye.";return}
      btn.disabled=true;st.textContent="Screenshot upload ho raha hai…";
-     const transactionId=document.getElementById("vipTransactionId").value.trim();if(!/^[A-Za-z0-9][A-Za-z0-9._-]{5,39}$/.test(transactionId)){st.textContent="Valid Transaction ID enter karein.";return}btn.disabled=true;st.textContent="Screenshot upload ho raha hai…";try{uploadedUrl=await uploadImageFile(file);await call({action:"submitPayment",planId:selected.id,apkId:scope==="single"?apkId:"",screenshotUrl:uploadedUrl,transactionId,transactionRef:transactionId});st.textContent="✅ Screenshot Verification ke liye request submit ho gayi hai. Verification complete hone ke baad VIP Key milegi.";setTimeout(showKey,500)}catch(e){st.textContent=e.code==="plan_unavailable"?"Plan unavailable hai.":(e.message||"Upload failed.")}finally{btn.disabled=false}
+     const transactionId=document.getElementById("vipTransactionId").value.trim();if(!/^[A-Za-z0-9][A-Za-z0-9._-]{5,39}$/.test(transactionId)){st.textContent="Valid Transaction ID enter karein.";return}btn.disabled=true;st.textContent="Screenshot upload ho raha hai…";try{uploadedUrl=await uploadImageFile(file);await call({action:"submitPayment",planId:selected.id,apkId:(scope==="single"||selected?.scope==="special")?apkId:"",screenshotUrl:uploadedUrl,transactionId,transactionRef:transactionId});st.textContent="✅ Screenshot Verification ke liye request submit ho gayi hai. Verification complete hone ke baad VIP Key milegi.";setTimeout(showKey,500)}catch(e){st.textContent=e.code==="plan_unavailable"?"Plan unavailable hai.":(e.message||"Upload failed.")}finally{btn.disabled=false}
    };
  }
  function showKey(){
