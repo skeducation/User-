@@ -18,7 +18,6 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         webView = new WebView(this);
-        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -27,6 +26,8 @@ public class MainActivity extends Activity {
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setTextZoom(100);
+        s.setNeedInitialFocus(false);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false);
@@ -36,7 +37,6 @@ public class MainActivity extends Activity {
         s.setOffscreenPreRaster(false);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportZoom(false);
-        s.setRenderPriority(WebSettings.RenderPriority.HIGH);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
 
@@ -56,19 +56,13 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 String scheme = u.getScheme();
-                if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
-                    v.loadUrl(u.toString());
-                    return true;
-                }
+                if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
                 return true;
             }
 
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                if (url.startsWith("http://") || url.startsWith("https://")) {
-                    v.loadUrl(url);
-                    return true;
-                }
+                if (url.startsWith("http://") || url.startsWith("https://")) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
                 return true;
             }
