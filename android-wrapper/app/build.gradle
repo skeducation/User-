@@ -4,7 +4,7 @@ android {
     namespace 'com.himapps.app'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.himapps.app'
+        applicationId 'com.himapp'
         minSdk 23
         targetSdk 35
         versionCode 1
