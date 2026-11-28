@@ -160,8 +160,10 @@ export default async function handler(req,res){
       // an ALL-VIP key must be entered only from the ALL VIP screen, while
       // a site-specific key must be entered only from that site's VIP screen.
       const codeScope=code.scope==='all'?'all':(code.scope==='special'?'special':'single');
-      const pageScope=codeScope==='all'?'all':'single';
-      if(pageScope!==requestedScope)return res.status(403).json({ok:false,error:'wrong_scope'});
+      // ALL-VIP keys are valid from a single site's VIP screen too: they grant
+      // access to every VIP site. A site-specific key must still be redeemed
+      // only from a single-site screen.
+      if(codeScope==='single' && requestedScope!=='single')return res.status(403).json({ok:false,error:'wrong_scope'});
 
       const maxUsers=Math.max(1,Number(code.maxUsers)||1),count=Math.max(0,Number(code.redemptionCount)||0);
       if(count>=maxUsers)return res.status(403).json({ok:false,error:'used_key'});
