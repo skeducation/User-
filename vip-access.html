@@ -27,10 +27,12 @@ document.addEventListener("DOMContentLoaded",async function(){
    const T=await loadPaymentOCR();
    const result=await T.recognize(file,"eng");
    const raw=String(result?.data?.text||"");
-   // Screenshot check: only verify that the image contains digits.
-   // Do not require payment words, amount text, UPI text, or transaction text.
-   const digits=(raw.match(/\d/g)||[]).length;
-   if(digits<1)throw Object.assign(new Error("not_payment_screenshot"),{code:"not_payment_screenshot"});
+   const target=Number(selected?.price||0);
+   const numbers=raw.match(/\d[\d,]*(?:\.\d{1,2})?/g)||[];
+   const normalized=numbers.map(x=>Number(String(x).replace(/,/g,""))).filter(Number.isFinite);
+   if(!normalized.some(n=>n===target)){
+     throw Object.assign(new Error("price_missing"),{code:"price_missing"});
+   }
    return true;
  };
  const call=async(body)=>{
@@ -81,7 +83,7 @@ document.addEventListener("DOMContentLoaded",async function(){
        ? activePlans.filter(p=>p.scope==="all")
        : specialPlans.length
          ? specialPlans
-         : activePlans.filter(p=>(p.scope==="single"&&String(p.apkId||"")===apkId)||p.scope==="all");
+         : [...activePlans.filter(p=>p.scope==="single"),...activePlans.filter(p=>p.scope==="all")];
      plans.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
      const el=document.getElementById("vipPlans");
      if(!plans.length){el.innerHTML='<div class="vip-empty">No active VIP plan is available right now.</div>';return}
@@ -137,7 +139,7 @@ document.addEventListener("DOMContentLoaded",async function(){
        st.textContent="✅ Request submit ho gayi. Admin payment verify karega.";
        setTimeout(showKey,500);
      }catch(e){
-       const m={invalid_mobile:"Valid 10-digit mobile number enter karein.",select_site:"VIP site select karein.",batch_not_found:"Selected VIP site available nahi hai.",vip_disabled:"Selected VIP site ka VIP access disabled hai.",plan_unavailable:"Plan unavailable hai.",pending_request:"Aapki ek payment request already pending hai.",duplicate_screenshot:"Ye screenshot pehle submit ho chuka hai.",invalid_transaction_ref:"Valid UTR / Transaction ID enter karein.",image_too_small:"Ye image payment screenshot ke liye bahut chhoti hai.",invalid_image:"Image open nahi ho pa rahi hai.",not_payment_screenshot:"Ye payment screenshot nahi lag raha. Payment ka actual screenshot select karein jisme amount aur transaction details clearly dikh rahi hon.",ocr_timeout:"Screenshot verify hone me time lag raha hai. Dobara try karein.",ocr_unavailable:"Payment screenshot verification abhi available nahi hai. Dobara try karein."};
+       const m={invalid_mobile:"Valid 10-digit mobile number enter karein.",select_site:"VIP site select karein.",batch_not_found:"Selected VIP site available nahi hai.",vip_disabled:"Selected VIP site ka VIP access disabled hai.",plan_unavailable:"Plan unavailable hai.",pending_request:"Aapki ek payment request already pending hai.",duplicate_screenshot:"Ye screenshot pehle submit ho chuka hai.",invalid_transaction_ref:"Valid UTR / Transaction ID enter karein.",image_too_small:"Ye image payment screenshot ke liye bahut chhoti hai.",invalid_image:"Image open nahi ho pa rahi hai.",not_payment_screenshot:"Ye payment screenshot nahi lag raha. Payment ka actual screenshot select karein jisme amount aur transaction details clearly dikh rahi hon.",price_missing:"Screenshot me selected plan ka exact amount ₹"+String(selected?.price||0)+" nahi mila. Amount screenshot me kahin bhi clearly visible hona chahiye.",ocr_timeout:"Screenshot verify hone me time lag raha hai. Dobara try karein.",ocr_unavailable:"Payment screenshot verification abhi available nahi hai. Dobara try karein."};
        st.textContent=m[e.code]||(e.message||"Upload failed. Please try again.");
      }finally{btn.disabled=false}
    };
