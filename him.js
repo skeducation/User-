@@ -29,7 +29,7 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && fire
       var box=document.createElement("div");
       box.id="himNativeInstall";
       box.className="him-native-install";
-      box.innerHTML='<div class="him-native-install-card"><img src="icons/him-app-icon.webp" alt="HIM APP"><h1>HIM APP Available</h1><p>Ye page ab HIM APP Android app par available hai. Better experience aur latest updates ke liye app install karein.</p><a href="https://github.com/skeducation/User-/releases/latest/download/app-debug.apk">Download HIM APP</a><small>App install karne ke baad isi link ko kholne par page app ke andar chalega.</small></div>';
+      box.innerHTML='<div class="him-native-install-card"><img src="icons/him-app-icon.webp" alt="HIM APP"><h1>HIM APP Available</h1><p>Ye page ab HIM APP Android app par available hai. Better experience aur latest updates ke liye app install karein.</p><a href="/download/HIM_APP.apk">Download HIM APP</a><small>App install karne ke baad isi link ko kholne par page app ke andar chalega.</small></div>';
       document.body.appendChild(box);
     }
     if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",show,{once:true});
