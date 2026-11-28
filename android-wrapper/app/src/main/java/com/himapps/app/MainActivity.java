@@ -68,6 +68,12 @@ public class MainActivity extends Activity {
             }
         });
 
+        webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                view.evaluateJavascript("(function(){document.documentElement.classList.add('him-webview');})();", null);
+            }
+        });
+
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
                 WebView.HitTestResult hit = view.getHitTestResult();
