@@ -1,0 +1,823 @@
+/* HIM APP — configuration (him.js)  BY HIMANSHU
+   No secrets in this file. Firebase config comes from Vercel Environment Variables via /api/config. */
+const firebaseConfig = window.__HIM_CONFIG || {};
+const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
+
+// Watchdog: Firebase SDK (gstatic.com) load na ho / config set na ho to user ko saaf message dikhao.
+(function () {
+  function banner(msg, reload) {
+    if (document.getElementById("himWarn") || !document.body) return;
+    var b = document.createElement("div");
+    b.id = "himWarn";
+    b.setAttribute("style", "position:fixed;left:10px;right:10px;bottom:14px;max-width:480px;margin:0 auto;background:#1c2136;color:#fff;padding:14px 16px;border-radius:12px;font:600 13px/1.5 system-ui,sans-serif;z-index:9999;box-shadow:0 10px 30px rgba(0,0,0,.4)");
+    b.innerHTML = msg + (reload ? '<br><button type="button" style="margin-top:8px;border:0;border-radius:8px;padding:8px 14px;font-weight:700;background:#7c5cff;color:#fff" onclick="location.reload()">🔄 Reload</button>' : "");
+    document.body.appendChild(b);
+  }
+  window.addEventListener("load", function () {
+    // Do not show a configuration warning merely because /api/config or the
+    // Firebase SDK is a little slow on mobile. Firebase initialization below
+    // retries for several seconds. Only warn if Firebase is genuinely still
+    // unavailable after that retry window.
+    setTimeout(function () {
+      if (typeof testDb !== "undefined" && testDb) return;
+      if (!HIM_READY) {
+        banner("⚙️ Database connection is not available yet. Please refresh once.", true);
+        return;
+      }
+      if (typeof firebase === "undefined") {
+        banner("⚠️ Firebase could not load. Check your internet connection, or turn off any VPN / ad-blocker.", true);
+        return;
+      }
+      banner("⚠️ Database connection could not be started. Please reload the app.", true);
+    }, 9000);
+  });
+})();
+
+// Firebase starts on DOMContentLoaded (before every page script, because this file is loaded first).
+let db = null, testDb = null, himAuth = null;
+let _authRes; window.himAuthReady = new Promise(function (r) { _authRes = r; });
+let _himApiToken="",_himApiTokenAt=0;
+setTimeout(function () { _authRes(); }, 7000);
+
+let _himAdminChatPushInstalled=false;
+async function installAdminChatPushHook(user){
+  try{
+    if(_himAdminChatPushInstalled||!user||!firebase.database||!firebase.database.Reference)return;
+    const tokenResult=await user.getIdTokenResult();
+    if(!tokenResult||tokenResult.claims?.admin!==true)return;
+    const Ref=firebase.database.Reference, original=Ref.prototype.push;
+    if(typeof original!=="function")return;
+    _himAdminChatPushInstalled=true;
+    Ref.prototype.push=function(value, onComplete){
+      const result=original.call(this,value,onComplete);
+      try{
+        const path=String(this.toString()||"");
+        const m=path.match(/\/chats\/([^/]+)\/messages$/);
+        const msg=value&&typeof value==="object"&&value.sender==="admin"?String(value.text||"").trim():"";
+        if(m&&msg){
+          const uid=decodeURIComponent(m[1]);
+          user.getIdToken().then(idToken=>{
+            fetch("/api/telegram",{
+              method:"POST",keepalive:true,headers:{"Content-Type":"application/json",Authorization:"Bearer "+idToken},
+              body:JSON.stringify({type:"push-user",uid,messageText:msg})
+            }).catch(()=>{});
+          }).catch(()=>{});
+        }
+      }catch(e){}
+      return result;
+    };
+  }catch(e){}
+}
+
+function initFirebase() {
+  try {
+    if (!HIM_READY || typeof firebase === "undefined") return;
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    himAuth = firebase.auth();
+    himAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
+    db = firebase.database();
+    testDb = db;
+    himAuth.onAuthStateChanged(function (u) {
+      if(u) installAdminChatPushHook(u);
+      if (u) {
+        _himApiToken="";_himApiTokenAt=0;
+        try { localStorage.setItem("him_user_id", u.uid); } catch (e) {}
+        if (!/(login|signup)\.html$/.test(location.pathname)) startAppPresence(u);
+      } else {
+        stopAppPresence();
+        if (localStorage.getItem("him_logged_in") === "1" && !/(login|signup)\.html$/.test(location.pathname)) {
+          logoutSession(); location.replace("signup.html");
+        }
+      }
+      _authRes();
+      // Auth is the gate for FCM token registration. Retry notification setup
+      // immediately after Firebase restores the signed-in user.
+      setTimeout(function(){try{if(window.himPushBoot)window.himPushBoot()}catch(e){}},0);
+    });
+  } catch (e) { console.warn("Firebase init failed:", e); }
+}
+
+window.himToken = async function () {
+  await window.himAuthReady;
+  try { return himAuth && himAuth.currentUser ? await himAuth.currentUser.getIdToken() : ""; } catch (e) { return ""; }
+};
+document.addEventListener("DOMContentLoaded", function () {
+  // Firebase SDK files are deferred, so normally they are ready by DOMContentLoaded.
+  // Retry briefly on slow mobile/PWA loads instead of leaving testDb permanently null.
+  let tries = 0;
+  const boot = function () {
+    if (testDb || tries++ >= 20) return;
+    if (HIM_READY && typeof firebase !== "undefined") initFirebase();
+    else if (tries < 20) setTimeout(boot, 250);
+  };
+  boot();
+});
+/* App-wide online presence: authenticated users stay visible in Admin > Users. */
+let appPresenceRef=null, appPresenceTimer=null, appPresenceConnRef=null, appPresenceUid="";
+function stopAppPresence(){
+  if(appPresenceTimer){clearInterval(appPresenceTimer);appPresenceTimer=null;}
+  if(appPresenceConnRef){try{appPresenceConnRef.off();}catch(e){}appPresenceConnRef=null;}
+  if(appPresenceRef){try{appPresenceRef.update({online:false,onlineAt:0,lastSeen:new Date().toISOString()}).catch(()=>{});}catch(e){}}
+  appPresenceRef=null;appPresenceUid="";
+}
+function startAppPresence(user){
+  if(!user||!testDb||!user.uid)return;
+  if(appPresenceUid===user.uid&&appPresenceRef)return;
+  if(appPresenceUid&&appPresenceUid!==user.uid)stopAppPresence();
+  const uid=user.uid,ref=testDb.ref("users/"+uid),connected=testDb.ref(".info/connected");
+  appPresenceUid=uid;appPresenceRef=ref;appPresenceConnRef=connected;
+  const markOnline=()=>{
+    const now=new Date().toISOString();
+    ref.onDisconnect().update({online:false,onlineAt:0,lastSeen:now}).then(()=>{
+      ref.update({online:true,onlineAt:firebase.database.ServerValue.TIMESTAMP,lastSeen:now}).catch(e=>console.warn("Presence update:",e&&e.message));
+    }).catch(e=>console.warn("Presence disconnect setup:",e&&e.message));
+  };
+  connected.on("value",snap=>{if(snap.val()===true)markOnline();});
+  if(appPresenceTimer)clearInterval(appPresenceTimer);
+  appPresenceTimer=setInterval(()=>{
+    if(document.visibilityState==="hidden")return;
+    ref.update({online:true,onlineAt:firebase.database.ServerValue.TIMESTAMP,lastSeen:new Date().toISOString()}).catch(()=>{});
+  },45000);
+}
+
+
+const APP_NAME = "HIM APP";
+const APP_BY = "BY HIMANSHU";
+const APP_LOGO = "icons/him-app-icon.webp";
+const LOGO_SM = "icons/him-app-icon.webp";
+const TELEGRAM_URL = "https://t.me/HIMAPPS";
+const TELEGRAM_GROUP = TELEGRAM_URL;
+
+window.openExternal = function (url) {
+  try {
+    const clean = safeUrl(url);
+    if (!clean) return;
+    window.open(clean, "_blank", "noopener,noreferrer");
+  } catch (e) {
+    try { location.href = url; } catch (_) {}
+  }
+};
+function vipPlatform(){
+  const ua=navigator.userAgent||"";
+  return /Android/i.test(ua)?"android":/iPhone|iPad|iPod/i.test(ua)?"ios":"web";
+}
+window.openVipPurchase = async function(apkId, apkName) {
+  const id=String(apkId||"").trim().slice(0,120);
+  if(!id) return;
+  // When VIP is opened from FREE BATCHES, remember that section so browser/app
+  // back never drops the user onto Home. The batches page also restores its
+  // search text and scroll position.
+  try{
+    if(/(^|\/)apks\.html$/.test(location.pathname)){
+      const q=document.getElementById("search");
+      sessionStorage.setItem("him_return_section",JSON.stringify({
+        page:"apks.html",
+        search:q?String(q.value||""):"",
+        scrollY:window.scrollY||0,
+        at:Date.now()
+      }));
+    }
+  }catch(e){}
+
+  try{
+    const tok=window.himToken?await Promise.race([
+      window.himToken(),
+      new Promise(r=>setTimeout(()=>r(""),2500))
+    ]):"";
+    if(tok){
+      const platform=vipPlatform();
+      try{
+        const ctl=window.AbortController?new AbortController():null;
+        const timer=setTimeout(()=>{try{ctl&&ctl.abort()}catch(e){}},5000);
+        const r=await fetch("/api/vip",{
+          method:"POST",cache:"no-store",
+          headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},
+          body:JSON.stringify({action:"open",apkId:id,platform}),
+          ...(ctl?{signal:ctl.signal}:{})
+        });
+        clearTimeout(timer);
+        const j=await r.json().catch(()=>({}));
+        if(r.ok&&j.ok&&j.url){location.replace(j.url);return;}
+      }catch(e){console.warn("VIP direct open:",e&&e.message||e)}
+    }
+  }catch(e){console.warn("Access check:",e&&e.message||e)}
+  location.href="vip-access.html?v=20261121-vip-direct&apkId="+encodeURIComponent(id);
+};
+window.openAllVipAccess = async function() {
+  location.href="vip-access.html?v=20261118-3&scope=all";
+};
+function openVipKeyModal(scope,apkId,title){
+  const id=String(apkId||"").trim().slice(0,120);
+  if(scope==="all"){
+    location.href="vip-access.html?v=20261118-3&scope=all";
+    return;
+  }
+  if(!id)return;
+  location.href="vip-access.html?v=20261118-3&apkId="+encodeURIComponent(id);
+}
+window.haptic = function (k) { try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [20, 40, 20] : 8); } catch (e) {} };
+
+function withTimeout(promise, ms=8000){
+  return Promise.race([
+    promise,
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error("Database request timed out")),ms))
+  ]);
+}
+
+function getUserId(){
+  try{ if(himAuth&&himAuth.currentUser)return himAuth.currentUser.uid }catch(e){}
+  let id=localStorage.getItem("him_user_id");
+  if(!id){
+    id=(crypto.randomUUID?crypto.randomUUID():"uid_"+Date.now()+"_"+Math.random().toString(36).slice(2));
+    localStorage.setItem("him_user_id",id);
+  }
+  return id;
+}
+function getUserName(){ return localStorage.getItem("him_user_name")||""; }
+function getUserLoginId(){ return localStorage.getItem("him_login_id")||""; }
+const SESSION_DAYS=30;
+
+function saveHimAccount(loginId,name){
+  try{
+    const email=String(loginId||"").trim().toLowerCase();
+    if(!email)return;
+    const uid=(()=>{try{return himAuth&&himAuth.currentUser?himAuth.currentUser.uid:""}catch(e){return""}})();
+    const provider=(()=>{try{return himAuth&&himAuth.currentUser&&himAuth.currentUser.providerData&&himAuth.currentUser.providerData[0]?himAuth.currentUser.providerData[0].providerId:""}catch(e){return""}})();
+    const key="him_saved_accounts_v1";
+    const list=JSON.parse(localStorage.getItem(key)||"[]");
+    const item={email,name:String(name||email),uid,provider,lastUsed:Date.now()};
+    const next=[item,...list.filter(x=>String(x.email||"").toLowerCase()!==email)].slice(0,6);
+    localStorage.setItem(key,JSON.stringify(next));
+  }catch(e){}
+}
+function getSavedHimAccounts(){
+  try{return JSON.parse(localStorage.getItem("him_saved_accounts_v1")||"[]").filter(x=>x&&x.email)}catch(e){return[]}
+}
+function setSession(loginId,name){
+  localStorage.setItem("him_login_id",loginId);
+  localStorage.setItem("him_user_name",name||loginId);
+  localStorage.setItem("him_logged_in","1");
+  localStorage.setItem("him_login_at",String(Date.now()));
+  saveHimAccount(loginId,name);
+}
+
+function logoutSession(){
+  ["him_logged_in","him_login_id","him_user_name","him_password_hash","him_login_at"].forEach(k=>localStorage.removeItem(k));
+  sessionStorage.removeItem("him_admin"); sessionStorage.removeItem("him_admin_token"); sessionStorage.removeItem("him_admin_exp");
+  try{localStorage.removeItem("him_user_id")}catch(e){}
+  try{Object.keys(localStorage).filter(k=>/^himc/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  try{if(himAuth)himAuth.signOut()}catch(e){}
+}
+
+function isLoggedIn(){
+  if(localStorage.getItem("him_logged_in")!=="1"||!getUserName())return false;
+  const at=+localStorage.getItem("him_login_at")||0;
+  if(!at){localStorage.setItem("him_login_at",String(Date.now()));return true}
+  if(Date.now()-at>SESSION_DAYS*864e5){logoutSession();return false}
+  return true;
+}
+
+/* ---------- password security ---------- */
+const PW_ITER=120000;
+const b64e=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+async function pbkdf2(pw,saltB64,iter){
+  const salt=Uint8Array.from(atob(saltB64),c=>c.charCodeAt(0));
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+  return b64e(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:iter},key,256));
+}
+async function makePasswordRecord(pw){
+  const salt=b64e(crypto.getRandomValues(new Uint8Array(16)));
+  return {passwordHash:await pbkdf2(pw,salt,PW_ITER),salt,iter:PW_ITER,algo:"pbkdf2-sha256"};
+}
+function safeEq(a,b){a=String(a||"");b=String(b||"");let d=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0}
+async function checkPassword(pw,acc){
+  if(acc&&acc.algo==="pbkdf2-sha256"&&acc.salt)return{ok:safeEq(await pbkdf2(pw,acc.salt,acc.iter||PW_ITER),acc.passwordHash),legacy:false};
+  return{ok:safeEq(await hashPassword(pw),acc&&acc.passwordHash),legacy:true};
+}
+
+const COMMON_PW=["123456","1234567","12345678","123456789","password","qwerty","111111","000000","abc123","iloveyou","123123","password1","skeducation"];
+
+function idIssue(id){
+  id=String(id==null?"":id);
+  if(!id)return"Enter a User ID.";
+  if(/\s/.test(id))return"User ID cannot contain spaces.";
+  if(/[\u0000-\u001f\u007f]/.test(id))return"User ID contains an invalid character.";
+  var n=[...id].length;
+  if(n<4||n>24)return"User ID must be 4-24 characters.";
+  return"";
+}
+function passwordIssue(pw){
+  if(pw.length<6)return"Password must be at least 6 characters.";
+  return"";
+}
+function passwordStrength(pw){let n=0;if(pw.length>=6)n++;if(pw.length>=10)n++;if(/[A-Z]/.test(pw)&&/[a-z]/.test(pw))n++;if(/\d/.test(pw))n++;if(/[^A-Za-z0-9]/.test(pw))n++;return Math.min(4,Math.max(pw?1:0,n-1))}
+
+function lockGet(n){try{return JSON.parse(localStorage.getItem("him_lk_"+n)||"{}")}catch(e){return{}}}
+function lockLeft(names){return 0}
+function lockFail(n,limit){}
+function lockClear(n){}
+function fmtWait(sec){return sec>=60?Math.ceil(sec/60)+" minute":sec+" second"}
+
+function safeUrl(u){
+  try{
+    u=String(u||"").trim();
+    if(!u)return"";
+    const x=new URL(u, location.href);
+    return(x.protocol==="https:"||x.protocol==="http:")?x.href:"";
+  }catch(e){return""}
+}
+function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}}
+
+async function hashPassword(pw){
+  const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pw));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+function accountKey(userId){
+  return String(userId||"").trim().toLowerCase().replace(/[.#$/\[\]\s]/g,"_");
+}
+function accountsRef(userId){ return testDb ? testDb.ref("accounts/"+accountKey(userId)) : null; }
+
+function esc(s){
+  return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function toast(msg,type="ok",ms){
+  let el=document.getElementById("toast");
+  if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el)}
+  el.className="toast "+type;el.textContent=msg;el.classList.add("show");
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),ms||(type==="error"?8000:2800));
+}
+
+async function apiPost(url,body){
+  const ctl=window.AbortController?new AbortController():null;
+  const timer=setTimeout(()=>{try{ctl&&ctl.abort()}catch(e){}},9000);
+  try{
+    const hd={"Content-Type":"application/json"};
+    try{
+      let t="";
+      if(_himApiToken&&Date.now()-_himApiTokenAt<45000)t=_himApiToken;
+      else{t=window.himToken?await window.himToken():"";if(t){_himApiToken=t;_himApiTokenAt=Date.now();}}
+      if(t)hd.Authorization="Bearer "+t;
+    }catch(e){}
+    const r=await fetch(url,{method:"POST",headers:hd,body:JSON.stringify(body),signal:ctl?ctl.signal:undefined});
+    const j=await r.json().catch(()=>({}));
+    if((r.status===401||j.error==="login_required")&&_himApiToken){_himApiToken="";_himApiTokenAt=0;}
+    return Object.assign({status:r.status},j);
+  }catch(e){return {ok:false,status:0,error:e&&e.name==="AbortError"?"timeout":"network_error"}}
+  finally{clearTimeout(timer)}
+}
+
+function authFailMsg(err){
+  const m=String(err&&err.message||err||"")+" "+String(err&&err.code||"");
+  if(/timed out/i.test(m))return "⏳ The network or server is slow. Please try again in a little while.";
+  if(/permission[_ ]denied/i.test(m))return "🔒 The server did not allow this. Ask the admin to create an ID and password for you.";
+  if(!navigator.onLine)return "📵 No internet. Check your connection.";
+  return "";
+}
+
+async function notifyTelegram(type,p){
+  try{return await apiPost("/api/telegram",Object.assign({type},p||{}))}catch(e){return {ok:false}}
+}
+
+async function uploadImageFile(file){
+  if(!file||!file.type||!file.type.startsWith("image/"))throw new Error("Please choose a valid image");
+  if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
+  let body=file,type=file.type;
+  try{
+    if(typeof createImageBitmap==="function"){
+      const bmp=await createImageBitmap(file);
+      const max=900,scale=Math.min(1,max/Math.max(bmp.width,bmp.height));
+      const w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale));
+      const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+      const ctx=cv.getContext("2d",{alpha:false});
+      if(ctx){ctx.drawImage(bmp,0,0,w,h);const blob=await new Promise(resolve=>cv.toBlob(resolve,"image/jpeg",.82));if(blob&&blob.size<1400000){body=blob;type="image/jpeg"}}
+      bmp.close();
+    }
+  }catch(e){console.warn("Image compression skipped:",e)}
+  const ctl=window.AbortController?new AbortController():null,t=setTimeout(()=>ctl&&ctl.abort(),15000);
+  try{
+    const r=await fetch("/api/upload-image",{method:"POST",cache:"no-store",headers:{"Content-Type":type},body:body,signal:ctl?ctl.signal:undefined});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.ok&&j.url)return j.url;
+    throw new Error(j.error||("Image upload failed ("+r.status+")"));
+  }catch(e){
+    if(e&&e.name==="AbortError")throw new Error("Image upload timed out. Please try again.");
+    // Keep profile photos working even when the external ImgBB service is unavailable.
+    // The compressed image is small and is stored in the user's profile record as a data URL.
+    try{
+      const blob=body instanceof Blob?body:file;
+      const dataUrl=await new Promise((resolve,reject)=>{
+        const fr=new FileReader();fr.onload=()=>resolve(String(fr.result||""));fr.onerror=()=>reject(new Error("read_failed"));fr.readAsDataURL(blob);
+      });
+      if(dataUrl&&dataUrl.length<=80000)return dataUrl;
+    }catch(fallbackError){console.warn("Local profile photo fallback failed:",fallbackError)}
+    throw e;
+  }finally{clearTimeout(t)}
+}
+
+async function dbPing(base){
+  try{
+    const c=window.AbortController?new AbortController():null,t=setTimeout(()=>c&&c.abort(),5000);
+    const r=await fetch(String(base).replace(/\/$/,"")+"/.json?shallow=true",c?{signal:c.signal}:{});clearTimeout(t);
+    return r.status;
+  }catch(e){return 0}
+}
+
+async function dbDiagnose(){
+  const pid=firebaseConfig.projectId,cur=String(firebaseConfig.databaseURL).replace(/\/$/,"");
+  const st=await dbPing(cur);
+  if(st===401||st===403)return "🔒 Database rules are blocking this. Publish the rules from firebase-rules.json (Firebase console > Realtime Database > Rules).";
+  if(st===200)return "⏳ Database is reachable but slow. Please try again.";
+  const alt=["https://"+pid+"-default-rtdb.asia-southeast1.firebasedatabase.app","https://"+pid+"-default-rtdb.europe-west1.firebasedatabase.app","https://"+pid+"-default-rtdb.firebaseio.com","https://"+pid+".firebaseio.com"].filter(u=>u!==cur);
+  const res=await Promise.all(alt.map(async u=>[u,await dbPing(u)]));
+  const hit=res.find(x=>x[1]===200||x[1]===401||x[1]===403);
+  if(hit)return "🛠 Wrong FIREBASE_DATABASE_URL. Your database is at: "+hit[0]+" — set this as FIREBASE_DATABASE_URL in Vercel and redeploy."+((hit[1]===401||hit[1]===403)?" (Also set Rules to read/write true.)":"");
+  if(st===404)return "❌ Realtime Database not created. Firebase console > Build > Realtime Database > Create Database (not Firestore!), then put its URL in FIREBASE_DATABASE_URL (Vercel env).";
+  if(st===0)return "❌ Cannot reach the database. Create a Realtime Database in Firebase (not Firestore), put its URL in FIREBASE_DATABASE_URL (Vercel env), and check your internet.";
+  return "❌ Database error ("+st+"). Check FIREBASE_DATABASE_URL in Vercel.";
+}
+
+async function authFailMsgAsync(err){
+  const m=String(err&&err.message||err||"");
+  if(/timed out/i.test(m))return await dbDiagnose();
+  return authFailMsg(err);
+}
+
+function isImageUrl(url){return /\.(png|jpe?g|gif|webp|bmp)(\?.*)?$|ibb\.co|imgbb\.com/i.test(url||"");}
+function isVideoUrl(url){return /\.(mp4|webm|ogg|m4v)(\?.*)?$/i.test(String(url||""));}
+
+function himYmd(d){const z=n=>String(n).padStart(2,"0");d=d||new Date();return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
+
+async function registerUser(force){
+  const today=himYmd(),last=+localStorage.getItem("him_reg_t")||0,dayDone=localStorage.getItem("him_day")===today;
+  if(!force&&dayDone&&Date.now()-last<600000)return;
+  if(!testDb)return;
+  localStorage.setItem("him_reg_t",String(Date.now()));
+  try{
+    const uid=getUserId(),upd={lastSeen:new Date().toISOString()};
+    upd["days/"+today]=1;
+    await withTimeout(testDb.ref("users/"+uid).update(upd));
+    localStorage.setItem("him_day",today);
+  }catch(e){localStorage.removeItem("him_reg_t");throw e}
+}
+
+async function isBlocked(){
+  if(!testDb)return false;
+  const uid=getUserId();
+  try {
+    const [a,b]=await Promise.all([
+      withTimeout(testDb.ref("users/"+uid+"/blocked").once("value")),
+      withTimeout(testDb.ref("blocked_users/"+uid).once("value"))
+    ]);
+    return a.val()===true||b.val()===true;
+  } catch(e) { return false; }
+}
+
+function watchBlocked(){
+  const uid=getUserId();
+  if(!testDb)return;
+  ["users/"+uid+"/blocked","blocked_users/"+uid].forEach(path=>{
+    testDb.ref(path).on("value",s=>{
+      if(s.val()===true){
+        logoutSession();
+        alert("🚫 The admin has blocked your account.");
+        location.href="signup.html";
+      }
+    });
+  });
+}
+
+function shareUrl(){
+  return testDb ? withTimeout(testDb.ref("settings/domain").once("value")).then(s=>s.val()||location.origin).catch(()=>location.origin) : Promise.resolve(location.origin);
+}
+
+const HIM_THEMES=["light","dark","sandalwood","forest-emerald","ocean-deep","sakura-blossom","dracula-midnight","lavender-mist","cyberpunk-neon","neon-glass","system"];
+function resolveTheme(t){if(t==="system")return window.matchMedia&&window.matchMedia("(prefers-color-scheme:dark)").matches?"system-dark":"system-light";return t||"light";}
+function applyTheme(t,save){const chosen=HIM_THEMES.includes(t)?t:"light";if(save)localStorage.setItem("him_theme",chosen);document.documentElement.dataset.theme=resolveTheme(chosen);document.documentElement.dataset.themeName=chosen;updateThemeButtons();if(window.tgSyncColors)window.tgSyncColors();}
+function themeInit(){applyTheme(localStorage.getItem("him_theme")||"light",false);}
+function setTheme(t){applyTheme(t,true);}
+function toggleTheme(){const cur=localStorage.getItem("him_theme")||"light";setTheme(cur==="dark"?"light":"dark");}
+function updateThemeButtons(){document.querySelectorAll(".sk-theme-toggle").forEach(b=>{const t=localStorage.getItem("him_theme")||"light";const dark=(resolveTheme(t)||"").includes("dark");if(typeof icon==="function")b.innerHTML=icon(dark?"sun":"moon",19);else b.textContent=dark?"☀️":"🌙";b.title=dark?"Light mode":"Dark mode";b.setAttribute("aria-label",b.title);});}
+if(window.matchMedia){const mq=window.matchMedia("(prefers-color-scheme:dark)");mq.addEventListener?.("change",()=>{if((localStorage.getItem("him_theme")||"light")==="system")themeInit()});}
+themeInit();
+document.addEventListener("DOMContentLoaded",themeInit);
+
+function idle(fn,timeout){ if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:timeout||2500}); else setTimeout(fn,600); }
+function stateHtml(title,text,btn){ return `<div class="state"><b>${esc(title)}</b>${esc(text||"")}${btn||""}</div>`; }
+const SKELS={
+  list:n=>'<div class="skel-list">'+'<div class="skel"></div>'.repeat(n||4)+'</div>',
+  grid:n=>'<div class="skel-grid">'+'<div class="skel"></div>'.repeat(n||6)+'</div>',
+  row:()=>'<div class="skel-row"><div class="skel"></div><div class="skel"></div></div>'
+};
+
+let _favCache=null;
+function favKey(){ return "him_fav_"+getUserId(); }
+function getFavs(){ if(Array.isArray(_favCache))return _favCache; try{ const v=JSON.parse(localStorage.getItem(favKey())||"[]"); _favCache=Array.isArray(v)?v:[]; }catch(e){ _favCache=[]; } return _favCache; }
+function setFavs(a){ _favCache=Array.isArray(a)?a:[]; try{ localStorage.setItem(favKey(),JSON.stringify(_favCache)); }catch(e){} }
+function isFav(id){ return getFavs().indexOf(String(id))>-1; }
+function toggleFav(id){
+  id=String(id);const f=getFavs(),i=f.indexOf(id);
+  if(i>-1)f.splice(i,1);else f.push(id);
+  setFavs(f);
+  try{ if(testDb)testDb.ref("favorites/"+getUserId()+"/"+id).set(i>-1?null:true).catch(()=>{}); }catch(e){}
+  return i===-1;
+}
+function syncFavs(cb){
+  try{
+    if(!testDb)return;
+    withTimeout(testDb.ref("favorites/"+getUserId()).once("value"),9000).then(s=>{
+      const remote=Object.keys(s.val()||{}),local=getFavs(),all=Array.from(new Set(local.concat(remote)));
+      if(all.length!==local.length){setFavs(all);if(cb)cb()}
+      local.filter(x=>remote.indexOf(x)<0).forEach(x=>testDb.ref("favorites/"+getUserId()+"/"+x).set(true).catch(()=>{}));
+    }).catch(()=>{});
+  }catch(e){}
+}
+function loadApks(onUpdate){ 
+  return (typeof HIMData !== 'undefined' && HIMData.apks) ? HIMData.apks(onUpdate).catch(function(err){console.warn("APKs unavailable:",err);return []}) : Promise.resolve([]); 
+}
+
+function apkCard(x){
+  const url=safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
+  const action=vip
+    ? `<a class="a-dl vip-link" href="vip-access.html?v=20261118-3&apkId=${encodeURIComponent(x.id)}" data-vip="1" data-apk-id="${esc(x.id)}" data-apk-name="${esc(x.name)}">${icon("crown",18)} VIP Access</a>`
+    : (url?`<a class="a-dl" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>');
+  return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-meta"><span class="a-chip">MOD</span>${x.size?`<span class="a-chip g">${esc(x.size)}</span>`:""}${vip?'<span class="a-chip y">👑 VIP</span>':""}${x.pin?'<span class="a-chip y">★ Featured</span>':""}</div><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3></div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${action}</article>`;
+}
+function bindApkList(list){
+  if(!list)return;
+  list.addEventListener("click",e=>{
+    const f=e.target.closest(".a-fav");
+    if(f){
+      const on=toggleFav(f.dataset.fav);f.classList.toggle("on",on);f.setAttribute("aria-pressed",on);haptic("ok");
+      toast(on?"Added to Favourite APK ❤️":"Removed from favourites");
+      list.dispatchEvent(new CustomEvent("favchange",{detail:{id:f.dataset.fav,on}}));return;
+    }
+    const vip=e.target.closest("a.a-dl[data-vip='1']");
+    if(vip&&typeof window.openVipPurchase==="function"){
+      e.preventDefault();window.openVipPurchase(vip.dataset.apkId,vip.dataset.apkName||"VIP Batch");return;
+    }
+    const m=e.target.closest(".a-more");
+    if(m){const p=m.previousElementSibling;p.classList.toggle("open");m.textContent=p.classList.contains("open")?"Show less":"Read more"}
+  });
+}
+
+
+
+/* External links intentionally use their real <a href> + target="_blank".
+   Do not globally intercept clicks: browser-native navigation preserves the exact
+   destination URL and avoids rewriting a valid external URL into an app/404 URL. */
+
+
+/* ---------- SECURITY VERIFICATION (MATH ADDITION) LOGIC ---------- */
+let mathNum1, mathNum2, mathCorrectAns;
+
+function generateMathQuestion() {
+    mathNum1 = Math.floor(Math.random() * 89) + 10;
+    mathNum2 = Math.floor(Math.random() * 89) + 10;
+    mathCorrectAns = mathNum1 + mathNum2;
+    const qEl = document.getElementById("verifyQuestion");
+    if(qEl) qEl.textContent = `${mathNum1} + ${mathNum2} = ?`;
+}
+
+function checkSecurityAnswer() {
+    const inputEl = document.getElementById("verifyInput");
+    const errorEl = document.getElementById("verifyError");
+    if (!inputEl) return;
+    const userAns = parseInt(inputEl.value);
+
+    if (userAns === mathCorrectAns) {
+        const verifyScreen = document.getElementById("securityVerifyScreen");
+        if(verifyScreen) {
+            verifyScreen.style.opacity = '0';
+            setTimeout(() => verifyScreen.remove(), 500);
+        }
+    } else {
+        if(errorEl) errorEl.textContent = "❌ Wrong Answer! Try again.";
+        inputEl.value = "";
+        inputEl.style.borderColor = "#ff4d4d";
+        generateMathQuestion();
+        setTimeout(() => {
+            if(errorEl) errorEl.textContent = "";
+            inputEl.style.borderColor = "rgba(0, 242, 254, 0.3)";
+        }, 2000);
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const inputEl = document.getElementById("verifyInput");
+    if(inputEl) {
+        inputEl.addEventListener("keypress", (e) => {
+            if(e.key === "Enter") checkSecurityAnswer();
+        });
+        generateMathQuestion();
+    }
+});
+
+
+
+/* ---------- Safe user notifications: Chat + Group Discussion ---------- */
+(function(){
+  const VAPID_KEY="BOyazibgRwkUq1Psr641c5yWb4Z_uJ1s8Sz6sKFG0oOk99HpU6RT4QFmXUtrnz61gpxPfKUPH_wiejRJdcFr8AU";
+  const MSG_SDK="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js";
+  let registering=false, bar=null;
+
+  function supported(){
+    return location.protocol==="https:" &&
+      "Notification" in window &&
+      "serviceWorker" in navigator &&
+      "PushManager" in window;
+  }
+  function authPage(){return /(^|\/)(login|signup)\.html$/.test(location.pathname);}
+  function logged(){
+    try{return localStorage.getItem("him_logged_in")==="1" || !!(himAuth&&himAuth.currentUser)}catch(e){return false;}
+  }
+  function addBar(){
+    if(bar||!document.body)return;
+    const s=document.createElement("style");s.id="himPushBarCss";
+    s.textContent="#himPushBar{position:fixed;left:12px;right:12px;bottom:calc(14px + var(--safe-b,0px));z-index:9998;max-width:520px;margin:auto;background:var(--surface,#fff);color:var(--text,#161827);border:1px solid var(--line,#ddd);border-radius:16px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.22);font:600 13px/1.45 system-ui,sans-serif;display:flex;gap:10px;align-items:center}#himPushBar .pbody{flex:1;min-width:0}#himPushBar b{display:block;margin-bottom:2px}#himPushBar small{display:block;color:var(--muted,#687080);font-weight:500}#himPushBar button{border:0;border-radius:10px;padding:9px 12px;background:var(--brand1,#6758f5);color:#fff;font-weight:800;white-space:nowrap}#himPushBar .x{background:transparent;color:var(--muted,#687080);font-size:18px;padding:4px 7px}";
+    document.head.appendChild(s);
+    bar=document.createElement("div");bar.id="himPushBar";
+    bar.innerHTML='<div class="pbody"><b>🔔 Notifications</b><small>Chat with Admin aur Group Discussion ke naye messages ke alerts paayein.</small></div><button type="button" id="himPushEnable">Allow</button><button type="button" class="x" id="himPushClose" aria-label="Close">×</button>';
+    document.body.appendChild(bar);
+    bar.querySelector("#himPushEnable").onclick=requestAndRegister;
+    bar.querySelector("#himPushClose").onclick=()=>{try{sessionStorage.setItem("him_push_bar_closed","1")}catch(e){};bar.remove();bar=null};
+  }
+  function hideBar(){if(bar){bar.remove();bar=null;}}
+  function showMsg(msg){
+    if(!bar)return;
+    const b=bar.querySelector("#himPushEnable"),s=bar.querySelector("small");
+    if(s)s.textContent=msg;
+    if(b)b.textContent="Retry";
+  }
+  function loadMessaging(){
+    return new Promise((resolve,reject)=>{
+      if(window.firebase&&firebase.messaging){resolve();return;}
+      const old=document.querySelector('script[data-him-messaging="1"]');
+      if(old){old.addEventListener("load",()=>resolve(),{once:true});old.addEventListener("error",()=>reject(new Error("messaging sdk")),{once:true});return;}
+      const el=document.createElement("script");el.src=MSG_SDK;el.async=true;el.dataset.himMessaging="1";
+      el.onload=()=>resolve();el.onerror=()=>reject(new Error("messaging sdk"));document.head.appendChild(el);
+    });
+  }
+  async function waitFirebase(){
+    for(let i=0;i<40;i++){
+      if(window.firebase&&firebase.apps&&firebase.apps.length)return true;
+      await new Promise(r=>setTimeout(r,250));
+    }
+    return false;
+  }
+  async function saveToken(token){
+    const user=himAuth&&himAuth.currentUser;
+    if(!user)throw new Error("login_required");
+    const id=await user.getIdToken(true);
+    const r=await fetch("/api/user-push",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",Authorization:"Bearer "+id},body:JSON.stringify({token})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok)throw new Error(j.error||"token_save_failed");
+  }
+  async function registerPush(){
+    if(registering||!supported()||Notification.permission!=="granted"||!logged())return false;
+    registering=true;
+    try{
+      // Wait for Firebase Auth to finish restoring the signed-in session.
+      try{ if(window.himAuthReady) await Promise.race([window.himAuthReady,new Promise(r=>setTimeout(r,6000))]); }catch(e){}
+      if(!(himAuth&&himAuth.currentUser))throw new Error("auth_not_ready");
+      await loadMessaging();
+      if(!(await waitFirebase()))throw new Error("firebase_not_ready");
+      if(firebase.messaging.isSupported&&!(await firebase.messaging.isSupported()))throw new Error("messaging_unsupported");
+      let reg;
+      let messaging=null;
+      let token="";
+      let lastErr=null;
+      // Mobile Chrome can keep an older service-worker registration alive after a
+      // deploy. Refresh it once and retry FCM token creation before showing an error.
+      for(let attempt=0;attempt<2&&!token;attempt++){
+        try{
+          reg=await navigator.serviceWorker.register("/sw.js?v=32",{scope:"/",updateViaCache:"none"});
+          await reg.update().catch(()=>{});
+          await navigator.serviceWorker.ready;
+          messaging=firebase.messaging();
+          token=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+          if(!token)throw new Error("no_token");
+        }catch(err){
+          lastErr=err;
+          if(attempt===0){
+            // A stale/broken worker is a common cause of FCM registration failure on mobile Chrome.
+            // Refresh the active root registration before the second token attempt.
+            try{
+              const regs=await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.filter(r=>r.scope===location.origin+"/").map(r=>r.unregister().catch(()=>false)));
+            }catch(e){}
+            try{await navigator.serviceWorker.getRegistration("/")?.then(r=>r&&r.update().catch(()=>{}))}catch(e){}
+            await new Promise(r=>setTimeout(r,900));
+          }
+        }
+      }
+      if(!token)throw (lastErr||new Error("no_token"));
+      await saveToken(token);
+      if(messaging.onMessage&&!window.__himPushMessageBound){
+        window.__himPushMessageBound=true;
+        messaging.onMessage(payload=>{
+          const d=payload&&payload.data||{},n=payload&&payload.notification||{};
+          const type=String(d.type||"alert");
+          const body=String(n.body||d.body||"").slice(0,240);if(!body)return;
+          const title=String(n.title||(type==="group"?"Group Discussion":type==="chat"?"Chat with Admin":"HIM APP"));
+          try{new Notification(title,{body,icon:"/icons/him-app-icon.webp",badge:"/icons/him-app-icon.webp",tag:"him-"+type,data:{url:d.url||(type==="group"?"/group-discuss.html":type==="chat"?"/private-chat.html":"/")}})}catch(e){}
+        });
+      }
+      try{
+        localStorage.setItem("him_push_registered","1");
+        localStorage.setItem("him_push_enabled","1");
+      }catch(e){}
+      // Keep the FCM registration alive when Firebase rotates the browser token.
+      try{
+        if(messaging.onTokenRefresh&&!window.__himPushRefreshBound){
+          window.__himPushRefreshBound=true;
+          messaging.onTokenRefresh(()=>messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg}).then(saveToken).catch(()=>{}));
+        }
+      }catch(e){}
+      hideBar();
+      return true;
+    }catch(e){
+      const em=String(e&&e.message||e||"unknown_error");
+      console.warn("HIM push registration:",em,e);
+      showMsg("Notification setup nahi hua. Retry karein.");
+      return false;
+    }finally{registering=false;}
+  }
+  async function requestAndRegister(){
+    if(!supported()){showMsg("Is browser mein web notifications supported nahi hain.");return;}
+    const btn=bar&&bar.querySelector("#himPushEnable");if(btn)btn.disabled=true;
+    try{
+      if(Notification.permission==="denied"){
+        showMsg("Chrome Site settings → Notifications → Allow karein, phir Retry dabayein.");
+        return;
+      }
+      const p=await Notification.requestPermission();
+      if(p!=="granted"){showMsg(p==="denied"?"Notifications blocked hain.":"Permission allow nahi hui.");return;}
+      // Permission is granted once, but the FCM token must also be saved successfully.
+      // Do not permanently hide the setup section until registration actually succeeds.
+      const ok=await registerPush();
+      if(!ok){showMsg("Notification setup nahi hua. Retry karein.");return;}
+    }catch(e){showMsg("Notification permission mein error aaya. Retry karein.");}
+    finally{if(btn)btn.disabled=false;}
+  }
+  async function boot(){
+    if(authPage()||!supported())return;
+    // Never block page startup. Wait for Auth restoration in the background,
+    // then show the same lightweight Enable button used by the admin panel.
+    setTimeout(async()=>{
+      try{
+        if(window.himAuthReady){
+          await Promise.race([
+            window.himAuthReady,
+            new Promise(r=>setTimeout(r,5000))
+          ]);
+        }
+        if(Notification.permission==="granted"){
+          const ok=await registerPush();
+          if(ok)return;
+          if(logged()&&sessionStorage.getItem("him_push_bar_closed")!=="1")addBar();
+          return;
+        }
+        if(Notification.permission==="denied")return;
+        if(!logged())return;
+        // Do not trust a stale local "registered" flag. If permission is still
+        // available, always offer setup so a lost/rotated FCM token can recover.
+        if(sessionStorage.getItem("him_push_bar_closed")==="1")return;
+        addBar();
+      }catch(e){}
+    },1400);
+  }
+  window.himPushBoot=boot;
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(()=>{try{boot()}catch(e){}},300)},{passive:true});
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
+})();
+
+/* ---- High-performance scrolling ----
+   Do not mutate a body class on every scroll/touch event: on mobile this can
+   force style recalculation across a large batch grid and cause visible blinking. */
+(function(){
+  let ticking=false;
+  const markScrolling=()=>{
+    if(ticking)return;
+    ticking=true;
+    requestAnimationFrame(()=>{ticking=false;});
+  };
+  window.addEventListener("scroll",markScrolling,{passive:true});
+})();
+(function(){
+  const pages=["index.html","apks.html","test-series.html","chat.html","profile.html"];
+  const preload=()=>{
+    pages.forEach((p,i)=>{
+      if(location.pathname.endsWith("/"+p)||location.pathname.endsWith(p))return;
+      setTimeout(()=>{
+        try{
+          const l=document.createElement("link");
+          l.rel="prefetch";l.as="document";l.href=p;
+          document.head.appendChild(l);
+        }catch(e){}
+      },i*350);
+    });
+  };
+  if("requestIdleCallback" in window)requestIdleCallback(preload,{timeout:3500});
+  else setTimeout(preload,2500);
+})();
