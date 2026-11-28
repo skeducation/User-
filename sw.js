@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v43";
+const CACHE = "him-app-v44-fast";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "access-choice.html", "vip-access.html", "ts.js", "quiz-parser.js",
   "style.css", "silky-theme.css", "data.js", "him.js", "nav.js", "manifest.json",
@@ -51,7 +51,7 @@ self.addEventListener("fetch", event => {
   if (isHTML) {
     // Network-first: never boot an old cached HTML/JS/CSS bundle after a deploy.
     event.respondWith(
-      fetch(req, {cache:"no-store"}).then(r => {
+      timeoutFetch(req, 2500).then(r => {
         if (r && r.status === 200) {
           const cp = r.clone();
           caches.open(CACHE).then(c => c.put(req, cp));
