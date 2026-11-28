@@ -379,7 +379,7 @@ async function notifyTelegram(type,p){
   try{return await apiPost("/api/telegram",Object.assign({type},p||{}))}catch(e){return {ok:false}}
 }
 
-async function uploadImageFile(file){
+async async function uploadImageFile(file){
   if(!file||!file.type||!file.type.startsWith("image/"))throw new Error("Please choose a valid image");
   if(file.size>4*1024*1024)throw new Error("Image must be smaller than 4 MB");
   let body=file,type=file.type;
