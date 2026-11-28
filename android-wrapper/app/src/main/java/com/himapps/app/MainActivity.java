@@ -1,0 +1,68 @@
+package com.himapps.app;
+
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.*;
+import android.webkit.*;
+import android.widget.Toast;
+
+public class MainActivity extends Activity {
+    private WebView webView;
+    private ValueCallback<Uri[]> fileCallback;
+    private static final int FILE_CHOOSER = 1001;
+    private static final String HOME = "https://himapps000122.vercel.app/";
+
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b);
+        webView = new WebView(this);
+        setContentView(webView);
+        WebSettings s = webView.getSettings();
+        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true); s.setAllowContentAccess(true); s.setMediaPlaybackRequiresUserGesture(false);
+        s.setSupportZoom(false); s.setBuiltInZoomControls(false); s.setDisplayZoomControls(false);
+        webView.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u=r.getUrl(); String scheme=u.getScheme();
+                if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) { v.loadUrl(u.toString()); return true; }
+                try { startActivity(new Intent(Intent.ACTION_VIEW,u)); } catch(Exception ignored) {}
+                return true;
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                if (url.startsWith("http://") || url.startsWith("https://")) { v.loadUrl(url); return true; }
+                try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url))); } catch(Exception ignored) {}
+                return true;
+            }
+        });
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback=cb;
+                try { startActivityForResult(p.createIntent(), FILE_CHOOSER); }
+                catch(Exception e) { fileCallback=null; cb.onReceiveValue(null); }
+                return true;
+            }
+        });
+        webView.setDownloadListener((url,userAgent,contentDisposition,mimeType,contentLength)->{
+            try {
+                DownloadManager.Request req=new DownloadManager.Request(Uri.parse(url));
+                req.setMimeType(mimeType); req.addRequestHeader("User-Agent",userAgent);
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                String file=URLUtil.guessFileName(url,contentDisposition,mimeType); req.setTitle(file);
+                ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
+                Toast.makeText(this,"Download started",Toast.LENGTH_SHORT).show();
+            } catch(Exception e){ Toast.makeText(this,"Download failed",Toast.LENGTH_SHORT).show(); }
+        });
+        webView.loadUrl(HOME);
+    }
+
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==FILE_CHOOSER && fileCallback!=null){
+            Uri[] r=WebChromeClient.FileChooserParams.parseResult(resultCode,data);
+            fileCallback.onReceiveValue(r); fileCallback=null;
+        }
+    }
+
+    @Override public void onBackPressed(){ if(webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
+}
