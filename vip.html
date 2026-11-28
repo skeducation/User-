@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>VIP Access · HIM APP</title><meta name="theme-color" content="#0A0A18"><link rel="icon" href="icons/him-app-icon.webp"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js?v=20261128-plan-matrix-2"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script></head><body><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-app-icon.webp" width="36" height="36" alt="HIM APP"><div><span>VIP ACCESS</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" onclick="history.length>1?history.back():(location.href='index.html')" aria-label="Back">←</button></header><main class="content vip-page"><div id="vipRoot"></div></main></div><div id="toast"></div><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>VIP Access · HIM APP</title><meta name="theme-color" content="#0A0A18"><link rel="icon" href="icons/him-app-icon.webp"><link rel="stylesheet" href="style.css"><script src="/api/config"></script><script src="him.js?v=20261128-plan-matrix"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script></head><body><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-app-icon.webp" width="36" height="36" alt="HIM APP"><div><span>VIP ACCESS</span><small>BY HIMANSHU</small></div></div><button class="icon-btn" type="button" onclick="history.length>1?history.back():(location.href='index.html')" aria-label="Back">←</button></header><main class="content vip-page"><div id="vipRoot"></div></main></div><div id="toast"></div><script>
 document.addEventListener("DOMContentLoaded",async function(){
  const root=document.getElementById("vipRoot");
  if(!root)return;
@@ -33,18 +33,19 @@ document.addEventListener("DOMContentLoaded",async function(){
      cfg=await call({action:"config"});
      const allPlans=Array.isArray(cfg.subscriptions)?cfg.subscriptions:[];
      const activePlans=allPlans.filter(p=>p&&p.active!==false);
-     const planScope=p=>{const s=String(p?.scope||"").trim().toLowerCase();return s==="all"?"all":s==="special"?"special":(s==="single"||s==="one"||s==="one_site"||s==="onesite"||s==="site"?"single":"single")};
-     const specialPlans=activePlans.filter(p=>planScope(p)==="special"&&String(p.apkId||"")===apkId);
-     // Exact matrix:
+     const specialPlans=activePlans.filter(p=>p.scope==="special"&&String(p.apkId||"")===apkId);
+     // Normal single site => show its 1 Site plan + the All VIP/All Batches plan.
+     // Special site => show ONLY that site's Special Site plan(s).
+     const commonSinglePlans=activePlans.filter(p=>p.scope==="single"&&(!String(p.apkId||"").trim()||String(p.apkId||"")===apkId));
+     // Exact access matrix:
      // Special site -> only Special Site plan(s)
-     // Other/single site -> every 1 Site plan + All VIP plan(s)
-     // All VIP Access -> only All VIP plan(s)
-     const commonSinglePlans=activePlans.filter(p=>planScope(p)==="single");
+     // Other sites -> 1 Site plan(s) + All VIP plan(s)
+     // All VIP Access page -> only All VIP plan(s)
      const plans=scope==="all"
-       ? activePlans.filter(p=>planScope(p)==="all")
+       ? activePlans.filter(p=>p.scope==="all")
        : specialPlans.length
          ? specialPlans
-         : [...commonSinglePlans,...activePlans.filter(p=>planScope(p)==="all")];
+         : [...commonSinglePlans,...activePlans.filter(p=>p.scope==="all")];
      const el=document.getElementById("vipPlans");
      if(!plans.length){el.innerHTML='<div class="vip-empty">No active VIP plan is available right now.</div>';return}
      el.innerHTML=plans.map(p=>'<button type="button" class="vip-plan-card" data-plan="'+esc(p.id)+'"><span>👑</span><div><b>'+esc(p.name)+'</b><small>₹'+esc(p.price)+' · '+(p.lifetime?'Lifetime':esc(p.validityDays)+' days')+' · '+(p.scope==="all"?"All VIP Sites":esc((cfg.apks||[]).find(x=>x.id===p.apkId)?.name||"Selected Site"))+'</small></div><strong>›</strong></button>').join("");
@@ -62,38 +63,14 @@ document.addEventListener("DOMContentLoaded",async function(){
    document.getElementById("toVerify").onclick=showVerify;
  }
  async function showVerify(){
-   root.innerHTML='<section class="page-card vip-flow-card"><h2>🧾 Payment Verification</h2><p class="vip-flow-sub">Step 2 — selected subscription ki payment ka screenshot upload karein.</p><div class="vip-selected-plan"><div><b>Selected Subscription</b><span>'+esc(selected?.name||'VIP')+' · ₹'+esc(selected?.price||0)+' · '+(selected?.lifetime?'Lifetime':esc(selected?.validityDays||1)+' days')+'</span></div></div><div class="vip-upload-box"><b>Payment kar diye</b><p>Payment screenshot gallery se select karein. Screenshot payment verification ke liye submit karein.</p><input id="vipScreenshot" type="file" accept="image/*"><div id="vipScreenshotPreview" style="margin-top:10px"></div><div id="vipPriceCheck" class="vip-upload-status">Screenshot me selected plan ka exact amount <b>₹'+esc(selected?.price||0)+'</b> hona zaroori hai. Amount screenshot me kahin bhi ho sakta hai.</div><div class="field" style="margin-top:12px"><label for="vipTransactionId">Transaction ID</label><input id="vipTransactionId" type="text" maxlength="40" autocomplete="off" placeholder="Enter Transaction ID" required></div><div id="vipUploadStatus" class="vip-upload-status"></div></div><div class="vip-action-row"><button class="secondary" id="backPay">← Payment</button><button class="primary" id="submitPayment">Upload & Continue</button></div></section>';
+   root.innerHTML='<section class="page-card vip-flow-card"><h2>🧾 Payment Verification</h2><p class="vip-flow-sub">Step 2 — selected subscription ki payment ka screenshot upload karein.</p><div class="vip-selected-plan"><div><b>Selected Subscription</b><span>'+esc(selected?.name||'VIP')+' · ₹'+esc(selected?.price||0)+' · '+(selected?.lifetime?'Lifetime':esc(selected?.validityDays||1)+' days')+'</span></div></div><div class="vip-upload-box"><b>Payment kar diye</b><p>Payment screenshot gallery se select karein. Screenshot payment verification ke liye submit karein.</p><input id="vipScreenshot" type="file" accept="image/*"><div id="vipScreenshotPreview" style="margin-top:10px"></div><div class="field" style="margin-top:12px"><label for="vipTransactionId">Transaction ID</label><input id="vipTransactionId" type="text" maxlength="40" autocomplete="off" placeholder="Enter Transaction ID" required></div><div id="vipUploadStatus" class="vip-upload-status"></div></div><div class="vip-action-row"><button class="secondary" id="backPay">← Payment</button><button class="primary" id="submitPayment">Upload & Continue</button></div></section>';
    document.getElementById("backPay").onclick=()=>showPayment();
-   const screenshotInput=document.getElementById("vipScreenshot");
-   const priceCheck=document.getElementById("vipPriceCheck");
-   screenshotInput.onchange=async()=>{
-     const file=screenshotInput.files?.[0];
-     priceCheck.dataset.priceOk="0";
-     if(!file){priceCheck.innerHTML="Screenshot me selected plan ka exact amount <b>₹"+esc(selected?.price||0)+"</b> hona zaroori hai.";return}
-     priceCheck.textContent="Screenshot check ho raha hai…";
-     try{
-       if(typeof Tesseract==="undefined")throw new Error("OCR unavailable");
-       const {data}=await Tesseract.recognize(file,"eng",{logger:m=>{if(m.status==="recognizing text"&&m.progress)priceCheck.textContent="Screenshot check ho raha hai… "+Math.round(m.progress*100)+"%";}});
-       const text=String(data?.text||"");
-       const target=Number(selected?.price||0);
-       const matches=text.match(/\d[\d,]*(?:\.\d{1,2})?/g)||[];
-       const ok=matches.some(x=>Number(String(x).replace(/,/g,""))===target);
-       if(!ok)throw new Error("price_missing");
-       priceCheck.dataset.priceOk="1";
-       priceCheck.innerHTML="✅ Screenshot me selected plan ka amount <b>₹"+esc(target)+"</b> mil gaya.";
-     }catch(e){
-       priceCheck.dataset.priceOk="0";
-       priceCheck.innerHTML="❌ Screenshot me selected plan ka exact amount <b>₹"+esc(selected?.price||0)+"</b> nahi mila. Amount screenshot me kahin bhi clearly visible hona chahiye.";
-     }
-   };
    document.getElementById("submitPayment").onclick=async()=>{
      const file=document.getElementById("vipScreenshot").files?.[0],st=document.getElementById("vipUploadStatus"),btn=document.getElementById("submitPayment");
      if(!file){st.textContent="Payment screenshot select karein.";return}
      if(!file.type.startsWith("image/")||file.size>4*1024*1024){st.textContent="Image 4 MB se chhoti honi chahiye.";return}
-     const priceCheck=document.getElementById("vipPriceCheck");
-     if(priceCheck?.dataset?.priceOk!=="1"){st.textContent="Screenshot me selected plan ka exact amount ₹"+String(selected?.price||0)+" hona zaroori hai.";return}
      btn.disabled=true;st.textContent="Screenshot upload ho raha hai…";
-     const transactionId=document.getElementById("vipTransactionId").value.trim();if(!/^[A-Za-z0-9][A-Za-z0-9._-]{5,39}$/.test(transactionId)){st.textContent="Valid Transaction ID enter karein.";return}btn.disabled=true;st.textContent="Screenshot upload ho raha hai…";try{uploadedUrl=await uploadImageFile(file);const screenshotHash=await crypto.subtle.digest("SHA-256",await file.arrayBuffer()).then(b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join(""));await call({action:"submitPayment",planId:selected.id,apkId:(scope==="single"||selected?.scope==="special")?apkId:"",screenshotUrl:uploadedUrl,screenshotHash,transactionId,transactionRef:transactionId});st.textContent="✅ Screenshot Verification ke liye request submit ho gayi hai. Verification complete hone ke baad VIP Key milegi.";setTimeout(showKey,500)}catch(e){st.textContent=e.code==="plan_unavailable"?"Plan unavailable hai.":(e.message||"Upload failed.")}finally{btn.disabled=false}
+     const transactionId=document.getElementById("vipTransactionId").value.trim();if(!/^[A-Za-z0-9][A-Za-z0-9._-]{5,39}$/.test(transactionId)){st.textContent="Valid Transaction ID enter karein.";return}btn.disabled=true;st.textContent="Screenshot upload ho raha hai…";try{uploadedUrl=await uploadImageFile(file);await call({action:"submitPayment",planId:selected.id,apkId:(scope==="single"||selected?.scope==="special")?apkId:"",screenshotUrl:uploadedUrl,transactionId,transactionRef:transactionId});st.textContent="✅ Screenshot Verification ke liye request submit ho gayi hai. Verification complete hone ke baad VIP Key milegi.";setTimeout(showKey,500)}catch(e){st.textContent=e.code==="plan_unavailable"?"Plan unavailable hai.":(e.message||"Upload failed.")}finally{btn.disabled=false}
    };
  }
  function showKey(){
@@ -107,5 +84,5 @@ document.addEventListener("DOMContentLoaded",async function(){
 });
 </script><style>
 .vip-page{max-width:720px;margin:0 auto}.vip-flow-card{border-radius:24px;padding:20px}.vip-flow-icon{text-align:center;font-size:48px}.vip-flow-card h1,.vip-flow-card h2{margin:8px 0 6px}.vip-flow-sub{color:var(--muted);font-size:13px;line-height:1.6}.vip-steps-big{display:grid;gap:10px;margin:18px 0}.vip-steps-big div{display:flex;gap:12px;align-items:center;padding:13px;border:1px solid var(--line);border-radius:16px;background:var(--surface2)}.vip-steps-big b{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--brand1);color:#fff;flex:0 0 30px}.vip-disclaimer,.vip-info-box,.vip-pay-box,.vip-upload-box{padding:14px;border-radius:16px;background:var(--surface2);border:1px solid var(--line);margin-top:12px;font-size:13px;line-height:1.65}.vip-disclaimer p,.vip-info-box p{margin:6px 0 0;color:var(--muted)}.vip-help,.vip-help-row a{display:block;color:var(--brand1);font-weight:800;text-decoration:none;margin:14px 0}.vip-plan-list{display:grid;gap:10px;margin:14px 0}.vip-plan-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surface2);color:var(--text);cursor:pointer}.vip-plan-card>span{font-size:25px}.vip-plan-card.selected{border-color:var(--brand1);box-shadow:0 0 0 2px var(--brand1) inset;background:var(--brand1);color:#fff}.vip-plan-card.selected small{color:#fff}.vip-selected-plan{display:flex;justify-content:space-between;gap:10px;padding:12px;margin:10px 0;border-radius:12px;background:var(--brand1);color:#fff}.vip-selected-plan span{font-size:12px}.vip-plan-card div{flex:1}.vip-plan-card b{display:block;font-size:15px}.vip-plan-card small{display:block;color:var(--muted);margin-top:4px;line-height:1.5}.vip-pay-box div{padding:5px 0;border-bottom:1px solid var(--line)}.vip-pay-box div:last-child{border-bottom:0}.vip-action-row{display:flex;gap:8px;margin-top:14px}.vip-action-row>*{flex:1}.vip-upload-box input{margin-top:10px;width:100%}.vip-upload-status{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:10px}.vip-key-input{width:100%;box-sizing:border-box;margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);color:var(--text);font-size:16px}.vip-empty{text-align:center;padding:24px;color:var(--muted)}.vip-help-row{margin-top:18px;color:var(--muted);font-size:12px}.vip-help-row a{display:inline;margin:0}
-</style><!-- Vercel deployment refresh: VIP matrix + screenshot price check 2026-11-28 -->
+</style><!-- Vercel deployment refresh: VIP flow current build 2026-11-18 -->
 </body></html>
