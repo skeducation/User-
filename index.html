@@ -47,24 +47,8 @@
 </style><style>
 .made-himanshu{display:inline-block!important;padding:7px 14px;border-radius:999px;background:linear-gradient(110deg,rgba(255,255,255,.92),rgba(255,224,242,.94),rgba(226,238,255,.94),rgba(229,255,216,.94));border:1px solid rgba(255,255,255,.98);background-size:240% 100%;box-shadow:0 5px 18px rgba(74,77,118,.14),inset 0 1px 0 rgba(255,255,255,.95);animation:himFooterSilk 3.8s ease-in-out infinite;color:#173400!important;-webkit-text-fill-color:#173400!important;-webkit-background-clip:border-box;background-clip:border-box;white-space:nowrap}
 @keyframes himFooterSilk{0%,100%{background-position:0 0}50%{background-position:100% 0}}
-</style><style id="himNativeInstallStyle">
-.him-native-install{position:fixed;inset:0;z-index:999999;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0b0d12,#17120a 55%,#0b0d12);color:#fff;font-family:Arial,sans-serif}
-.him-native-install.show{display:flex}
-.him-native-install-card{width:min(92vw,430px);padding:28px 22px 24px;text-align:center;border:1px solid rgba(255,184,45,.35);border-radius:28px;background:linear-gradient(145deg,#17181d,#20190e);box-shadow:0 24px 80px rgba(0,0,0,.45)}
-.him-native-install img{width:104px;height:104px;border-radius:24px;object-fit:contain;margin-bottom:14px}
-.him-native-install h1{margin:0 0 10px;font-size:28px}.him-native-install p{margin:0 auto 22px;line-height:1.55;color:#c8c8cf;font-size:15px}
-.him-native-install a{display:block;padding:15px 18px;border-radius:16px;background:linear-gradient(110deg,#ffd36b,#f3a516);color:#111;text-decoration:none;font-weight:900;font-size:17px}
-.him-native-install small{display:block;margin-top:15px;color:#888;font-size:12px}
 </style></head>
-<body><div id="himNativeInstall" class="him-native-install" aria-label="Download HIM APP">
-  <div class="him-native-install-card">
-    <img src="icons/him-app-icon.webp" alt="HIM APP">
-    <h1>HIM APP Available</h1>
-    <p>Ye page ab HIM APP Android app par available hai. Better experience aur latest updates ke liye app install karein.</p>
-    <a href="https://github.com/skeducation/User-/releases/latest/download/app-debug.apk">Download HIM APP</a>
-    <small>App install karne ke baad isi link ko kholne par page app ke andar chalega.</small>
-  </div>
-</div>
+<body></div>
 <div id="himWelcome" class="him-welcome" aria-label="Welcome to HIM APP">
   <div class="him-petals" id="himPetals" aria-hidden="true"></div>
   <div class="him-welcome-card">
@@ -209,20 +193,5 @@ HIMData.banners(d=>renderBanners(d)).catch(()=>renderBanners([]));
   }
   if(isInApp&&!isIOS) banner.style.display="none";
   if(close)close.onclick=function(){banner.style.display="none";};
-})();
-</script><script id="himNativeInstallScript">
-(function(){
-  try{
-    var ua=navigator.userAgent||"";
-    var isHimApp=/HIMAPPWebView\/1\.0/i.test(ua);
-    var isAndroid=/Android/i.test(ua);
-    if(isAndroid && !isHimApp){
-      document.documentElement.classList.add("him-browser-install");
-      document.addEventListener("DOMContentLoaded",function(){
-        var el=document.getElementById("himNativeInstall");
-        if(el)el.classList.add("show");
-      });
-    }
-  }catch(e){}
 })();
 </script></body></html>
