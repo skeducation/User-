@@ -13,13 +13,13 @@
   "theme_color": "#f8fcff",
   "icons": [
     {
-      "src": "icons/him-app-icon.webp",
+      "src": "icons/him-app-icon.webp?v=20261128-2",
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "any"
     },
     {
-      "src": "icons/him-app-icon.webp",
+      "src": "icons/him-app-icon.webp?v=20261128-2",
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "maskable"
