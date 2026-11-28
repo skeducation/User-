@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    if(!key){st.textContent="VIP Key enter karein.";return}
    existingKeyBtn.disabled=true;st.textContent="Key verify ho rahi hai…";
    try{
-     const out=await call({action:"redeem",scope:"single",apkId,key,deviceId:deviceId(),platform:platform()});
+     const redeemScope=scope==="all"?"all":"single";const out=await call({action:"redeem",scope:redeemScope,apkId:redeemScope==="single"?apkId:"",key,deviceId:deviceId(),platform:platform()});
      if(out?.ok){
        st.textContent="✅ Site match aur expiry valid hai. Access unlock ho gaya.";
        setTimeout(async()=>{
