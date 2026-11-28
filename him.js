@@ -20,7 +20,7 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && fire
 (function(){
   try{
     var ua=navigator.userAgent||"";
-    if(!/Android/i.test(ua) || /HIMAPPWebView\\/1\\.0/i.test(ua)) return;
+    if(!/Android/i.test(ua) || ua.indexOf("HIMAPPWebView/1.0")!==-1) return;
     function show(){
       if(document.getElementById("himNativeInstall")) return;
       var style=document.createElement("style");
