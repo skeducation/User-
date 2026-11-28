@@ -17,24 +17,6 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && fire
   }catch(e){}
 })();
 
-(function(){
-  try{
-    var ua=navigator.userAgent||"";
-    if(!/Android/i.test(ua) || /HIMAPPWebView\/1\.0/i.test(ua)) return;
-    function show(){
-      if(document.getElementById("himNativeInstall")) return;
-      var style=document.createElement("style");
-      style.textContent=".him-native-install{position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:linear-gradient(145deg,#0b0d12,#17120a 55%,#0b0d12);color:#fff;font-family:Arial,sans-serif}.him-native-install-card{width:min(92vw,430px);padding:28px 22px 24px;text-align:center;border:1px solid rgba(255,184,45,.35);border-radius:28px;background:linear-gradient(145deg,#17181d,#20190e);box-shadow:0 24px 80px rgba(0,0,0,.45)}.him-native-install img{width:104px;height:104px;border-radius:24px;object-fit:contain;margin-bottom:14px}.him-native-install h1{margin:0 0 10px;font-size:28px}.him-native-install p{margin:0 auto 22px;line-height:1.55;color:#c8c8cf;font-size:15px}.him-native-install a{display:block;padding:15px 18px;border-radius:16px;background:linear-gradient(110deg,#ffd36b,#f3a516);color:#111;text-decoration:none;font-weight:900;font-size:17px}.him-native-install small{display:block;margin-top:15px;color:#888;font-size:12px}";
-      document.head.appendChild(style);
-      var box=document.createElement("div");
-      box.id="himNativeInstall";
-      box.className="him-native-install";
-      box.innerHTML='<div class="him-native-install-card"><img src="icons/him-app-icon.webp" alt="HIM APP"><h1>HIM APP Available</h1><p>Ye page ab HIM APP Android app par available hai. Better experience aur latest updates ke liye app install karein.</p><a href="/download/HIM_APP.apk">Download HIM APP</a><small>App install karne ke baad isi link ko kholne par page app ke andar chalega.</small></div>';
-      document.body.appendChild(box);
-    }
-    if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",show,{once:true});
-    else show();
-  }catch(e){}
 })();
 
 // Watchdog: Firebase SDK (gstatic.com) load na ho / config set na ho to user ko saaf message dikhao.
