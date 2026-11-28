@@ -1,23 +1,6 @@
 {
   "headers": [
     {
-      "source": "/download/HIM_APP.apk",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/vnd.android.package-archive"
-        },
-        {
-          "key": "Content-Disposition",
-          "value": "attachment; filename=\"HIM_APP.apk\""
-        },
-        {
-          "key": "Cache-Control",
-          "value": "no-store"
-        }
-      ]
-    },
-    {
       "source": "/icons/:path*",
       "headers": [
         {
@@ -130,12 +113,6 @@
           "value": "no-store, no-cache, must-revalidate"
         }
       ]
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/download/HIM_APP.apk",
-      "destination": "https://github.com/skeducation/User-/releases/download/him-app-latest/app-debug.apk"
     }
   ]
 }
