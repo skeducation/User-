@@ -40,7 +40,7 @@ document.addEventListener("DOMContentLoaded",async function(){
        ? activePlans.filter(p=>p.scope==="all")
        : specialPlans.length
          ? specialPlans
-         : activePlans.filter(p=>(p.scope==="single"&&String(p.apkId||"")===apkId)||p.scope==="all");
+         : activePlans.filter(p=>p.scope==="single"||p.scope==="all");
      const el=document.getElementById("vipPlans");
      if(!plans.length){el.innerHTML='<div class="vip-empty">No active VIP plan is available right now.</div>';return}
      el.innerHTML=plans.map(p=>'<button type="button" class="vip-plan-card" data-plan="'+esc(p.id)+'"><span>👑</span><div><b>'+esc(p.name)+'</b><small>₹'+esc(p.price)+' · '+(p.lifetime?'Lifetime':esc(p.validityDays)+' days')+' · '+(p.scope==="all"?"All VIP Sites":esc((cfg.apks||[]).find(x=>x.id===p.apkId)?.name||"Selected Site"))+'</small></div><strong>›</strong></button>').join("");
