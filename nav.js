@@ -95,28 +95,7 @@ function registerServiceWorker(){
 }
 registerServiceWorker();
 
-/* Warm the next likely app screens after the first paint. The service worker
-   serves these from cache on navigation, so taps feel immediate without
-   blocking the current screen. */
-(function warmAppRoutes(){
-  // Do not compete with the FREE BATCHES grid for CPU/network on mobile.
-  // That page is already cache-first and should get the whole frame budget.
-  if(/(^|\/)apks\.html$/.test(location.pathname))return;
-  const routes=["apks.html","profile.html","chat.html","test-series.html","favourites.html"];
-  const run=()=>{
-    try{
-      const warm=()=>routes.forEach(p=>{
-        if(location.pathname.endsWith("/"+p)||location.pathname.endsWith(p))return;
-        const l=document.createElement("link");l.rel="prefetch";l.as="document";l.href=p;document.head.appendChild(l);
-      });
-      setTimeout(()=>{
-        if("requestIdleCallback" in window)requestIdleCallback(warm,{timeout:5000});
-        else warm();
-      },4500);
-    }catch(e){}
-  };
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run,{once:true});else run();
-})();
+/* Warm-route prefetch disabled: it caused unnecessary network/CPU pressure on low-end mobile devices. */
 function requireLogin(){if(!isLoggedIn()){location.replace("signup.html");return false}return true}
 function requireApp(){return requireLogin()}
 function openSheet(id){document.getElementById(id)?.classList.add("open")}
