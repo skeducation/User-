@@ -5,6 +5,7 @@ import android.content.*;
 import android.net.Uri;
 import android.os.*;
 import android.webkit.*;
+import android.view.View;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
@@ -16,23 +17,26 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         webView = new WebView(this);
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         setContentView(webView);
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportZoom(false);
+        s.setRenderPriority(WebSettings.RenderPriority.HIGH);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
 
         // Make external sites behave like a normal mobile browser inside the app.
         String ua = s.getUserAgentString();
         if (ua != null && !ua.contains("Chrome/")) {
-            s.setUserAgentString(ua + " Chrome/131.0.0.0 Mobile Safari/537.36");
+            s.setUserAgentString(ua + " Chrome/131.0.0.0 Mobile Safari/537.36 HIMAPPWebView/1.0");
         }
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
