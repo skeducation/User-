@@ -1,5 +1,7 @@
 name: Build HIM APP APK
 on: [push]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,3 +25,10 @@ jobs:
         with:
           name: HIM-APP-APK
           path: android-wrapper/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish latest APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: android-wrapper
+        run: |
+          gh release delete him-app-latest --yes --cleanup-tag || true
+          gh release create him-app-latest app/build/outputs/apk/debug/app-debug.apk --title "HIM APP Latest APK" --notes "Latest HIM APP Android build." --latest
