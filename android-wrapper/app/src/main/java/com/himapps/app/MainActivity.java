@@ -8,6 +8,7 @@ import android.webkit.*;
 import android.view.View;
 import android.widget.Toast;
 
+// HIM APP native Android build marker: 2026-11-28
 public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
