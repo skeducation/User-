@@ -3,6 +3,20 @@
 const firebaseConfig = window.__HIM_CONFIG || {};
 const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
 
+// Performance mode: keep the existing UI/features, but remove expensive visual work
+// on low-memory/mobile devices and inside the Android WebView wrapper.
+(function(){
+  try{
+    const ua=navigator.userAgent||"";
+    const webview=/HIMAPPWebView\/1\.0/i.test(ua);
+    const low=webview || (navigator.deviceMemory && navigator.deviceMemory<=2) ||
+      (navigator.hardwareConcurrency && navigator.hardwareConcurrency<=4) ||
+      !!(navigator.connection&&navigator.connection.saveData);
+    if(webview) document.documentElement.classList.add("him-webview");
+    if(low) document.documentElement.classList.add("him-low-perf");
+  }catch(e){}
+})();
+
 // Watchdog: Firebase SDK (gstatic.com) load na ho / config set na ho to user ko saaf message dikhao.
 (function () {
   function banner(msg, reload) {
