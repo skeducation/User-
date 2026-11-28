@@ -818,20 +818,4 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   window.addEventListener("scroll",markScrolling,{passive:true});
 })();
-(function(){
-  const pages=["index.html","apks.html","test-series.html","chat.html","profile.html"];
-  const preload=()=>{
-    pages.forEach((p,i)=>{
-      if(location.pathname.endsWith("/"+p)||location.pathname.endsWith(p))return;
-      setTimeout(()=>{
-        try{
-          const l=document.createElement("link");
-          l.rel="prefetch";l.as="document";l.href=p;
-          document.head.appendChild(l);
-        }catch(e){}
-      },i*350);
-    });
-  };
-  if("requestIdleCallback" in window)requestIdleCallback(preload,{timeout:3500});
-  else setTimeout(preload,2500);
-})();
+/* Route prefetch removed: it caused unnecessary network/CPU pressure on mobile devices. */
