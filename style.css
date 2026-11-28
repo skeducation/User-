@@ -1581,3 +1581,49 @@ html.adm-in .adm-bar button{
 @media (prefers-reduced-motion:reduce){
   .him-welcome,.him-welcome *{animation:none!important;transition:none!important;}
 }
+
+
+/* ---------- HIM APP mobile performance layer ----------
+   Same UI/features; only expensive blur/shadow/animation work is reduced
+   automatically on low-end devices and the Android WebView APK. */
+html.him-low-perf *,
+html.him-low-perf *::before,
+html.him-low-perf *::after{
+  scroll-behavior:auto!important;
+}
+html.him-low-perf .home-theme-menu,
+html.him-low-perf .drawer,
+html.him-low-perf .pop-card,
+html.him-low-perf .dlg-card,
+html.him-low-perf .install-banner,
+html.him-low-perf .brand,
+html.him-low-perf .topbar{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html.him-low-perf .him-welcome-logo,
+html.him-low-perf .him-welcome h1 span,
+html.him-low-perf .him-welcome-typing,
+html.him-low-perf .him-welcome-line i,
+html.him-low-perf .made-himanshu,
+html.him-low-perf .himanshu-glow{
+  animation:none!important;
+}
+html.him-low-perf .him-petal{display:none!important}
+html.him-low-perf .ts-hero,
+html.him-low-perf .ts-hero::after,
+html.him-low-perf .ts-class::after,
+html.him-low-perf .tq-head,
+html.him-low-perf .lb-pod b,
+html.him-low-perf .lb-row.me,
+html.him-low-perf .tq-intro .em,
+html.him-low-perf .tq-intro h2{
+  animation:none!important;
+}
+html.him-low-perf .acard,
+html.him-low-perf .feature,
+html.him-low-perf .page-card,
+html.him-low-perf .course-card{
+  will-change:auto!important;
+}
+html.him-webview .install-banner{display:none!important}
