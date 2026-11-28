@@ -17,7 +17,6 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && fire
   }catch(e){}
 })();
 
-})();
 
 // Watchdog: Firebase SDK (gstatic.com) load na ho / config set na ho to user ko saaf message dikhao.
 (function () {
