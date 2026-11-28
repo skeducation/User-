@@ -1666,3 +1666,24 @@ html.him-webview .course-card{
   will-change:auto!important;
 }
 html.him-webview *{scroll-behavior:auto!important}
+
+
+/* Android WebView ultra-performance layer.
+   Preserve layout/features while removing GPU-expensive effects that can cause
+   frame drops on mobile WebView devices. */
+html.him-webview *,
+html.him-webview *::before,
+html.him-webview *::after{
+  animation:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  scroll-behavior:auto!important;
+  will-change:auto!important;
+}
+html.him-webview #himPetals{display:none!important}
+html.him-webview .him-welcome,
+html.him-webview .him-welcome-card,
+html.him-webview .him-welcome-logo{
+  transition:none!important;
+  animation:none!important;
+}
