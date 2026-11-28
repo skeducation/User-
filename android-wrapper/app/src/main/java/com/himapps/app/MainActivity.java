@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.*;
 import android.webkit.*;
 import android.view.View;
+import android.os.Looper;
 import android.widget.Toast;
 
 // HIM APP native Android build marker: 2026-11-28
@@ -14,6 +15,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private static final int FILE_CHOOSER = 1001;
     private static final String HOME = "https://himapps000122.vercel.app/";
+    private final Handler watchdog = new Handler(Looper.getMainLooper());
+    private Runnable loadWatchdog;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -67,9 +70,8 @@ public class MainActivity extends Activity {
                 return true;
             }
 
-            @Override public void onPageFinished(WebView view, String url) {
-                view.evaluateJavascript("(function(){document.documentElement.classList.add('him-webview');})();", null);
-            }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) { armLoadWatchdog(view); }
+            @Override public void onPageFinished(WebView view, String url) { cancelLoadWatchdog(); view.evaluateJavascript("(function(){document.documentElement.classList.add('him-webview');})();", null); }
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
@@ -106,6 +108,9 @@ public class MainActivity extends Activity {
         webView.loadUrl(HOME);
     }
 
+    private void armLoadWatchdog(WebView view) { cancelLoadWatchdog(); loadWatchdog = () -> { if (view != null && view.getProgress() < 90) { view.stopLoading(); view.clearCache(false); view.loadUrl(view.getUrl() != null ? view.getUrl() : HOME); } }; watchdog.postDelayed(loadWatchdog, 15000); }
+    private void cancelLoadWatchdog() { if (loadWatchdog != null) { watchdog.removeCallbacks(loadWatchdog); loadWatchdog = null; } }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_CHOOSER && fileCallback != null) {
@@ -116,6 +121,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onDestroy() {
+        cancelLoadWatchdog();
         if (webView != null) {
             webView.stopLoading();
             webView.loadUrl("about:blank");
