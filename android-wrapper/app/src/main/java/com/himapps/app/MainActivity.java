@@ -42,8 +42,8 @@ public class MainActivity extends Activity {
 
         // Make external sites behave like a normal mobile browser inside the app.
         String ua = s.getUserAgentString();
-        if (ua != null && !ua.contains("Chrome/")) {
-            s.setUserAgentString(ua + " Chrome/131.0.0.0 Mobile Safari/537.36 HIMAPPWebView/1.0");
+        if (ua != null && !ua.contains("HIMAPPWebView/1.0")) {
+            s.setUserAgentString(ua + " HIMAPPWebView/1.0");
         }
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
