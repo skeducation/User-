@@ -19,8 +19,11 @@ export default async function handler(req, res) {
   if (await isVpnIp(clientIp(req))) return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   const u = await verifyIdToken(req);
   if (!u) return res.status(401).json({ ok: false, error: 'login_required' });
-  // must be a real Google sign-in with a password attached
-  if (!u.email || !u.emailVerified || !u.providers.includes('google.com') || !u.providers.includes('password')) return res.status(403).json({ ok: false, error: 'google_required' });
+  // Accept both the original Google+password signup and the direct
+  // Gmail+password signup used by the Android WebView. Google accounts are
+  // already verified by Google; direct password accounts can verify email later.
+  if (!u.email || !u.providers.includes('password')) return res.status(403).json({ ok: false, error: 'password_required' });
+  if (u.providers.includes('google.com') && !u.emailVerified) return res.status(403).json({ ok: false, error: 'email_not_verified' });
   let b = req.body;
   try { if (typeof b === 'string') b = JSON.parse(b || '{}'); } catch (e) { b = {}; }
   const name = String((b && b.name) || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
