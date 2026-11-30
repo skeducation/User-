@@ -14,7 +14,6 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
-import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -75,82 +74,19 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setBlockNetworkImage(false);
-        String ua = s.getUserAgentString();
-        if (ua != null) {
-            // Present a normal mobile Chrome-compatible UA to sites that reject Android WebView.
-            ua = ua.replace("; wv", "").replace(" Version/4.0", "");
-            s.setUserAgentString(ua);
-        }
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setLoadsImagesAutomatically(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
-        s.setSupportMultipleWindows(true);
+        // Keep popup/new-window navigation in the same WebView. This preserves the page/player
+        // context instead of creating a second WebView with different media state.
+        s.setSupportMultipleWindows(false);
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
         cookies.setAcceptThirdPartyCookies(webView, true);
 
         webView.setWebChromeClient(new WebChromeClient() {
-            @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
-                // Keep real player popups inside the app instead of sending them to Chrome.
-                WebView popup = new WebView(MainActivity.this);
-                popup.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-                popup.setBackgroundColor(Color.BLACK);
-                WebSettings ps = popup.getSettings();
-                ps.setJavaScriptEnabled(true);
-                ps.setDomStorageEnabled(true);
-                ps.setDatabaseEnabled(true);
-                ps.setMediaPlaybackRequiresUserGesture(false);
-                ps.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-                ps.setJavaScriptCanOpenWindowsAutomatically(true);
-                ps.setBlockNetworkImage(false);
-                ps.setLoadsImagesAutomatically(true);
-                ps.setAllowFileAccess(false);
-                ps.setAllowContentAccess(true);
-                ps.setCacheMode(WebSettings.LOAD_DEFAULT);
-                ps.setSupportMultipleWindows(false);
-                ps.setUserAgentString(webView.getSettings().getUserAgentString());
-
-                CookieManager cm = CookieManager.getInstance();
-                cm.setAcceptCookie(true);
-                cm.setAcceptThirdPartyCookies(popup, true);
-
-                popup.setWebViewClient(new WebViewClient() {
-                    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                        return !isWebUrl(r.getUrl());
-                    }
-                    @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                        return !isWebUrl(Uri.parse(url));
-                    }
-                    private boolean isWebUrl(Uri uri) {
-                        String scheme = uri.getScheme();
-                        return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
-                    }
-                });
-                popup.setWebChromeClient(this);
-
-                root.addView(popup, new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT));
-                popup.requestFocus();
-
-                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
-                transport.setWebView(popup);
-                resultMsg.sendToTarget();
-                return true;
-            }
-
-            @Override public void onCloseWindow(WebView window) {
-                if (window != webView && window.getParent() == root) {
-                    root.removeView(window);
-                    window.stopLoading();
-                    window.setWebChromeClient(null);
-                    window.setWebViewClient(null);
-                    window.destroy();
-                }
-            }
-
             @Override public void onShowCustomView(View view, CustomViewCallback callback) {
                 if (fullscreenView != null) { callback.onCustomViewHidden(); return; }
                 fullscreenView = view;
