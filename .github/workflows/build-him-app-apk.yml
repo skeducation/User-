@@ -17,13 +17,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - name: Build debug APK
+      - name: Build TWA APK
         working-directory: android-wrapper
         run: gradle :app:assembleDebug --no-daemon
+      - name: Verify APK signing certificate
+        working-directory: android-wrapper
+        run: keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | grep 'SHA256:'
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HIM-APP-APK
+          name: HIM-APP-TWA-APK
           path: android-wrapper/app/build/outputs/apk/debug/app-debug.apk
       - name: Publish latest APK download
         env:
@@ -31,10 +34,4 @@ jobs:
         working-directory: android-wrapper
         run: |
           gh release delete him-app-latest --yes --cleanup-tag || true
-          gh release create him-app-latest app/build/outputs/apk/debug/app-debug.apk --title "HIM APP Latest APK" --notes "Latest HIM APP Android build." --latest
-
-# Trigger fresh Android APK build
-
-# Force rebuild for verified Chrome-like WebView APK
-
-# Rebuild APK after verified WebView popup/fullscreen fix
+          gh release create him-app-latest app/build/outputs/apk/debug/app-debug.apk --title "HIM APP Latest APK" --notes "HIM APP Trusted Web Activity build with hidden site URL bar." --latest
