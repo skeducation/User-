@@ -34,3 +34,5 @@ jobs:
           gh release create him-app-latest app/build/outputs/apk/debug/app-debug.apk --title "HIM APP Latest APK" --notes "Latest HIM APP Android build." --latest
 
 # Trigger fresh Android APK build
+
+# Force rebuild for verified Chrome-like WebView APK
