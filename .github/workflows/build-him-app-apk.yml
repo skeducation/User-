@@ -36,3 +36,5 @@ jobs:
 # Trigger fresh Android APK build
 
 # Force rebuild for verified Chrome-like WebView APK
+
+# Rebuild APK after verified WebView popup/fullscreen fix
