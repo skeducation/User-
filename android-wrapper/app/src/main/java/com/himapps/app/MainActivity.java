@@ -24,7 +24,6 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-
         getWindow().setStatusBarColor(Color.WHITE);
         getWindow().setNavigationBarColor(Color.WHITE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
@@ -46,6 +45,11 @@ public class MainActivity extends Activity {
             root.requestApplyInsets();
         }
 
+        configureWebView();
+        webView.loadUrl(HOME);
+    }
+
+    private void configureWebView() {
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
@@ -56,7 +60,6 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
         s.setLoadsImagesAutomatically(true);
-        // Match normal browser behavior for HTTPS pages that embed HTTP media.
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         s.setOffscreenPreRaster(false);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -66,12 +69,14 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(false);
         s.setUseWideViewPort(false);
 
-        // Keep the real device WebView/Chrome user agent. Some video CDNs reject custom WebView UA tokens.
+        // Chrome-like UA: remove the WebView-only "wv" marker that some video CDNs reject.
+        String ua = s.getUserAgentString();
+        if (ua != null) s.setUserAgentString(ua.replace("; wv", "").replace("Version/4.0 ", ""));
+
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(webView, true);
 
-        // Keep target=_blank/window.open web content inside this WebView instead of launching Chrome.
         s.setSupportMultipleWindows(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
 
@@ -96,7 +101,16 @@ public class MainActivity extends Activity {
 
             @Override public void onPageFinished(WebView view, String url) {
                 cancelLoadWatchdog();
-                view.evaluateJavascript("(function(){document.documentElement.classList.add('him-webview');})();", null);
+                view.evaluateJavascript(
+                    "(function(){" +
+                    "document.documentElement.classList.add('him-webview');" +
+                    "document.querySelectorAll('video').forEach(function(v){" +
+                    "v.setAttribute('playsinline','');" +
+                    "v.setAttribute('webkit-playsinline','');" +
+                    "v.preload='auto';" +
+                    "v.controls=true;" +
+                    "});" +
+                    "})();", null);
             }
 
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
@@ -104,7 +118,6 @@ public class MainActivity extends Activity {
             }
 
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                // Recreate the renderer cleanly instead of leaving a frozen/blank video page.
                 if (webView != null) {
                     webView.destroy();
                     webView = new WebView(MainActivity.this);
@@ -139,9 +152,7 @@ public class MainActivity extends Activity {
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             }
 
-            @Override public void onHideCustomView() {
-                exitFullscreen();
-            }
+            @Override public void onHideCustomView() { exitFullscreen(); }
 
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
@@ -166,32 +177,6 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Download failed", Toast.LENGTH_SHORT).show();
             }
         });
-
-        webView.loadUrl(HOME);
-    }
-
-    private void configureWebView() {
-        WebSettings s = webView.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(true);
-        s.setLoadsImagesAutomatically(true);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setSupportZoom(false);
-        s.setBuiltInZoomControls(false);
-        s.setDisplayZoomControls(false);
-        s.setLoadWithOverviewMode(false);
-        s.setUseWideViewPort(false);
-        s.setSupportMultipleWindows(false);
-        s.setJavaScriptCanOpenWindowsAutomatically(true);
-        CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
-        webView.setWebViewClient(new WebViewClient());
-        webView.setWebChromeClient(new WebChromeClient());
     }
 
     private void armLoadWatchdog(WebView view) {
@@ -228,10 +213,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (customView != null) {
-            exitFullscreen();
-            return;
-        }
+        if (customView != null) { exitFullscreen(); return; }
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
