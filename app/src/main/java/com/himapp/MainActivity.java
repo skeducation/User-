@@ -2,6 +2,7 @@ package com.himapp;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -27,6 +28,7 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private View fullscreenView;
     private WebChromeClient.CustomViewCallback fullscreenCallback;
+    private int fullscreenPreviousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -153,7 +155,17 @@ public class MainActivity extends Activity {
                 if (fullscreenView != null) { callback.onCustomViewHidden(); return; }
                 fullscreenView = view;
                 fullscreenCallback = callback;
-                root.addView(fullscreenView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+                fullscreenPreviousOrientation = getRequestedOrientation();
+
+                // The Chrome player requests landscape when entering fullscreen. WebView does
+                // not automatically apply that browser-level orientation lock to the Activity,
+                // so explicitly let the device rotate to either landscape direction.
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+
+                root.addView(fullscreenView, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        Gravity.CENTER));
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
                 fullscreenView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
                 fullscreenView.requestFocus();
@@ -198,6 +210,7 @@ public class MainActivity extends Activity {
         fullscreenView = null;
         root.removeView(v);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        setRequestedOrientation(fullscreenPreviousOrientation);
         if (fullscreenCallback != null) {
             WebChromeClient.CustomViewCallback cb = fullscreenCallback;
             fullscreenCallback = null;
