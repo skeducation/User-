@@ -91,52 +91,25 @@ public class MainActivity extends Activity {
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
-                // Some HTML5 players open their actual player/media page in a popup.
-                WebView.HitTestResult hit = view.getHitTestResult();
-                WebView transport = new WebView(MainActivity.this);
-                transport.setVisibility(View.GONE);
-                WebView.WebViewTransport transportResult = (WebView.WebViewTransport) resultMsg.obj;
-                transportResult.setWebView(transport);
+                // Keep popup/player navigations in the main WebView instead of a hidden WebView.
+                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+                transport.setWebView(view);
                 resultMsg.sendToTarget();
                 return true;
             }
 
-            @Override public boolean onConsoleMessage(ConsoleMessage cm) {
-                return super.onConsoleMessage(cm);
-            }
-
             @Override public void onShowCustomView(View view, CustomViewCallback callback) {
-                if (fullscreenView != null) {
-                    callback.onCustomViewHidden();
-                    return;
-                }
+                if (fullscreenView != null) { callback.onCustomViewHidden(); return; }
                 fullscreenView = view;
                 fullscreenCallback = callback;
-                root.addView(fullscreenView, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    Gravity.CENTER
-                ));
-                Window window = getWindow();
-                window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-                fullscreenView.setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_FULLSCREEN |
-                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
-                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                );
+                root.addView(fullscreenView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                fullscreenView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
                 fullscreenView.requestFocus();
             }
 
-            @Override public void onHideCustomView() {
-                exitFullscreen();
-            }
+            @Override public void onHideCustomView() { exitFullscreen(); }
         });
-
-        // Do not install an empty DownloadListener: it can swallow direct media
-        // responses that WebView would otherwise handle normally.
 
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
