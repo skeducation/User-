@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
 
         root = new FrameLayout(this);
         webView = new WebView(this);
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -142,12 +143,29 @@ public class MainActivity extends Activity {
             @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
                 closePopupWebView();
                 popupWebView = new WebView(MainActivity.this);
+                popupWebView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                 configurePopupWebView(popupWebView);
                 WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
                 transport.setWebView(popupWebView);
                 resultMsg.sendToTarget();
                 root.addView(popupWebView, new FrameLayout.LayoutParams(-1, -1));
                 return true;
+            }
+
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                // Chrome-compatible EME/Widevine players may request protected-media access.
+                // Grant only that specific resource; camera/microphone requests remain denied.
+                String[] requested = request.getResources();
+                java.util.ArrayList<String> allowed = new java.util.ArrayList<>();
+                if (requested != null) {
+                    for (String resource : requested) {
+                        if (PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID.equals(resource)) {
+                            allowed.add(resource);
+                        }
+                    }
+                }
+                if (!allowed.isEmpty()) request.grant(allowed.toArray(new String[0]));
+                else request.deny();
             }
 
             @Override public void onShowCustomView(View view, CustomViewCallback callback) {
