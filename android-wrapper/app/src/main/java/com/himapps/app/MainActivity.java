@@ -118,6 +118,54 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                // New-window video players are handed to the user's normal browser.
+                // The rest of the HIM APP site stays inside this WebView.
+                WebView popup = new WebView(MainActivity.this);
+                WebSettings ps = popup.getSettings();
+                ps.setJavaScriptEnabled(true);
+                ps.setDomStorageEnabled(true);
+                ps.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                ps.setMediaPlaybackRequiresUserGesture(false);
+                ps.setSupportMultipleWindows(false);
+
+                popup.setWebViewClient(new WebViewClient() {
+                    private boolean opened;
+
+                    private void openInBrowser(String url) {
+                        if (opened || url == null || url.isEmpty()) return;
+                        if (!url.startsWith("http://") && !url.startsWith("https://")) return;
+                        opened = true;
+                        try {
+                            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+                            startActivity(intent);
+                        } catch (Exception ignored) {}
+                        popup.stopLoading();
+                        popup.destroy();
+                    }
+
+                    @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap favicon) {
+                        openInBrowser(url);
+                    }
+
+                    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                        openInBrowser(r.getUrl().toString());
+                        return true;
+                    }
+
+                    @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                        openInBrowser(url);
+                        return true;
+                    }
+                });
+
+                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+                transport.setWebView(popup);
+                resultMsg.sendToTarget();
+                return true;
+            }
+
             @Override public void onShowCustomView(View view, CustomViewCallback callback) {
                 if (customView != null) {
                     callback.onCustomViewHidden();
@@ -146,54 +194,6 @@ public class MainActivity extends Activity {
                 fileCallback = cb;
                 try { startActivityForResult(p.createIntent(), FILE_CHOOSER); }
                 catch (Exception e) { fileCallback = null; cb.onReceiveValue(null); }
-                return true;
-            }
-        });
-
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
-                // Create a lightweight child WebView only for pages that explicitly request a new window.
-                WebView popup = new WebView(MainActivity.this);
-                WebSettings ps = popup.getSettings();
-                ps.setJavaScriptEnabled(true);
-                ps.setDomStorageEnabled(true);
-                ps.setDatabaseEnabled(true);
-                ps.setAllowFileAccess(false);
-                ps.setAllowContentAccess(true);
-                ps.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-                ps.setMediaPlaybackRequiresUserGesture(false);
-                ps.setLoadsImagesAutomatically(true);
-                ps.setSupportZoom(false);
-                String pua = ps.getUserAgentString();
-                if (pua != null) ps.setUserAgentString(pua.replace("; wv", "").replace("Version/4.0 ", ""));
-                CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true);
-
-                popup.setWebViewClient(new WebViewClient() {
-                    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                        String scheme = r.getUrl().getScheme();
-                        if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) return false;
-                        try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) {}
-                        return true;
-                    }
-                    @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                        if (url.startsWith("http://") || url.startsWith("https://")) return false;
-                        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
-                        return true;
-                    }
-                });
-
-                popup.setWebChromeClient(new WebChromeClient() {
-                    @Override public void onShowCustomView(View view, CustomViewCallback callback) {
-                        MainActivity.this.showPopupFullscreen(view, callback, popup);
-                    }
-                    @Override public void onHideCustomView() { MainActivity.this.exitFullscreen(); }
-                });
-
-                popup.setBackgroundColor(Color.BLACK);
-                root.addView(popup, new FrameLayout.LayoutParams(-1, -1));
-                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
-                transport.setWebView(popup);
-                resultMsg.sendToTarget();
                 return true;
             }
         });
