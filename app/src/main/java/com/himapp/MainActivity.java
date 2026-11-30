@@ -13,6 +13,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -73,7 +74,11 @@ public class MainActivity extends Activity {
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setBlockNetworkImage(false);
         String ua = s.getUserAgentString();
-        if (ua != null) s.setUserAgentString(ua.replace("; wv", ""));
+        if (ua != null) {
+            // Present a normal mobile Chrome-compatible UA to sites that reject Android WebView.
+            ua = ua.replace("; wv", "").replace(" Version/4.0", "");
+            s.setUserAgentString(ua);
+        }
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setLoadsImagesAutomatically(true);
         s.setAllowFileAccess(false);
@@ -85,6 +90,21 @@ public class MainActivity extends Activity {
         cookies.setAcceptThirdPartyCookies(webView, true);
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
+                // Some HTML5 players open their actual player/media page in a popup.
+                WebView.HitTestResult hit = view.getHitTestResult();
+                WebView transport = new WebView(MainActivity.this);
+                transport.setVisibility(View.GONE);
+                WebView.WebViewTransport transportResult = (WebView.WebViewTransport) resultMsg.obj;
+                transportResult.setWebView(transport);
+                resultMsg.sendToTarget();
+                return true;
+            }
+
+            @Override public boolean onConsoleMessage(ConsoleMessage cm) {
+                return super.onConsoleMessage(cm);
+            }
+
             @Override public void onShowCustomView(View view, CustomViewCallback callback) {
                 if (fullscreenView != null) {
                     callback.onCustomViewHidden();
@@ -125,6 +145,14 @@ public class MainActivity extends Activity {
 
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return !isWebUrl(Uri.parse(url));
+            }
+
+            @Override public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+                super.onReceivedError(view, errorCode, description, failingUrl);
+            }
+
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse errorResponse) {
+                super.onReceivedHttpError(view, request, errorResponse);
             }
 
             private boolean isWebUrl(Uri uri) {
