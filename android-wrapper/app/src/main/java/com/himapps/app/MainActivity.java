@@ -13,8 +13,10 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private WebView popupWebView;
     private FrameLayout root;
     private View customView;
+    private WebView customViewOwner;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private ValueCallback<Uri[]> fileCallback;
     private static final int FILE_CHOOSER = 1001;
@@ -117,52 +119,34 @@ public class MainActivity extends Activity {
             }
         });
 
-        webView.setWebChromeClient(new WebChromeClient() {
+        webView.setWebChromeClient(createChromeClient(webView));
+
+        webView.setDownloadListener((url,userAgent,contentDisposition,mimeType,contentLength) -> {
+            try {
+                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                req.setMimeType(mimeType);
+                req.addRequestHeader("User-Agent", userAgent);
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                String file = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                req.setTitle(file);
+                ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
+                Toast.makeText(this, "Download started", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Download failed", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private WebChromeClient createChromeClient(final WebView owner) {
+        return new WebChromeClient() {
             @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
-                // New-window video players are handed to the user's normal browser.
-                // The rest of the HIM APP site stays inside this WebView.
-                WebView popup = new WebView(MainActivity.this);
-                WebSettings ps = popup.getSettings();
-                ps.setJavaScriptEnabled(true);
-                ps.setDomStorageEnabled(true);
-                ps.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-                ps.setMediaPlaybackRequiresUserGesture(false);
-                ps.setSupportMultipleWindows(false);
-
-                popup.setWebViewClient(new WebViewClient() {
-                    private boolean opened;
-
-                    private void openInBrowser(String url) {
-                        if (opened || url == null || url.isEmpty()) return;
-                        if (!url.startsWith("http://") && !url.startsWith("https://")) return;
-                        opened = true;
-                        try {
-                            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                            intent.addCategory(Intent.CATEGORY_BROWSABLE);
-                            startActivity(intent);
-                        } catch (Exception ignored) {}
-                        popup.stopLoading();
-                        popup.destroy();
-                    }
-
-                    @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap favicon) {
-                        openInBrowser(url);
-                    }
-
-                    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                        openInBrowser(r.getUrl().toString());
-                        return true;
-                    }
-
-                    @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                        openInBrowser(url);
-                        return true;
-                    }
-                });
-
+                closePopupWebView();
+                popupWebView = new WebView(MainActivity.this);
+                configurePopupWebView(popupWebView);
                 WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
-                transport.setWebView(popup);
+                transport.setWebView(popupWebView);
                 resultMsg.sendToTarget();
+                root.addView(popupWebView, new FrameLayout.LayoutParams(-1, -1));
                 return true;
             }
 
@@ -173,7 +157,8 @@ public class MainActivity extends Activity {
                 }
                 customView = view;
                 customViewCallback = callback;
-                webView.setVisibility(View.GONE);
+                customViewOwner = owner;
+                owner.setVisibility(View.GONE);
                 root.setPadding(0, 0, 0, 0);
                 root.addView(customView, new FrameLayout.LayoutParams(-1, -1));
                 getWindow().getDecorView().setSystemUiVisibility(
@@ -192,47 +177,71 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = cb;
-                try { startActivityForResult(p.createIntent(), FILE_CHOOSER); }
-                catch (Exception e) { fileCallback = null; cb.onReceiveValue(null); }
+                try {
+                    startActivityForResult(p.createIntent(), FILE_CHOOSER);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    cb.onReceiveValue(null);
+                }
+                return true;
+            }
+        };
+    }
+
+    private void configurePopupWebView(WebView popup) {
+        WebSettings ps = popup.getSettings();
+        ps.setJavaScriptEnabled(true);
+        ps.setCacheMode(WebSettings.LOAD_DEFAULT);
+        ps.setDomStorageEnabled(true);
+        ps.setDatabaseEnabled(true);
+        ps.setAllowFileAccess(false);
+        ps.setAllowContentAccess(true);
+        ps.setLoadsImagesAutomatically(true);
+        ps.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        ps.setOffscreenPreRaster(false);
+        ps.setMediaPlaybackRequiresUserGesture(false);
+        ps.setSupportZoom(false);
+        ps.setBuiltInZoomControls(false);
+        ps.setDisplayZoomControls(false);
+        ps.setLoadWithOverviewMode(false);
+        ps.setUseWideViewPort(false);
+
+        String ua = webView.getSettings().getUserAgentString();
+        if (ua != null) ps.setUserAgentString(ua);
+
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        cm.setAcceptThirdPartyCookies(popup, true);
+
+        ps.setSupportMultipleWindows(true);
+        ps.setJavaScriptCanOpenWindowsAutomatically(true);
+        popup.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                String scheme = u.getScheme();
+                if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
+                return true;
+            }
+
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                if (url.startsWith("http://") || url.startsWith("https://")) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
                 return true;
             }
         });
-
-        webView.setDownloadListener((url,userAgent,contentDisposition,mimeType,contentLength) -> {
-            try {
-                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                req.setMimeType(mimeType);
-                req.addRequestHeader("User-Agent", userAgent);
-                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                String file = URLUtil.guessFileName(url, contentDisposition, mimeType);
-                req.setTitle(file);
-                ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
-                Toast.makeText(this, "Download started", Toast.LENGTH_SHORT).show();
-            } catch (Exception e) {
-                Toast.makeText(this, "Download failed", Toast.LENGTH_SHORT).show();
-            }
-        });
+        popup.setWebChromeClient(createChromeClient(popup));
     }
 
-    private void showPopupFullscreen(View view, WebChromeClient.CustomViewCallback callback, WebView popup) {
-        if (customView != null) {
-            callback.onCustomViewHidden();
-            return;
-        }
-        customView = view;
-        customViewCallback = callback;
-        popup.setVisibility(View.GONE);
-        root.setPadding(0, 0, 0, 0);
-        root.addView(customView, new FrameLayout.LayoutParams(-1, -1));
-        getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_FULLSCREEN |
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-        );
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+    private void closePopupWebView() {
+        if (popupWebView == null) return;
+        if (customViewOwner == popupWebView && customView != null) exitFullscreen();
+        root.removeView(popupWebView);
+        popupWebView.stopLoading();
+        popupWebView.loadUrl("about:blank");
+        popupWebView.removeAllViews();
+        popupWebView.destroy();
+        popupWebView = null;
     }
 
     private void exitFullscreen() {
@@ -243,7 +252,9 @@ public class MainActivity extends Activity {
             customViewCallback.onCustomViewHidden();
             customViewCallback = null;
         }
-        webView.setVisibility(View.VISIBLE);
+        WebView owner = customViewOwner;
+        customViewOwner = null;
+        if (owner != null) owner.setVisibility(View.VISIBLE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         if (Build.VERSION.SDK_INT >= 21) root.requestApplyInsets();
@@ -252,6 +263,7 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (customView != null) { exitFullscreen(); return; }
+        if (popupWebView != null) { closePopupWebView(); return; }
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
@@ -267,6 +279,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (customView != null) exitFullscreen();
+        closePopupWebView();
         if (webView != null) {
             webView.stopLoading();
             webView.loadUrl("about:blank");
