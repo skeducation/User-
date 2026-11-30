@@ -6,30 +6,39 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
     private static final String HOME = "https://himapps000122.vercel.app/";
     private WebView webView;
+    private FrameLayout root;
+    private View fullscreenView;
+    private WebChromeClient.CustomViewCallback fullscreenCallback;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        View root = findViewById(R.id.root);
+        root = findViewById(R.id.root);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             getWindow().setStatusBarColor(Color.WHITE);
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         }
         root.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (fullscreenView != null) return insets;
             int topInset;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 topInset = insets.getInsets(WindowInsets.Type.statusBars()).top;
@@ -47,6 +56,8 @@ public class MainActivity extends Activity {
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.setFocusable(true);
+        webView.setFocusableInTouchMode(true);
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -56,11 +67,11 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        // Some video pages serve their player/media over HTTP from an HTTPS page.
+        // Allow mixed media so the WebView does not silently block those streams.
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setBlockNetworkImage(false);
-        // Some video sites disable playback when Android WebView identifies itself with the "wv" token.
-        // Keep Chromium/WebView capabilities while presenting a normal Chrome-compatible UA.
         String ua = s.getUserAgentString();
         if (ua != null) s.setUserAgentString(ua.replace("; wv", ""));
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
@@ -73,10 +84,40 @@ public class MainActivity extends Activity {
         cookies.setAcceptCookie(true);
         cookies.setAcceptThirdPartyCookies(webView, true);
 
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
-            // Keep downloads inside the app where possible; normal HTTP/HTTPS navigation remains in WebView.
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onShowCustomView(View view, CustomViewCallback callback) {
+                if (fullscreenView != null) {
+                    callback.onCustomViewHidden();
+                    return;
+                }
+                fullscreenView = view;
+                fullscreenCallback = callback;
+                root.addView(fullscreenView, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER
+                ));
+                Window window = getWindow();
+                window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                fullscreenView.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_FULLSCREEN |
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                );
+                fullscreenView.requestFocus();
+            }
+
+            @Override public void onHideCustomView() {
+                exitFullscreen();
+            }
         });
+
+        // Do not install an empty DownloadListener: it can swallow direct media
+        // responses that WebView would otherwise handle normally.
+
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !isWebUrl(request.getUrl());
@@ -99,6 +140,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void exitFullscreen() {
+        if (fullscreenView == null) return;
+        View v = fullscreenView;
+        fullscreenView = null;
+        root.removeView(v);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        if (fullscreenCallback != null) {
+            WebChromeClient.CustomViewCallback cb = fullscreenCallback;
+            fullscreenCallback = null;
+            cb.onCustomViewHidden();
+        }
+        root.requestApplyInsets();
+        webView.requestFocus();
+    }
+
     @Override protected void onResume() {
         super.onResume();
         if (webView != null) webView.onResume();
@@ -115,11 +171,16 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
+        if (fullscreenView != null) {
+            exitFullscreen();
+            return;
+        }
         if (webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
 
     @Override protected void onDestroy() {
+        if (fullscreenView != null) exitFullscreen();
         if (webView != null) {
             webView.stopLoading();
             webView.setWebChromeClient(null);
