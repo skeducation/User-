@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(webView, true);
 
-        // Keep target=_blank HTTP/HTTPS navigation inside this same WebView.\n        // Avoid extra WebView instances that can slow or break media players.\n        s.setSupportMultipleWindows(false);\n        s.setJavaScriptCanOpenWindowsAutomatically(false);
+        // Support modern video players that open their player/stream in a popup.\n        // The popup WebView is created only when the page actually requests one.\n        s.setSupportMultipleWindows(true);\n        s.setJavaScriptCanOpenWindowsAutomatically(true);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -150,6 +150,54 @@ public class MainActivity extends Activity {
             }
         });
 
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                // Create a lightweight child WebView only for pages that explicitly request a new window.
+                WebView popup = new WebView(MainActivity.this);
+                WebSettings ps = popup.getSettings();
+                ps.setJavaScriptEnabled(true);
+                ps.setDomStorageEnabled(true);
+                ps.setDatabaseEnabled(true);
+                ps.setAllowFileAccess(false);
+                ps.setAllowContentAccess(true);
+                ps.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                ps.setMediaPlaybackRequiresUserGesture(false);
+                ps.setLoadsImagesAutomatically(true);
+                ps.setSupportZoom(false);
+                String pua = ps.getUserAgentString();
+                if (pua != null) ps.setUserAgentString(pua.replace("; wv", "").replace("Version/4.0 ", ""));
+                CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true);
+
+                popup.setWebViewClient(new WebViewClient() {
+                    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                        String scheme = r.getUrl().getScheme();
+                        if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) return false;
+                        try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) {}
+                        return true;
+                    }
+                    @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                        if (url.startsWith("http://") || url.startsWith("https://")) return false;
+                        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+                        return true;
+                    }
+                });
+
+                popup.setWebChromeClient(new WebChromeClient() {
+                    @Override public void onShowCustomView(View view, CustomViewCallback callback) {
+                        MainActivity.this.showPopupFullscreen(view, callback, popup);
+                    }
+                    @Override public void onHideCustomView() { MainActivity.this.exitFullscreen(); }
+                });
+
+                popup.setBackgroundColor(Color.BLACK);
+                root.addView(popup, new FrameLayout.LayoutParams(-1, -1));
+                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+                transport.setWebView(popup);
+                resultMsg.sendToTarget();
+                return true;
+            }
+        });
+
         webView.setDownloadListener((url,userAgent,contentDisposition,mimeType,contentLength) -> {
             try {
                 DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
@@ -164,6 +212,27 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Download failed", Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private void showPopupFullscreen(View view, WebChromeClient.CustomViewCallback callback, WebView popup) {
+        if (customView != null) {
+            callback.onCustomViewHidden();
+            return;
+        }
+        customView = view;
+        customViewCallback = callback;
+        popup.setVisibility(View.GONE);
+        root.setPadding(0, 0, 0, 0);
+        root.addView(customView, new FrameLayout.LayoutParams(-1, -1));
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_FULLSCREEN |
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        );
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
     }
 
     private void exitFullscreen() {
