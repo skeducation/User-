@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setLoadsImagesAutomatically(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        s.setOffscreenPreRaster(true);
+        s.setOffscreenPreRaster(false);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
@@ -75,8 +75,7 @@ public class MainActivity extends Activity {
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(webView, true);
 
-        s.setSupportMultipleWindows(true);
-        s.setJavaScriptCanOpenWindowsAutomatically(true);
+        // Keep target=_blank HTTP/HTTPS navigation inside this same WebView.\n        // Avoid extra WebView instances that can slow or break media players.\n        s.setSupportMultipleWindows(false);\n        s.setJavaScriptCanOpenWindowsAutomatically(false);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -119,14 +118,6 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
-            @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
-                WebView popup = new WebView(MainActivity.this);
-                configurePopupWebView(popup);
-                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
-                transport.setWebView(popup);
-                resultMsg.sendToTarget();
-                return true;
-            }
             @Override public void onShowCustomView(View view, CustomViewCallback callback) {
                 if (customView != null) {
                     callback.onCustomViewHidden();
@@ -173,49 +164,6 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Download failed", Toast.LENGTH_SHORT).show();
             }
         });
-    }
-
-    private void configurePopupWebView(WebView popup) {
-        popup.setBackgroundColor(Color.BLACK);
-        popup.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
-        WebSettings ps = popup.getSettings();
-        ps.setJavaScriptEnabled(true);
-        ps.setDomStorageEnabled(true);
-        ps.setDatabaseEnabled(true);
-        ps.setAllowContentAccess(true);
-        ps.setLoadsImagesAutomatically(true);
-        ps.setMediaPlaybackRequiresUserGesture(false);
-        ps.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        ps.setSupportZoom(false);
-        ps.setBuiltInZoomControls(false);
-        ps.setDisplayZoomControls(false);
-        ps.setSupportMultipleWindows(false);
-        ps.setJavaScriptCanOpenWindowsAutomatically(true);
-        ps.setCacheMode(WebSettings.LOAD_DEFAULT);
-        String ua = ps.getUserAgentString();
-        if (ua != null) ps.setUserAgentString(ua.replace("; wv", "").replace("Version/4.0 ", ""));
-        CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true);
-        popup.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                String scheme = r.getUrl().getScheme();
-                return !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme));
-            }
-            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                return !(url.startsWith("http://") || url.startsWith("https://"));
-            }
-        });
-        popup.setWebChromeClient(new WebChromeClient() {
-            @Override public void onShowCustomView(View view, CustomViewCallback callback) {
-                if (customView != null) { callback.onCustomViewHidden(); return; }
-                customView = view;
-                customViewCallback = callback;
-                popup.setVisibility(View.GONE);
-                root.addView(customView, new FrameLayout.LayoutParams(-1, -1));
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-            }
-            @Override public void onHideCustomView() { exitFullscreen(); }
-        });
-        root.addView(popup, new FrameLayout.LayoutParams(-1, -1));
     }
 
     private void exitFullscreen() {
