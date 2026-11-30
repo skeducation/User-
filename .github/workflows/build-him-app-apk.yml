@@ -1,4 +1,4 @@
-name: Build HIM APP APK
+name: Build HIM APP TWA APK
 on: [push]
 permissions:
   contents: write
@@ -11,7 +11,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
@@ -34,4 +34,4 @@ jobs:
         working-directory: android-wrapper
         run: |
           gh release delete him-app-latest --yes --cleanup-tag || true
-          gh release create him-app-latest app/build/outputs/apk/debug/app-debug.apk --title "HIM APP Latest APK" --notes "HIM APP Trusted Web Activity build with hidden site URL bar." --latest
+          gh release create him-app-latest app/build/outputs/apk/debug/app-debug.apk --title "HIM APP Latest TWA APK" --notes "HIM APP Trusted Web Activity build." --latest
