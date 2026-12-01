@@ -38,7 +38,6 @@ public class MainActivity extends Activity {
         geckoView = new GeckoView(this);
         geckoView.setBackgroundColor(Color.WHITE);
         geckoView.setViewBackend(GeckoView.BACKEND_SURFACE_VIEW);
-        geckoView.coverUntilFirstPaint(Color.WHITE);
 
         root.addView(geckoView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -113,9 +112,6 @@ public class MainActivity extends Activity {
 
     private void reloadSession() {
         runOnUiThread(() -> {
-            if (geckoView != null) {
-                geckoView.coverUntilFirstPaint(Color.WHITE);
-            }
             if (session != null && session.isOpen()) {
                 session.reload();
             }
