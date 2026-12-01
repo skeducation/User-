@@ -7,8 +7,8 @@ android {
         applicationId 'com.himapp'
         minSdk 24
         targetSdk 35
-        versionCode 10
-        versionName '10.0'
+        versionCode 11
+        versionName '11.0'
     }
     splits {
         abi {
@@ -22,8 +22,4 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-}
-
-dependencies {
-    implementation 'org.mozilla.geckoview:geckoview:142.0.20250827004350'
 }
