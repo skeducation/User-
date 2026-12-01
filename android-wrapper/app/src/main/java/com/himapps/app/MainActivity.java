@@ -5,7 +5,7 @@ import android.graphics.Color;
 import android.content.Intent;
 import android.net.Uri;
 
-import org.mozilla.geckoview.AllowOrDeny;
+import org.mozilla.geckoview.GeckoSession.NavigationDelegate.AllowOrDeny;
 import org.mozilla.geckoview.GeckoResult;
 import android.os.Bundle;
 import android.view.View;
@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
 
             @Override
             public GeckoResult<AllowOrDeny> onLoadRequest(
-                    GeckoSession session, LoadRequest request) {
+                    GeckoSession session, GeckoSession.NavigationDelegate.LoadRequest request) {
                 String uri = request.uri;
                 if (uri != null && (uri.startsWith("http://") || uri.startsWith("https://"))) {
                     String lower = uri.toLowerCase();
