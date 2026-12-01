@@ -2,11 +2,15 @@
     <style name="Theme.HIMAPP" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#6750A4</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:statusBarColor">#FFFFFF</item>
-        <item name="android:navigationBarColor">#FFFFFF</item>
-        <item name="android:windowBackground">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#090A12</item>
+        <item name="android:navigationBarColor">#090A12</item>
+    </style>
+    <style name="Theme.HIMAPP.TwaLauncher" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">#6750A4</item>
+        <item name="android:statusBarColor">#090A12</item>
+        <item name="android:navigationBarColor">#090A12</item>
     </style>
 </resources>

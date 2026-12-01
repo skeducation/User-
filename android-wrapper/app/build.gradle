@@ -10,20 +10,11 @@ android {
         versionCode 12
         versionName '12.0'
     }
-    splits {
-        abi {
-            enable true
-            reset()
-            include 'arm64-v8a'
-            universalApk false
-        }
-    }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+    buildTypes {
+        debug { debuggable true }
     }
 }
 
 dependencies {
-    implementation 'org.mozilla.geckoview:geckoview:142.0.20250827004350'
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'
 }
