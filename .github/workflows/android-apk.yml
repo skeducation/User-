@@ -22,8 +22,8 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
           sdkmanager --list_installed | grep -E 'platforms;android-35|build-tools;35' || true
-      - name: Download HIM APP icon
-        run: mkdir -p app/src/main/res/drawable-nodpi && curl -L --fail -o app/src/main/res/drawable-nodpi/him_app_icon.webp https://raw.githubusercontent.com/skeducation/User-/main/icons/him-app-icon.webp
+      - name: Prepare HIM APP icon
+        run: mkdir -p app/src/main/res/drawable-nodpi && cp icons/him-app-icon.webp app/src/main/res/drawable-nodpi/him_app_icon.webp
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
