@@ -17,14 +17,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-      - name: Build Gecko APK
+      - name: Build optimized Gecko APK
         working-directory: android-wrapper
         run: gradle :app:assembleDebug --no-daemon
+      - name: Show APK size
+        working-directory: android-wrapper
+        run: ls -lh app/build/outputs/apk/debug/
       - name: Verify APK
         working-directory: android-wrapper
-        run: $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
-      - name: Upload APK
+        run: $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+      - name: Upload optimized APK
         uses: actions/upload-artifact@v4
         with:
-          name: HIM-APP-GECKO-APK
-          path: android-wrapper/app/build/outputs/apk/debug/app-debug.apk
+          name: HIM-APP-GECKO-ARM64-APK
+          path: android-wrapper/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
