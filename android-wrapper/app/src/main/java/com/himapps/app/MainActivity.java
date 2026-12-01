@@ -8,14 +8,15 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 
 import org.mozilla.geckoview.GeckoRuntime;
+import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoSessionSettings;
 import org.mozilla.geckoview.GeckoView;
 
 public class MainActivity extends Activity {
     private static final String HOME = "https://himapps000122.vercel.app/";
+    private static GeckoRuntime runtime;
 
-    private GeckoRuntime runtime;
     private GeckoSession session;
     private GeckoView geckoView;
     private boolean canGoBack;
@@ -26,17 +27,30 @@ public class MainActivity extends Activity {
 
         getWindow().setStatusBarColor(Color.WHITE);
         getWindow().setNavigationBarColor(Color.WHITE);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
 
         FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.WHITE);
+
         geckoView = new GeckoView(this);
+        geckoView.setBackgroundColor(Color.WHITE);
         geckoView.setViewBackend(GeckoView.BACKEND_SURFACE_VIEW);
+        geckoView.coverUntilFirstPaint(Color.WHITE);
+
         root.addView(geckoView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
-        runtime = GeckoRuntime.create(this);
+        if (runtime == null) {
+            GeckoRuntimeSettings runtimeSettings = new GeckoRuntimeSettings.Builder()
+                    .debugLogging(false)
+                    .build();
+            runtime = GeckoRuntime.create(this, runtimeSettings);
+        }
 
         GeckoSessionSettings settings = new GeckoSessionSettings.Builder()
                 .allowJavascript(true)
@@ -76,7 +90,8 @@ public class MainActivity extends Activity {
                 } else {
                     getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
                     getWindow().getDecorView().setSystemUiVisibility(
-                            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+                            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                                    | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
                 }
             }
 
@@ -98,6 +113,9 @@ public class MainActivity extends Activity {
 
     private void reloadSession() {
         runOnUiThread(() -> {
+            if (geckoView != null) {
+                geckoView.coverUntilFirstPaint(Color.WHITE);
+            }
             if (session != null && session.isOpen()) {
                 session.reload();
             }
@@ -134,10 +152,6 @@ public class MainActivity extends Activity {
         if (session != null) {
             session.close();
             session = null;
-        }
-        if (runtime != null) {
-            runtime.shutdown();
-            runtime = null;
         }
         super.onDestroy();
     }
