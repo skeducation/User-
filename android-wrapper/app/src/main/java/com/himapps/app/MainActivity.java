@@ -1,12 +1,9 @@
 package com.himapps.app;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
-import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
@@ -17,9 +14,11 @@ import org.mozilla.geckoview.GeckoView;
 
 public class MainActivity extends Activity {
     private static final String HOME = "https://himapps000122.vercel.app/";
+
     private GeckoRuntime runtime;
     private GeckoSession session;
     private GeckoView geckoView;
+    private boolean canGoBack;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -32,7 +31,9 @@ public class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         geckoView = new GeckoView(this);
         geckoView.setViewBackend(GeckoView.BACKEND_SURFACE_VIEW);
-        root.addView(geckoView, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(geckoView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
         runtime = GeckoRuntime.create(this);
@@ -46,18 +47,15 @@ public class MainActivity extends Activity {
                 .build();
 
         session = new GeckoSession(settings);
+
         session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
             @Override
-            public boolean onLoadRequest(GeckoSession session, LoadRequest request) {
-                Uri uri = request.uri;
-                String scheme = uri.getScheme();
-                if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
-                    return false;
-                }
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                } catch (Exception ignored) {}
-                return true;
+            public void onCanGoBack(GeckoSession session, boolean value) {
+                canGoBack = value;
+            }
+
+            @Override
+            public void onCanGoForward(GeckoSession session, boolean value) {
             }
         });
 
@@ -100,17 +98,15 @@ public class MainActivity extends Activity {
 
     private void reloadSession() {
         runOnUiThread(() -> {
-            if (session != null) {
-                try {
-                    session.loadUri(HOME);
-                } catch (Exception ignored) {}
+            if (session != null && session.isOpen()) {
+                session.reload();
             }
         });
     }
 
     @Override
     public void onBackPressed() {
-        if (session != null && session.canGoBack()) {
+        if (session != null && canGoBack) {
             session.goBack();
         } else {
             super.onBackPressed();
@@ -120,12 +116,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (session != null) session.setActive(true);
+        if (session != null) {
+            session.setActive(true);
+        }
     }
 
     @Override
     protected void onPause() {
-        if (session != null) session.setActive(true);
+        if (session != null) {
+            session.setActive(false);
+        }
         super.onPause();
     }
 
@@ -134,6 +134,10 @@ public class MainActivity extends Activity {
         if (session != null) {
             session.close();
             session = null;
+        }
+        if (runtime != null) {
+            runtime.shutdown();
+            runtime = null;
         }
         super.onDestroy();
     }
