@@ -9,8 +9,9 @@
         android:icon="@drawable/him_app_icon"
         android:roundIcon="@drawable/him_app_icon">
         <activity
-            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
-            android:exported="true">
+            android:name="com.himapps.app.HimTwaLauncherActivity"
+            android:exported="true"
+            android:theme="@style/Theme.HIMAPP.TwaLauncher">
             <meta-data
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"
                 android:value="https://himapps000122.vercel.app/" />
