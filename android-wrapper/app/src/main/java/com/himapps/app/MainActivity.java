@@ -2,6 +2,11 @@ package com.himapps.app;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.content.Intent;
+import android.net.Uri;
+
+import org.mozilla.geckoview.AllowOrDeny;
+import org.mozilla.geckoview.GeckoResult;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -48,18 +53,44 @@ public class MainActivity extends Activity {
         GeckoSessionSettings settings = new GeckoSessionSettings.Builder()
                 .allowJavascript(true)
                 .viewportMode(GeckoSessionSettings.VIEWPORT_MODE_MOBILE)
-                .displayMode(GeckoSessionSettings.DISPLAY_MODE_STANDALONE)
-                .suspendMediaWhenInactive(false)
-                .useTrackingProtection(false)
-                .build();
+                .displayMode(GeckoSessionSettings.DISPLAY        session = new GeckoSession(settings);
 
-        session = new GeckoSession(settings);
         session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
-            @Override public void onCanGoBack(GeckoSession session, boolean value) { canGoBack = value; }
-            @Override public void onCanGoForward(GeckoSession session, boolean value) {}
+            @Override
+            public void onCanGoBack(GeckoSession session, boolean value) {
+                canGoBack = value;
+            }
+
+            @Override
+            public void onCanGoForward(GeckoSession session, boolean value) {
+            }
+
+            @Override
+            public GeckoResult<AllowOrDeny> onLoadRequest(
+                    GeckoSession session, LoadRequest request) {
+                String uri = request.uri;
+                if (uri != null && (uri.startsWith("http://") || uri.startsWith("https://"))) {
+                    String lower = uri.toLowerCase();
+                    if (lower.contains(".mp4") || lower.contains(".m3u8")
+                            || lower.contains("youtube.com/watch")
+                            || lower.contains("youtu.be/")
+                            || lower.contains("video")) {
+                        try {
+                            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(uri));
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(intent);
+                            return GeckoResult.fromValue(AllowOrDeny.DENY);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+                return GeckoResult.fromValue(AllowOrDeny.ALLOW);
+            }
         });
+
         session.setContentDelegate(new GeckoSession.ContentDelegate() {
-            @Override public void onFullScreen(GeckoSession session, boolean fullScreen) {
+            @Override
+            public void onFullScreen(GeckoSession session, boolean fullScreen) {
                 if (fullScreen) {
                     getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                             WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -73,7 +104,11 @@ public class MainActivity extends Activity {
                             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
                 }
             }
+
             @Override public void onCrash(GeckoSession session) { reloadSession(); }
+            @Override public void onKill(GeckoSession session) { reloadSession(); }
+        });
+(GeckoSession session) { reloadSession(); }
             @Override public void onKill(GeckoSession session) { reloadSession(); }
         });
 
