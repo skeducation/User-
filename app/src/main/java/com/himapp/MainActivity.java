@@ -3,6 +3,7 @@ package com.himapp;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
+import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -14,6 +15,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import androidx.browser.customtabs.CustomTabsIntent;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -23,6 +25,7 @@ import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
     private static final String HOME = "https://himapps000122.vercel.app/";
+    private static final String APP_HOST = "himapps000122.vercel.app";
     private WebView webView;
     private FrameLayout root;
     private View fullscreenView;
@@ -121,11 +124,17 @@ public class MainActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !isWebUrl(request.getUrl());
+                Uri uri = request.getUrl();
+                if (isInternalAppUrl(uri)) return false;
+                openExternalUrl(uri);
+                return true;
             }
 
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                return !isWebUrl(Uri.parse(url));
+                Uri uri = Uri.parse(url);
+                if (isInternalAppUrl(uri)) return false;
+                openExternalUrl(uri);
+                return true;
             }
 
             @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
@@ -136,9 +145,11 @@ public class MainActivity extends Activity {
                 super.onReceivedHttpError(view, request, errorResponse);
             }
 
-            private boolean isWebUrl(Uri uri) {
+            private boolean isInternalAppUrl(Uri uri) {
                 String scheme = uri.getScheme();
-                return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+                String host = uri.getHost();
+                return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                        && host != null && APP_HOST.equalsIgnoreCase(host);
             }
         });
 
@@ -146,6 +157,28 @@ public class MainActivity extends Activity {
             webView.loadUrl(HOME);
         } else {
             webView.restoreState(savedInstanceState);
+        }
+    }
+
+    // Open off-site learning/video pages in Chrome-powered Custom Tabs.
+    // The HIMAPP shell itself remains in the native app WebView.
+    private void openExternalUrl(Uri uri) {
+        String scheme = uri.getScheme();
+        if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+            try {
+                CustomTabsIntent tabs = new CustomTabsIntent.Builder()
+                        .setShowTitle(true)
+                        .build();
+                tabs.launchUrl(this, uri);
+                return;
+            } catch (Exception ignored) {
+                // Fall through to the system browser.
+            }
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+        } catch (Exception ignored) {
+            // Unsupported external scheme.
         }
     }
 
