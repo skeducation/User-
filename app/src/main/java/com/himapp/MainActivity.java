@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
 
@@ -68,16 +69,22 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
+        // Keep HTML5 playback inline and allow player controls to enter native fullscreen.
         s.setMediaPlaybackRequiresUserGesture(false);
-        // Some video pages serve their player/media over HTTP from an HTTPS page.
-        // Allow mixed media so the WebView does not silently block those streams.
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        // Compatibility mode permits only mixed content WebView considers safe; unlike
+        // ALWAYS_ALLOW it does not indiscriminately enable insecure active content.
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            s.setOffscreenPreRaster(true);
+            s.setSafeBrowsingEnabled(true);
+        }
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setBlockNetworkImage(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setLoadsImagesAutomatically(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
+        s.setLoadsImagesAutomatically(true);
         // Keep popup/new-window navigation in the same WebView. This preserves the page/player
         // context instead of creating a second WebView with different media state.
         s.setSupportMultipleWindows(false);
@@ -119,8 +126,8 @@ public class MainActivity extends Activity {
                 return !isWebUrl(Uri.parse(url));
             }
 
-            @Override public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                super.onReceivedError(view, errorCode, description, failingUrl);
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                super.onReceivedError(view, request, error);
             }
 
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse errorResponse) {
