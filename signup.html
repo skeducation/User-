@@ -51,7 +51,7 @@ async function afterGoogle(u){
   showForm(u);
 }
 const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
-async $("gBtn").onclick=async()=>{
+$("gBtn").onclick=async()=>{
   if(!await waitAuth()){toast("⚠️ Could not connect. Check internet and reload.","error");return}
   const b=$("gBtn");b.disabled=true;
   try{
