@@ -67,21 +67,22 @@ document.addEventListener("DOMContentLoaded",async function(){
    }finally{existingKeyBtn.disabled=false}
  };
  async function showPlans(){
-   root.innerHTML='<section class="page-card vip-flow-card"><h2>👑 Choose Subscription Plan</h2><p class="vip-flow-sub">Is site ka plan aur All VIP Access plan yahan available hain.</p><div id="vipPlans" class="vip-plan-list">Loading plans…</div><button class="secondary" id="backNotice">← Back</button></section>';
+   root.innerHTML='<section class="page-card vip-flow-card"><h2>👑 Choose Subscription Plan</h2><p class="vip-flow-sub">Is page par sirf isi access type ka plan dikhega.</p><div id="vipPlans" class="vip-plan-list">Loading plans…</div><button class="secondary" id="backNotice">← Back</button></section>';
    document.getElementById("backNotice").onclick=()=>location.reload();
    try{
      cfg=await call({action:"config"});
      const allPlans=Array.isArray(cfg.subscriptions)?cfg.subscriptions:[];
      const activePlans=allPlans.filter(p=>p&&p.active!==false);
      const specialPlans=activePlans.filter(p=>p.scope==="special"&&String(p.apkId||"")===apkId);
-     // Special-site rule: when this site has an active Special Site plan,
-     // show ONLY that site's Special Site plan(s). Never mix 1 Site/All VIP
-     // plans or another site's Special Site plans into this page.
+     // Exact access matrix:
+     // Special site -> only its Special plan(s).
+     // All VIP Access -> only All VIP plan(s).
+     // Every other single site -> only its matching One Site plan(s).
      const plans=scope==="all"
        ? activePlans.filter(p=>p.scope==="all")
        : specialPlans.length
          ? specialPlans
-         : activePlans.filter(p=>(p.scope==="single"&&String(p.apkId||"")===apkId)||p.scope==="all");
+         : activePlans.filter(p=>p.scope==="single"&&String(p.apkId||"")===apkId);
      plans.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
      const el=document.getElementById("vipPlans");
      if(!plans.length){el.innerHTML='<div class="vip-empty">No active VIP plan is available right now.</div>';return}
