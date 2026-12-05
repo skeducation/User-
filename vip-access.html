@@ -82,7 +82,7 @@ document.addEventListener("DOMContentLoaded",async function(){
        ? activePlans.filter(p=>p.scope==="all")
        : specialPlans.length
          ? specialPlans
-         : activePlans.filter(p=>p.scope==="single"&&String(p.apkId||"")===apkId);
+         : activePlans.filter(p=>p.scope==="single");
      plans.sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0));
      const el=document.getElementById("vipPlans");
      if(!plans.length){el.innerHTML='<div class="vip-empty">No active VIP plan is available right now.</div>';return}
