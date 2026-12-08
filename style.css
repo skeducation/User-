@@ -1744,3 +1744,43 @@ html[data-theme] .him-theme-option.selected{
   border-color:var(--brand1)!important;
   background:color-mix(in srgb,var(--brand1) 12%,var(--surface))!important;
 }
+
+
+/* HIM APP — neon theme palette system */
+:root[data-theme="neon-green"],:root[data-theme="neon-pink"],:root[data-theme="neon-yellow"],:root[data-theme="neon-red"],:root[data-theme="neon-orange"],:root[data-theme="neon-blue"],:root[data-theme="neon-silver"],:root[data-theme="neon-gold"],:root[data-theme="neon-purple"],:root[data-theme="neon-violet"],:root[data-theme="neon-indigo"],:root[data-theme="neon-cyan"],:root[data-theme="neon-teal"],:root[data-theme="neon-lime"],:root[data-theme="neon-rose"],:root[data-theme="neon-coral"],:root[data-theme="neon-mint"],:root[data-theme="neon-ice"],:root[data-theme="neon-copper"],:root[data-theme="neon-aurora"]{
+ --bg:#07111d;--surface:#0d1b2a;--surface2:#13263a;--line:#27415b;--text:#f1f7ff;--muted:#a1b5ca;
+ --brand-grad:linear-gradient(135deg,var(--brand1),var(--brand2));
+ --shadow:0 0 0 1px color-mix(in srgb,var(--brand1) 16%,transparent),0 8px 28px color-mix(in srgb,var(--brand1) 12%,transparent);
+}
+:root[data-theme="neon-green"]{--brand1:#00f5a0;--brand2:#00c878;--brand3:#00f5a0;--bg:#061b16;--surface:#0b2921;--surface2:#10382d;--line:#1e6650;--text:#e4fff5;--muted:#9ddcc5;}
+:root[data-theme="neon-pink"]{--brand1:#ff4fa3;--brand2:#ed2685;--brand3:#ff4fa3;--bg:#200817;--surface:#321026;--surface2:#421533;--line:#79305b;--text:#fff0f8;--muted:#e6a8c9;}
+:root[data-theme="neon-yellow"]{--brand1:#ffe600;--brand2:#e6c900;--brand3:#ffe600;--bg:#211d05;--surface:#342e08;--surface2:#46400c;--line:#81721c;--text:#fffce5;--muted:#e8d98a;}
+:root[data-theme="neon-red"]{--brand1:#ff4057;--brand2:#e51d3d;--brand3:#ff4057;--bg:#20070b;--surface:#310d13;--surface2:#42121b;--line:#762333;--text:#fff0f2;--muted:#e7a0aa;}
+:root[data-theme="neon-orange"]{--brand1:#ff8a00;--brand2:#ef6500;--brand3:#ff8a00;--bg:#211104;--surface:#351b08;--surface2:#48240b;--line:#814516;--text:#fff4e8;--muted:#e8b98d;}
+:root[data-theme="neon-blue"]{--brand1:#25baff;--brand2:#168de0;--brand3:#25baff;--bg:#061725;--surface:#0b2538;--surface2:#10334c;--line:#205f88;--text:#eaf8ff;--muted:#9bcce8;}
+:root[data-theme="neon-silver"]{--brand1:#c7d2e0;--brand2:#94a3b8;--brand3:#c7d2e0;--bg:#111820;--surface:#1b2632;--surface2:#263341;--line:#52677d;--text:#f2f6fb;--muted:#b4c1cf;}
+:root[data-theme="neon-gold"]{--brand1:#ffd166;--brand2:#e8a900;--brand3:#ffd166;--bg:#201704;--surface:#332609;--surface2:#45340c;--line:#80601b;--text:#fff8e6;--muted:#e8cf91;}
+:root[data-theme="neon-purple"]{--brand1:#b66bff;--brand2:#9144ec;--brand3:#b66bff;--bg:#160922;--surface:#251037;--surface2:#32164b;--line:#60308a;--text:#f8edff;--muted:#d0a9ec;}
+:root[data-theme="neon-violet"]{--brand1:#8b5cf6;--brand2:#6d3de0;--brand3:#8b5cf6;--bg:#100a24;--surface:#1d1238;--surface2:#2b1b50;--line:#50358a;--text:#f4efff;--muted:#bca9e9;}
+:root[data-theme="neon-indigo"]{--brand1:#6677ff;--brand2:#4658e8;--brand3:#6677ff;--bg:#0a0e27;--surface:#151a3e;--surface2:#202653;--line:#414b91;--text:#eef0ff;--muted:#aab2ed;}
+:root[data-theme="neon-cyan"]{--brand1:#00e5ff;--brand2:#00b8d4;--brand3:#00e5ff;--bg:#041b20;--surface:#082c33;--surface2:#0d3d46;--line:#1b6975;--text:#e8fdff;--muted:#98dfe6;}
+:root[data-theme="neon-teal"]{--brand1:#00d6c2;--brand2:#00a995;--brand3:#00d6c2;--bg:#041d1b;--surface:#0a302d;--surface2:#10413d;--line:#1d766e;--text:#e8fffc;--muted:#9ddbd4;}
+:root[data-theme="neon-lime"]{--brand1:#b7f000;--brand2:#8dbd00;--brand3:#b7f000;--bg:#151d04;--surface:#263307;--surface2:#35450a;--line:#607d17;--text:#f7ffe5;--muted:#c9df91;}
+:root[data-theme="neon-rose"]{--brand1:#ff6f91;--brand2:#e84c70;--brand3:#ff6f91;--bg:#210910;--surface:#35121c;--surface2:#471927;--line:#803347;--text:#fff0f4;--muted:#e7a6b8;}
+:root[data-theme="neon-coral"]{--brand1:#ff786b;--brand2:#ed594b;--brand3:#ff786b;--bg:#210b08;--surface:#351510;--surface2:#481e18;--line:#803d34;--text:#fff1ee;--muted:#e7b0a6;}
+:root[data-theme="neon-mint"]{--brand1:#61f2b5;--brand2:#36d895;--brand3:#61f2b5;--bg:#071b14;--surface:#0e2e22;--surface2:#15402f;--line:#286d50;--text:#edfff6;--muted:#a9e5c9;}
+:root[data-theme="neon-ice"]{--brand1:#9be7ff;--brand2:#5dc7ee;--brand3:#9be7ff;--bg:#0b1921;--surface:#142a36;--surface2:#1d3b4b;--line:#396a84;--text:#effbff;--muted:#b7d9e8;}
+:root[data-theme="neon-copper"]{--brand1:#d99155;--brand2:#b66a32;--brand3:#d99155;--bg:#1d1009;--surface:#2e1b10;--surface2:#402716;--line:#754a2a;--text:#fff4e9;--muted:#d7b28f;}
+:root[data-theme="neon-aurora"]{--brand1:#53f0d1;--brand2:#9d6bff;--brand3:#53f0d1;--bg:#091522;--surface:#12233a;--surface2:#1c3150;--line:#395a88;--text:#edfbff;--muted:#a8c7e8;}
+:root[data-theme="system-dark"]{--brand1:#4f9cff;--brand2:#286cce;--brand3:#4f9cff;--bg:#07111d;--surface:#0d1b2a;--surface2:#13263a;--line:#27415b;--text:#f1f7ff;--muted:#a1b5ca}
+:root[data-theme="system-light"]{--brand1:#286cce;--brand2:#1654a8;--brand3:#286cce;--bg:#eaf1f8;--surface:#f5f9ff;--surface2:#e1ebf6;--line:#c4d5e8;--text:#122338;--muted:#526a83}
+:root[data-theme^="neon-"] body,:root[data-theme^="neon-"] .app{background:var(--bg);color:var(--text)}
+:root[data-theme^="neon-"] .topbar,:root[data-theme^="neon-"] .bottom-nav{background:color-mix(in srgb,var(--surface) 96%,transparent);border-color:var(--line);box-shadow:0 0 18px color-mix(in srgb,var(--brand1) 10%,transparent)}
+:root[data-theme^="neon-"] button:not(.course-card),:root[data-theme^="neon-"] input,:root[data-theme^="neon-"] select,:root[data-theme^="neon-"] textarea{accent-color:var(--brand1)}
+:root[data-theme^="neon-"] .primary,:root[data-theme^="neon-"] .mbtn,:root[data-theme^="neon-"] .tq-big{background:var(--brand-grad);box-shadow:0 0 18px color-mix(in srgb,var(--brand1) 22%,transparent)}
+:root[data-theme^="neon-"] .feature,:root[data-theme^="neon-"] .page-card,:root[data-theme^="neon-"] .login-card,:root[data-theme^="neon-"] .chat-window,:root[data-theme^="neon-"] .modal,:root[data-theme^="neon-"] .sheet{background:var(--surface);color:var(--text);border-color:var(--line)}
+:root[data-theme^="neon-"] .feature .ico,:root[data-theme^="neon-"] .nav-item.active{color:var(--brand1)}
+/* Keep course/site cards on their existing neutral styling across theme changes. */
+:root[data-theme^="neon-"] .course-card{background:#12161f;color:#eaedf4;border-color:#242a38}
+:root[data-theme^="neon-"] .course-card .course-info,:root[data-theme^="neon-"] .course-card .pill{color:inherit}
+:root[data-theme^="neon-"] .course-card .pill{background:#181d28;border-color:#242a38}
