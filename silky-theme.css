@@ -2162,3 +2162,90 @@ body.free-batches-neon .acard:hover{
 
 /* Make site names clearly bold throughout batch, favourite and profile lists. */
 .a-info h3{font-weight:900!important;}
+
+
+/* ===== HIM APP: NEON + ELECTRIC SILKY GLASS FOR EVERY PALETTE ===== */
+html[data-theme^="neon-"]{color-scheme:dark}
+html[data-theme^="neon-"] body{
+  background:
+    radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--brand1) 15%,transparent),transparent 34%),
+    radial-gradient(ellipse at 100% 16%,color-mix(in srgb,var(--brand2) 13%,transparent),transparent 36%),
+    linear-gradient(145deg,var(--bg),color-mix(in srgb,var(--surface) 72%,var(--bg)))!important;
+  color:var(--text)!important;
+}
+html[data-theme^="neon-"] .topbar,
+html[data-theme^="neon-"] .bottom-nav,
+html[data-theme^="neon-"] .drawer,
+html[data-theme^="neon-"] .home-theme-menu,
+html[data-theme^="neon-"] .page-card,
+html[data-theme^="neon-"] .pf-card,
+html[data-theme^="neon-"] .pf-stats,
+html[data-theme^="neon-"] .pf-row,
+html[data-theme^="neon-"] .pf-tile,
+html[data-theme^="neon-"] .feature,
+html[data-theme^="neon-"] .chat-window,
+html[data-theme^="neon-"] .chat-side,
+html[data-theme^="neon-"] .messages,
+html[data-theme^="neon-"] .ts-class,
+html[data-theme^="neon-"] .ts-sub,
+html[data-theme^="neon-"] .ts-test,
+html[data-theme^="neon-"] .group-note,
+html[data-theme^="neon-"] .banner,
+html[data-theme^="neon-"] .banner-slide,
+html[data-theme^="neon-"] .him-theme-picker,
+html[data-theme^="neon-"] .him-theme-option{
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--surface) 91%,var(--brand1) 9%),
+    color-mix(in srgb,var(--surface) 96%,var(--brand2) 4%))!important;
+  color:var(--text)!important;
+  border-color:color-mix(in srgb,var(--brand1) 30%,var(--line))!important;
+  box-shadow:0 10px 28px color-mix(in srgb,var(--brand1) 10%,transparent),
+    inset 0 1px 0 color-mix(in srgb,var(--text) 9%,transparent)!important;
+}
+html[data-theme^="neon-"] .topbar,
+html[data-theme^="neon-"] .bottom-nav{
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
+html[data-theme^="neon-"] .primary,
+html[data-theme^="neon-"] button.primary,
+html[data-theme^="neon-"] .a-dl,
+html[data-theme^="neon-"] .nav-item.active,
+html[data-theme^="neon-"] .feature .ico{
+  background:linear-gradient(115deg,var(--brand1),var(--brand2),var(--brand1))!important;
+  background-size:220% 100%!important;
+  color:#07111d!important;
+  border:1px solid color-mix(in srgb,var(--brand1) 75%,white)!important;
+  box-shadow:0 0 16px color-mix(in srgb,var(--brand1) 26%,transparent),
+    inset 0 1px 0 rgba(255,255,255,.35)!important;
+}
+html[data-theme^="neon-"] input,
+html[data-theme^="neon-"] textarea,
+html[data-theme^="neon-"] select,
+html[data-theme^="neon-"] .search,
+html[data-theme^="neon-"] .chat-compose input{
+  background:linear-gradient(145deg,var(--surface2),color-mix(in srgb,var(--surface2) 90%,var(--brand1) 10%))!important;
+  color:var(--text)!important;
+  border:1px solid color-mix(in srgb,var(--brand1) 34%,var(--line))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 5px 18px rgba(0,0,0,.12)!important;
+}
+html[data-theme^="neon-"] .icon-btn,
+html[data-theme^="neon-"] .secondary,
+html[data-theme^="neon-"] .drawer-link,
+html[data-theme^="neon-"] .date-sep,
+html[data-theme^="neon-"] .pill{
+  background:linear-gradient(145deg,var(--surface2),var(--surface))!important;
+  color:var(--text)!important;
+  border:1px solid color-mix(in srgb,var(--brand1) 30%,var(--line))!important;
+  box-shadow:0 4px 14px color-mix(in srgb,var(--brand1) 9%,transparent)!important;
+}
+html[data-theme^="neon-"] .sk-theme-toggle svg{
+  display:block!important;width:22px!important;height:22px!important;
+  stroke:var(--brand1)!important;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--brand1) 65%,transparent));
+}
+html[data-theme^="neon-"] .him-theme-option.selected{
+  border-color:var(--brand1)!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--brand1) 22%,transparent),
+    0 0 20px color-mix(in srgb,var(--brand1) 20%,transparent)!important;
+}
+/* Course/site tiles intentionally retain their neutral card treatment. */
