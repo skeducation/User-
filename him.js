@@ -505,14 +505,12 @@ function shareUrl(){
   return testDb ? withTimeout(testDb.ref("settings/domain").once("value")).then(s=>s.val()||location.origin).catch(()=>location.origin) : Promise.resolve(location.origin);
 }
 
-const HIM_THEMES=["neon-green","neon-pink","neon-yellow","neon-red","neon-orange","neon-blue","neon-silver","neon-gold","neon-purple","neon-violet","neon-indigo","neon-cyan","neon-teal","neon-lime","neon-rose","neon-coral","neon-mint","neon-ice","neon-copper","neon-aurora","system"];
-function resolveTheme(t){if(t==="system")return window.matchMedia&&window.matchMedia("(prefers-color-scheme:dark)").matches?"system-dark":"system-light";return t||"neon-blue";}
-function applyTheme(t,save){const chosen=HIM_THEMES.includes(t)?t:"neon-blue";if(save)localStorage.setItem("him_theme",chosen);document.documentElement.dataset.theme=resolveTheme(chosen);document.documentElement.dataset.themeName=chosen;updateThemeButtons();if(window.tgSyncColors)window.tgSyncColors();}
-function themeInit(){const saved=localStorage.getItem("him_theme");applyTheme(saved&&HIM_THEMES.includes(saved)?saved:"neon-blue",false);}
+const HIM_THEMES=["neon-green","neon-pink","neon-yellow","neon-red","neon-orange","neon-blue","neon-silver","neon-gold","neon-purple","neon-violet","neon-indigo","neon-cyan","neon-teal","neon-lime","neon-rose","neon-coral","neon-mint","neon-ice","neon-copper","neon-aurora"];
+function applyTheme(t,save){const chosen=HIM_THEMES.includes(t)?t:"neon-blue";if(save)localStorage.setItem("him_theme",chosen);document.documentElement.dataset.theme=chosen;document.documentElement.dataset.themeName=chosen;updateThemeButtons();if(window.tgSyncColors)window.tgSyncColors();}
+function themeInit(){const saved=localStorage.getItem("him_theme");applyTheme(saved&&HIM_THEMES.includes(saved)?saved:"neon-blue",true);}
 function setTheme(t){applyTheme(t,true);}
 function toggleTheme(){const cur=localStorage.getItem("him_theme")||"neon-blue";setTheme(cur==="neon-blue"?"neon-pink":"neon-blue");}
-function updateThemeButtons(){document.querySelectorAll(".sk-theme-toggle").forEach(b=>{const t=localStorage.getItem("him_theme")||"neon-blue";if(typeof icon==="function")b.innerHTML=icon("palette",19);else b.textContent="🎨";b.title="Choose theme";b.setAttribute("aria-label",b.title);});}
-if(window.matchMedia){const mq=window.matchMedia("(prefers-color-scheme:dark)");mq.addEventListener?.("change",()=>{if((localStorage.getItem("him_theme")||"neon-blue")==="system")themeInit()});}
+function updateThemeButtons(){document.querySelectorAll(".sk-theme-toggle").forEach(b=>{if(typeof icon==="function")b.innerHTML=icon("palette",19);else b.textContent="🎨";b.title="Choose theme";b.setAttribute("aria-label",b.title);});}
 themeInit();
 document.addEventListener("DOMContentLoaded",themeInit);
 
