@@ -573,7 +573,56 @@ html[data-theme="dark"] body.free-batches-neon .acard{background:var(--surface)!
 html[data-theme="dark"] body.free-batches-neon .a-info h3{color:var(--text)!important}
 html[data-theme="dark"] body.free-batches-neon .a-meta .a-chip{background:var(--surface2)!important;color:var(--text)!important;border-color:var(--line)!important}
 html[data-theme="dark"] body.free-batches-neon .a-dl{background:var(--surface2)!important;color:var(--text)!important;border-color:var(--line)!important}
-</style></head>
+</style><style id="himapp-final-single-site-row">
+/* Hard override: one full-width site card per row on every screen size. */
+html body.free-batches-neon main.content #list.alist,
+html body.free-batches-neon .content .alist,
+body.free-batches-neon #list.alist{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-auto-columns:minmax(0,1fr)!important;
+  grid-auto-flow:row!important;
+  width:100%!important;
+  max-width:100%!important;
+  gap:14px!important;
+  align-items:stretch!important;
+}
+html body.free-batches-neon main.content #list.alist>.acard,
+html body.free-batches-neon .content .alist>.acard,
+body.free-batches-neon #list.alist>.acard{
+  grid-column:1/-1!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:auto!important;
+  min-height:150px!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  box-sizing:border-box!important;
+  padding:16px 14px 12px!important;
+  overflow:visible!important;
+  background:#fff!important;
+  color:#172033!important;
+  border:1px solid #dce5f1!important;
+  border-radius:20px!important;
+  box-shadow:0 5px 16px rgba(25,45,75,.08)!important;
+}
+html body.free-batches-neon #list .a-info,
+html body.free-batches-neon #list .a-info h3{
+  min-width:0!important;width:100%!important;max-width:none!important;
+  max-height:none!important;white-space:normal!important;overflow:visible!important;
+  text-overflow:clip!important;display:block!important;color:#172033!important;
+  -webkit-line-clamp:unset!important;line-clamp:unset!important;
+}
+html body.free-batches-neon #list .a-top{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  width:100%!important;min-width:0!important;overflow:visible!important;
+}
+html body.free-batches-neon #list .a-dl{width:100%!important;flex:0 0 44px!important}
+</style>
+</head>
 <body class="free-batches-neon"><div class="app"><header class="topbar"><div class="brand"><img src="icons/him-app-icon.webp" width="36" height="36" alt="HIM APP"><div><span>FREE BATCHES</span><small>BY HIMANSHU</small></div></div><button class="icon-btn sk-theme-toggle" type="button" aria-label="Theme"></button></header>
 <main class="content batches-with-chat"><section class="banner batches-banner" aria-label="HIM APP banners"><div class="banner-track" id="bannerTrack"><div class="banner-slide batches-banner-fallback"><div><b>HIM APP</b><span>Free Batches · Learn without limits</span></div></div></div><div class="dots" id="bannerDots"></div></section><input class="search" id="search" type="search" placeholder="Search Batch..." autocomplete="off"><div class="alist" id="list"><div class="skel" style="height:150px"></div><div class="skel" style="height:150px"></div></div></main>
 <nav class="bottom-nav" aria-label="Main navigation"><button type="button" class="nav-item active"><span>▣</span>FREE BATCHES</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button><button type="button" class="nav-item" onclick="nav('profile.html')"><span>●</span>PROFILE</button></nav></div><div id="toast"></div>
