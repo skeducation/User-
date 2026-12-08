@@ -1784,3 +1784,60 @@ html[data-theme] .him-theme-option.selected{
 :root[data-theme^="neon-"] .course-card{background:#12161f;color:#eaedf4;border-color:#242a38}
 :root[data-theme^="neon-"] .course-card .course-info,:root[data-theme^="neon-"] .course-card .pill{color:inherit}
 :root[data-theme^="neon-"] .course-card .pill{background:#181d28;border-color:#242a38}
+
+
+/* FINAL NEON THEME ENFORCEMENT — no system/light/white app surfaces.
+   Course/site cards intentionally keep their neutral original appearance. */
+:root[data-theme^="neon-"]{
+  color-scheme:dark;
+  background:var(--bg)!important;
+}
+:root[data-theme^="neon-"] body,
+:root[data-theme^="neon-"] .app,
+:root[data-theme^="neon-"] .content,
+:root[data-theme^="neon-"] main,
+:root[data-theme^="neon-"] .page,
+:root[data-theme^="neon-"] .section,
+:root[data-theme^="neon-"] .sv-frame,
+:root[data-theme^="neon-"] .sv-frame iframe{
+  background-color:var(--bg)!important;
+  color:var(--text)!important;
+}
+:root[data-theme^="neon-"] .card,
+:root[data-theme^="neon-"] .modal-content,
+:root[data-theme^="neon-"] .dialog,
+:root[data-theme^="neon-"] .sheet,
+:root[data-theme^="neon-"] .panel,
+:root[data-theme^="neon-"] .box,
+:root[data-theme^="neon-"] .state,
+:root[data-theme^="neon-"] .empty-state,
+:root[data-theme^="neon-"] .list-item,
+:root[data-theme^="neon-"] .pf-card,
+:root[data-theme^="neon-"] .pf-stats,
+:root[data-theme^="neon-"] .pf-row,
+:root[data-theme^="neon-"] .pf-tile,
+:root[data-theme^="neon-"] .chat-window,
+:root[data-theme^="neon-"] .chat-side,
+:root[data-theme^="neon-"] .messages,
+:root[data-theme^="neon-"] .group-note,
+:root[data-theme^="neon-"] .ts-class,
+:root[data-theme^="neon-"] .ts-sub,
+:root[data-theme^="neon-"] .ts-test{
+  background-color:var(--surface)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+:root[data-theme^="neon-"] input,
+:root[data-theme^="neon-"] textarea,
+:root[data-theme^="neon-"] select,
+:root[data-theme^="neon-"] .search,
+:root[data-theme^="neon-"] .rimg{
+  background-color:var(--surface2)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+/* Keep real course/site tiles neutral, as requested. */
+:root[data-theme^="neon-"] .course-card{
+  background:#12161f!important;color:#eaedf4!important;border-color:#242a38!important;
+}
+:root[data-theme^="neon-"] .course-card *{color:inherit;}
