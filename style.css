@@ -1627,3 +1627,120 @@ html.him-low-perf .course-card{
   will-change:auto!important;
 }
 html.him-webview .install-banner{display:none!important}
+
+
+/* === GLOBAL THEME CONTRACT: every shared surface follows the selected palette === */
+html[data-theme]{
+  color-scheme:light;
+}
+html[data-theme="dark"],html[data-theme="dracula-midnight"],html[data-theme="cyberpunk-neon"],html[data-theme="system-dark"],html[data-theme="neon-glass"]{
+  color-scheme:dark;
+}
+html[data-theme] body,
+html[data-theme] .app,
+html[data-theme] .content,
+html[data-theme] .chat-page,
+html[data-theme] .group-page{
+  background:var(--bg)!important;
+  color:var(--text)!important;
+}
+html[data-theme] .topbar,
+html[data-theme] .bottom-nav,
+html[data-theme] .drawer,
+html[data-theme] .home-theme-menu,
+html[data-theme] .page-card,
+html[data-theme] .pf-card,
+html[data-theme] .pf-stats,
+html[data-theme] .pf-row,
+html[data-theme] .pf-tile,
+html[data-theme] .course-card,
+html[data-theme] .feature,
+html[data-theme] .acard,
+html[data-theme] .chat-window,
+html[data-theme] .chat-side,
+html[data-theme] .messages,
+html[data-theme] .ts-class,
+html[data-theme] .ts-sub,
+html[data-theme] .ts-test,
+html[data-theme] .group-note,
+html[data-theme] .banner,
+html[data-theme] .banner-slide{
+  background-color:var(--surface)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] .topbar,
+html[data-theme] .bottom-nav{
+  background:color-mix(in srgb,var(--surface) 96%,transparent)!important;
+}
+html[data-theme] h1,
+html[data-theme] h2,
+html[data-theme] h3,
+html[data-theme] h4,
+html[data-theme] p,
+html[data-theme] label,
+html[data-theme] .brand span,
+html[data-theme] .a-info h3,
+html[data-theme] .feature b,
+html[data-theme] .pf-t b{
+  color:var(--text);
+}
+html[data-theme] small,
+html[data-theme] .muted,
+html[data-theme] .hello,
+html[data-theme] .feature small,
+html[data-theme] .footer-credit,
+html[data-theme] .a-about{
+  color:var(--muted);
+}
+html[data-theme] input,
+html[data-theme] textarea,
+html[data-theme] select,
+html[data-theme] .search,
+html[data-theme] .chat-compose input{
+  background:var(--surface2)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] .icon-btn,
+html[data-theme] .secondary,
+html[data-theme] .drawer-link,
+html[data-theme] .date-sep,
+html[data-theme] .pill,
+html[data-theme] .a-chip{
+  background:var(--surface2)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] .primary,
+html[data-theme] button.primary,
+html[data-theme] .a-dl,
+html[data-theme] .nav-item.active,
+html[data-theme] .feature .ico,
+html[data-theme] .feature .ico.c2,
+html[data-theme] .feature .ico.c3,
+html[data-theme] .feature .ico.c4,
+html[data-theme] .feature .ico.c5{
+  background:var(--brand-grad)!important;
+  color:#fff!important;
+  border-color:transparent!important;
+}
+html[data-theme] .nav-item{color:var(--muted)}
+html[data-theme] .nav-item.active{color:#fff!important}
+html[data-theme] .section-head a,
+html[data-theme] .brand small,
+html[data-theme] .pf-row .accent,
+html[data-theme] .link-accent{color:var(--brand1)!important}
+html[data-theme] .bubble:not(.mine){background:var(--surface)!important;color:var(--text)!important;border-color:var(--line)!important}
+html[data-theme] .bubble.mine{background:var(--brand-grad)!important;color:#fff!important}
+html[data-theme] .him-theme-picker,
+html[data-theme] .him-theme-option{
+  background:var(--surface)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+html[data-theme] .him-theme-picker header small{color:var(--muted)!important}
+html[data-theme] .him-theme-option.selected{
+  border-color:var(--brand1)!important;
+  background:color-mix(in srgb,var(--brand1) 12%,var(--surface))!important;
+}
