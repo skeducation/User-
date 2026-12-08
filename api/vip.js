@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { verifyIdToken, allowedUid, dbGet, dbSet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { guard } from './_lib/bot.js';
-import { clientIp, isVpnIp, pushAdminAlert } from './_lib/core.js';
+import { pushAdminAlert } from './_lib/core.js';
 
 const hash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);
@@ -21,7 +21,6 @@ export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='POST')return res.status(405).json({ok:false,error:'method_not_allowed'});
   if(!guard(req,res,{name:'vip',limit:+process.env.RATE_VIP||30}))return;
-  if(await isVpnIp(clientIp(req)))return res.status(403).json({ok:false,error:'vpn_blocked'});
   const u=await auth(req,res);
   if(!u)return res.status(401).json({ok:false,error:'login_required'});
   const b=req.body&&typeof req.body==='object'?req.body:{},action=clean(b.action,20);
