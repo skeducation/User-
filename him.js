@@ -512,7 +512,7 @@ function themeInit(){applyTheme(localStorage.getItem("him_theme")||"system",fals
 function setTheme(t){applyTheme(t,true);}
 function toggleTheme(){const cur=localStorage.getItem("him_theme")||"system";setTheme(cur==="dark"?"light":"dark");}
 function updateThemeButtons(){document.querySelectorAll(".sk-theme-toggle").forEach(b=>{const t=localStorage.getItem("him_theme")||"system";const dark=(resolveTheme(t)||"").includes("dark");if(typeof icon==="function")b.innerHTML=icon(dark?"sun":"moon",19);else b.textContent=dark?"☀️":"🌙";b.title=dark?"Light mode":"Dark mode";b.setAttribute("aria-label",b.title);});}
-if(window.matchMedia){const mq=window.matchMedia("(prefers-color-scheme:dark)");mq.addEventListener?.("change",()=>{if((localStorage.getItem("him_theme")||"light")==="system")themeInit()});}
+if(window.matchMedia){const mq=window.matchMedia("(prefers-color-scheme:dark)");mq.addEventListener?.("change",()=>{if((localStorage.getItem("him_theme")||"system")==="system")themeInit()});}
 themeInit();
 document.addEventListener("DOMContentLoaded",themeInit);
 
