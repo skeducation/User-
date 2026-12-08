@@ -507,11 +507,11 @@ function shareUrl(){
 
 const HIM_THEMES=["light","dark","sandalwood","forest-emerald","ocean-deep","sakura-blossom","dracula-midnight","lavender-mist","cyberpunk-neon","neon-glass","system"];
 function resolveTheme(t){if(t==="system")return window.matchMedia&&window.matchMedia("(prefers-color-scheme:dark)").matches?"system-dark":"system-light";return t||"light";}
-function applyTheme(t,save){const chosen=HIM_THEMES.includes(t)?t:"light";if(save)localStorage.setItem("him_theme",chosen);document.documentElement.dataset.theme=resolveTheme(chosen);document.documentElement.dataset.themeName=chosen;updateThemeButtons();if(window.tgSyncColors)window.tgSyncColors();}
-function themeInit(){applyTheme(localStorage.getItem("him_theme")||"light",false);}
+function applyTheme(t,save){const chosen=HIM_THEMES.includes(t)?t:"system";if(save)localStorage.setItem("him_theme",chosen);document.documentElement.dataset.theme=resolveTheme(chosen);document.documentElement.dataset.themeName=chosen;updateThemeButtons();if(window.tgSyncColors)window.tgSyncColors();}
+function themeInit(){applyTheme(localStorage.getItem("him_theme")||"system",false);}
 function setTheme(t){applyTheme(t,true);}
-function toggleTheme(){const cur=localStorage.getItem("him_theme")||"light";setTheme(cur==="dark"?"light":"dark");}
-function updateThemeButtons(){document.querySelectorAll(".sk-theme-toggle").forEach(b=>{const t=localStorage.getItem("him_theme")||"light";const dark=(resolveTheme(t)||"").includes("dark");if(typeof icon==="function")b.innerHTML=icon(dark?"sun":"moon",19);else b.textContent=dark?"☀️":"🌙";b.title=dark?"Light mode":"Dark mode";b.setAttribute("aria-label",b.title);});}
+function toggleTheme(){const cur=localStorage.getItem("him_theme")||"system";setTheme(cur==="dark"?"light":"dark");}
+function updateThemeButtons(){document.querySelectorAll(".sk-theme-toggle").forEach(b=>{const t=localStorage.getItem("him_theme")||"system";const dark=(resolveTheme(t)||"").includes("dark");if(typeof icon==="function")b.innerHTML=icon(dark?"sun":"moon",19);else b.textContent=dark?"☀️":"🌙";b.title=dark?"Light mode":"Dark mode";b.setAttribute("aria-label",b.title);});}
 if(window.matchMedia){const mq=window.matchMedia("(prefers-color-scheme:dark)");mq.addEventListener?.("change",()=>{if((localStorage.getItem("him_theme")||"light")==="system")themeInit()});}
 themeInit();
 document.addEventListener("DOMContentLoaded",themeInit);
