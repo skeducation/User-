@@ -44,8 +44,17 @@ jobs:
       - name: Verify APK signature and TWA certificate
         working-directory: android-wrapper
         run: |
-          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
-          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep -F "7A:85:4E:96:EB:A6:08:BB:8B:B0:52:94:15:95:AA:E1:C6:ED:D1:4B:8A:11:6F:9E:A5:59:02:73:9F:67:12:B6"
+          CERT_OUTPUT="$($ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk)"
+          printf '%s\n' "$CERT_OUTPUT"
+          ACTUAL_SHA256="$(printf '%s\n' "$CERT_OUTPUT" | sed -nE 's/.*SHA-256 digest: ([0-9A-Fa-f:]+).*/\1/p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED_SHA256="7a854e96eba608bb8bb052941595aae1c6edd14b8a116f9ea55902739f6712b6"
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "Signing certificate fingerprint mismatch."
+            echo "Expected: $EXPECTED_SHA256"
+            echo "Actual:   $ACTUAL_SHA256"
+            exit 1
+          fi
+          echo "TWA signing certificate fingerprint verified."
       - name: Publish APK to stable download release
         working-directory: android-wrapper
         env:
