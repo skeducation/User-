@@ -7,11 +7,22 @@ android {
         applicationId 'com.himapp'
         minSdk 24
         targetSdk 35
-        versionCode 13
-        versionName '13.0'
+        versionCode 14
+        versionName '14.0'
+    }
+    signingConfigs {
+        release {
+            storeFile file("release.keystore")
+            storePassword System.getenv("HIMAPP_KEYSTORE_PASSWORD")
+            keyAlias System.getenv("HIMAPP_KEY_ALIAS")
+            keyPassword System.getenv("HIMAPP_KEYSTORE_PASSWORD")
+        }
     }
     buildTypes {
-        debug { debuggable true }
+        debug {
+            debuggable true
+            signingConfig signingConfigs.release
+        }
     }
 }
 
