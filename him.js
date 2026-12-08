@@ -510,7 +510,7 @@ function applyTheme(t,save){const chosen=HIM_THEMES.includes(t)?t:"neon-blue";if
 function themeInit(){const saved=localStorage.getItem("him_theme");applyTheme(saved&&HIM_THEMES.includes(saved)?saved:"neon-blue",true);}
 function setTheme(t){applyTheme(t,true);}
 function toggleTheme(){const cur=localStorage.getItem("him_theme")||"neon-blue";setTheme(cur==="neon-blue"?"neon-pink":"neon-blue");}
-function updateThemeButtons(){document.querySelectorAll(".sk-theme-toggle").forEach(b=>{if(typeof icon==="function")b.innerHTML=icon("palette",19);else b.textContent="🎨";b.title="Choose theme";b.setAttribute("aria-label",b.title);});}
+function updateThemeButtons(){document.querySelectorAll(".sk-theme-toggle").forEach(b=>{b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="6.8" r="1"/><circle cx="15" cy="7" r="1"/><circle cx="17.5" cy="10.5" r="1"/></svg>';b.title="Choose theme";b.setAttribute("aria-label",b.title);});}
 themeInit();
 document.addEventListener("DOMContentLoaded",themeInit);
 
