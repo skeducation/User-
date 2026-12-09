@@ -9,7 +9,7 @@ import { guard } from './_lib/bot.js';
 import { verifyIdToken, allowedUid, dbGet } from './_lib/fb.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
 
-const OK = { apks: 1, banners: 1, testMeta: 1, testSeries: 1, testQs: 1 };
+const OK = { apks: 1, banners: 1, testMeta: 1, testSeries: 1, testQs: 1, socialLinks: 1 };
 
 // Never send these kinds of fields to the browser. They are not needed by the
 // normal UI and are especially dangerous if an internal record is accidentally
@@ -63,7 +63,7 @@ export default async function handler(req, res) {
   const p = String((req.query && req.query.p) || '');
   if (!OK[p]) return res.status(400).json({ ok: false, error: 'bad_path' });
 
-  let path = p;
+  let path = p === 'socialLinks' ? 'settings/socialLinks/main' : p;
   if (p === 'testQs') {
     const id = String((req.query && req.query.id) || '');
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) {
