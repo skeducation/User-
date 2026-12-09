@@ -49,9 +49,12 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && fire
 
 // Firebase starts on DOMContentLoaded (before every page script, because this file is loaded first).
 let db = null, testDb = null, himAuth = null;
-let _authRes; window.himAuthReady = new Promise(function (r) { _authRes = r; });
+let _authRes, _authStateKnown = false;
+window.himAuthReady = new Promise(function (r) { _authRes = r; });
 let _himApiToken="",_himApiTokenAt=0;
-setTimeout(function () { _authRes(); }, 7000);
+// Give Firebase Auth enough time to restore a saved login on slow mobile/PWA connections.
+// The fallback prevents a permanently pending startup if the SDK itself never loads.
+setTimeout(function () { _authRes(); }, 15000);
 
 let _himAdminChatPushInstalled=false;
 async function installAdminChatPushHook(user){
@@ -103,6 +106,7 @@ function initFirebase() {
           logoutSession(); location.replace("signup.html");
         }
       }
+      _authStateKnown = true;
       _authRes();
       // Auth is the gate for FCM token registration. Retry notification setup
       // immediately after Firebase restores the signed-in user.
@@ -113,7 +117,14 @@ function initFirebase() {
 
 window.himToken = async function () {
   await window.himAuthReady;
-  try { return himAuth && himAuth.currentUser ? await himAuth.currentUser.getIdToken() : ""; } catch (e) { return ""; }
+  // If the startup watchdog released first, briefly allow persisted Firebase Auth
+  // state to appear before sending an unauthenticated request to /api/data.
+  let user = himAuth && himAuth.currentUser;
+  for (let i = 0; !user && !_authStateKnown && i < 20; i++) {
+    await new Promise(function (resolve) { setTimeout(resolve, 250); });
+    user = himAuth && himAuth.currentUser;
+  }
+  try { return user ? await user.getIdToken() : ""; } catch (e) { return ""; }
 };
 document.addEventListener("DOMContentLoaded", function () {
   // Firebase SDK files are deferred, so normally they are ready by DOMContentLoaded.
