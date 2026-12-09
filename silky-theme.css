@@ -2286,3 +2286,27 @@ html[data-theme^="neon-"] .him-theme-option.selected{
   }
   html[data-theme] body::before { background-image: none !important; }
 }
+
+
+/* Emergency low-end Android rendering mode: override every theme-specific
+   glass/animation rule, including the more-specific Free Batches selectors. */
+@media (pointer: coarse) {
+  html[data-theme] *,
+  html[data-theme] *::before,
+  html[data-theme] *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+  html[data-theme] .acard {
+    content-visibility: visible !important;
+    contain: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] *, html[data-theme] *::before, html[data-theme] *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
