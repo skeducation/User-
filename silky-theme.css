@@ -2249,3 +2249,40 @@ html[data-theme^="neon-"] .him-theme-option.selected{
     0 0 20px color-mix(in srgb,var(--brand1) 20%,transparent)!important;
 }
 /* Course/site tiles intentionally retain their neutral card treatment. */
+
+
+/* Mobile performance guard: avoid GPU-expensive glass blur on touch devices.
+   Keep the theme colors and gradients, but render surfaces without backdrop sampling. */
+@media (pointer: coarse) {
+  html[data-theme] .topbar,
+  html[data-theme] .bottom-nav,
+  html[data-theme] .drawer,
+  html[data-theme] .pf-card,
+  html[data-theme] .pf-stats,
+  html[data-theme] .pf-row,
+  html[data-theme] .pf-tile,
+  html[data-theme] .feature,
+  html[data-theme] .chat-page,
+  html[data-theme] .group-page,
+  html[data-theme] .chat-window,
+  html[data-theme] .chat-side,
+  html[data-theme] .messages,
+  html[data-theme] .ts-class,
+  html[data-theme] .ts-sub,
+  html[data-theme] .ts-test,
+  html[data-theme] .group-note,
+  html[data-theme] .banner,
+  html[data-theme] .banner-slide,
+  html[data-theme] .page-card,
+  html[data-theme] .stat,
+  html[data-theme] .quick-actions,
+  html[data-theme] .admin-list,
+  html[data-theme] .admin-row,
+  html[data-theme] .urow,
+  html[data-theme] .him-theme-picker,
+  html[data-theme] .him-theme-option {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-theme] body::before { background-image: none !important; }
+}
