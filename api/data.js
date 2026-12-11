@@ -5,7 +5,7 @@
 //
 //   GET /api/data?p=apks|banners|testMeta|testSeries
 //   GET /api/data?p=testQs&id=<testId>
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual, randomBytes } from 'node:crypto';
 import { guard } from './_lib/bot.js';
 import { verifyIdToken, allowedUid, dbGet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
@@ -66,8 +66,10 @@ export default async function handler(req, res) {
   const isCount = req.method === 'GET' && p === 'communityCount';
   const isJoinReminder = p === 'joinReminder';
   const isTelegramVerify = req.method === 'POST' && p === 'telegramVerify';
+  const isTelegramStart = req.method === 'POST' && p === 'telegramStart';
+  const isTelegramStatus = req.method === 'GET' && p === 'telegramStatus';
   const isJoinStart = req.method === 'POST' && isJoinReminder;
-  if (!(OK[p] || isClick || isCount || isJoinReminder || isTelegramVerify)) return res.status(400).json({ ok: false, error: 'bad_path' });
+  if (!(OK[p] || isClick || isCount || isJoinReminder || isTelegramVerify || isTelegramStart || isTelegramStatus)) return res.status(400).json({ ok: false, error: 'bad_path' });
   let platform = '';
   if (isClick || isCount || isJoinStart) {
     let body = req.body;
@@ -95,6 +97,32 @@ export default async function handler(req, res) {
     }
 
     res.setHeader('Cache-Control', 'private, no-store');
+
+    if (isTelegramStart) {
+      const token = randomBytes(24).toString('hex');
+      const hash = createHash('sha256').update(token).digest('hex');
+      const expiresAt = Date.now() + 10 * 60 * 1000;
+      await dbSet('telegramPending/' + hash, { uid: u.uid, createdAt: Date.now(), expiresAt, status: 'pending' });
+      return res.status(200).json({ ok: true, expiresAt, botUrl: 'https://t.me/HIM_APP_BOT?start=' + token });
+    }
+    if (isTelegramStatus) {
+      const token = String(req.query?.token || '');
+      if (!/^[a-f0-9]{48}$/.test(token)) return res.status(400).json({ ok: false, error: 'bad_token' });
+      const hash = createHash('sha256').update(token).digest('hex');
+      const pending = await dbGet('telegramPending/' + hash);
+      if (!pending || pending.uid !== u.uid || Number(pending.expiresAt || 0) < Date.now()) {
+        return res.status(410).json({ ok: false, error: 'token_expired' });
+      }
+      if (pending.status === 'verified') {
+        const basePath = 'joinReminders/' + u.uid;
+        const current = await dbGetEtag(basePath);
+        const value = current.value && typeof current.value === 'object' ? current.value : {};
+        const progress = { ...(value.progress || {}), telegram: { verified: true, telegramId: String(pending.telegramId || ''), verifiedAt: Number(pending.verifiedAt || Date.now()) } };
+        await dbPutIfMatch(basePath, { ...value, progress, updatedAt: Date.now() }, current.etag);
+        return res.status(200).json({ ok: true, verified: true, telegramId: String(pending.telegramId || '') });
+      }
+      return res.status(200).json({ ok: true, verified: false, expiresAt: pending.expiresAt });
+    }
 
     if (isTelegramVerify) {
       const botToken = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
