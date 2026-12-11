@@ -990,4 +990,5 @@ document.addEventListener("DOMContentLoaded",function(){
 });
 </script>
 
+<script id="him-pwa-register">if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).catch(function(e){console.warn("HIM APP service worker registration failed:",e);});});}</script>
 </body></html>
