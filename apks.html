@@ -894,34 +894,51 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
     <small class="join-note">तीनों लिंक खोलकर जुड़ने के बाद पुष्टि करें। यह पुष्टि इसी डिवाइस और ब्राउज़र में सेव रहेगी।</small>
   </div>
 </div>
-<script id="him-mandatory-community-gate-v2">
+<script id="him-mandatory-community-gate-v3">
 document.addEventListener("DOMContentLoaded",function(){
   const KEY="him_community_joined_v1",gate=document.getElementById("himJoinGate");
   if(!gate)return;
-  try{if(localStorage.getItem(KEY)==="1")return;}catch(e){}
   const ids={telegram:"himJoinTelegram",youtube:"himJoinYoutube",whatsapp:"himJoinWhatsapp"};
   const confirm=document.getElementById("himJoinConfirm");
-  gate.classList.add("show");
-  confirm.disabled=true;
-  const setLinks=data=>{
+  const labels={telegram:"Join Telegram",youtube:"Subscribe on YouTube",whatsapp:"Join WhatsApp"};
+  let linksReady=false;
+  function paintCount(platform,count){
+    const a=document.getElementById(ids[platform]);if(!a)return;
+    let badge=a.querySelector(".join-count");
+    if(!badge){badge=document.createElement("span");badge.className="join-count";badge.style.cssText="margin-left:8px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.22);font-size:12px";a.appendChild(badge);}
+    badge.textContent=String(Math.max(0,Number(count)||0));
+  }
+  function authFetch(url,body){
+    return Promise.resolve(window.himToken?window.himToken():"").then(tok=>{
+      if(!tok)throw new Error("login_required");
+      return fetch(url,{method:body?"POST":"GET",headers:Object.assign({Authorization:"Bearer "+tok},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined,cache:"no-store",keepalive:!!body});
+    });
+  }
+  function refreshCounts(){
+    ["telegram","youtube","whatsapp"].forEach(platform=>{
+      authFetch("/api/community-click?platform="+platform).then(r=>r.ok?r.json():Promise.reject()).then(j=>paintCount(platform,j.count)).catch(()=>paintCount(platform,0));
+    });
+  }
+  if(gate){
+    try{if(localStorage.getItem(KEY)==="1")gate.classList.remove("show");}catch(e){}
+    if(!gate.classList.contains("show")){}else{gate.classList.add("show");confirm.disabled=true;}
+  }
+  const loadLinks=window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():Promise.reject(new Error("HIMData unavailable"));
+  loadLinks.then(data=>{
     let ready=true;
-    for(const [key,id] of Object.entries(ids)){
-      const a=document.getElementById(id);let href="";
-      try{const u=new URL(String(data&&data[key]||"").trim());if(u.protocol==="https:"||u.protocol==="http:")href=u.href;}catch(e){}
-      if(href){a.href=href;a.removeAttribute("aria-disabled");}
-      else{a.href="#";a.setAttribute("aria-disabled","true");ready=false;}
-    }
-    confirm.disabled=!ready;confirm.style.opacity=ready?"1":".5";
-    confirm.title=ready?"":"Admin panel में Telegram, YouTube और WhatsApp links सेट करें";
-  };
-  const base=String(window.__HIM_CONFIG&&window.__HIM_CONFIG.databaseURL||"").replace(/\/$/,"");
-  if(!base){console.warn("HIM community links: Firebase config missing");return;}
-  fetch(base+"/settings/socialLinks/main.json",{method:"GET",credentials:"omit",cache:"no-store",headers:{"Accept":"application/json"}})
-    .then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
-    .then(data=>setLinks(data&&data.main?data.main:data))
-    .catch(err=>console.warn("HIM community links unavailable:",err));
+    Object.keys(ids).forEach(platform=>{
+      const a=document.getElementById(ids[platform]);let href="";
+      try{const u=new URL(String(data&&data[platform]||"").trim());if(u.protocol==="https:"||u.protocol==="http:")href=u.href;}catch(e){}
+      if(href){
+        a.href=href;a.removeAttribute("aria-disabled");
+        a.addEventListener("click",()=>{authFetch("/api/community-click",{platform}).then(r=>r.ok?r.json():null).then(j=>{if(j)paintCount(platform,j.count);}).catch(()=>{});});
+      }else{a.href="#";a.setAttribute("aria-disabled","true");ready=false;}
+    });
+    linksReady=ready;confirm.disabled=!ready;confirm.style.opacity=ready?"1":".5";
+    refreshCounts();
+  }).catch(err=>{console.warn("Community links unavailable:",err);confirm.disabled=true;});
   confirm.addEventListener("click",()=>{
-    if(confirm.disabled)return;
+    if(confirm.disabled||!linksReady)return;
     try{localStorage.setItem(KEY,"1");}catch(e){}
     gate.classList.remove("show");gate.setAttribute("aria-hidden","true");
   });
