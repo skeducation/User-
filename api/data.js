@@ -126,7 +126,7 @@ export default async function handler(req, res) {
       const hash = createHash('sha256').update(token).digest('hex');
       const expiresAt = Date.now() + 10 * 60 * 1000;
       await dbSet('telegramPending/' + hash, { uid: u.uid, createdAt: Date.now(), expiresAt, status: 'pending' });
-      return res.status(200).json({ ok: true, expiresAt, botUrl: 'https://t.me/HIMAPPHELPBOT?start=' + token });
+      return res.status(200).json({ ok: true, expiresAt, botUrl: 'https://t.me/HIM_APP_BOT?start=' + token });
     }
     if (isTelegramStatus) {
       const token = String(req.query?.token || '');
