@@ -833,28 +833,7 @@ body.free-batches-neon #list .a-info h3{font-size:17px!important;line-height:1.3
   body.free-batches-neon #list .a-info h3{font-size:15px!important}
 }
 </style>
-<script>(function(){
-  const overlay=document.getElementById("himWelcome"),typing=document.getElementById("himWelcomeTyping"),petals=document.getElementById("himPetals");
-  if(!overlay)return;
-  // Show the welcome screen only once per app/browser session.
-  // Internal navigation or returning to Home must not replay it.
-  try{
-    if(sessionStorage.getItem("him_welcome_shown")==="1"){
-      overlay.classList.add("hide");
-      return;
-    }
-    sessionStorage.setItem("him_welcome_shown","1");
-  }catch(e){}
-  const flowers=["🌸","🌼","🌺","🌷","💮","✿"];
-  for(let i=0;i<5;i++){const p=document.createElement("span");p.className="him-petal";p.textContent=flowers[i%flowers.length];p.style.left=(Math.random()*100)+"%";p.style.fontSize=(14+Math.random()*13)+"px";p.style.animationDuration=(3.8+Math.random()*3.2)+"s";p.style.animationDelay=(Math.random()*1.7)+"s";p.style.setProperty("--drift",(Math.random()*180-90)+"px");petals.appendChild(p);}
-  const msg="⚡ FREE BATCHES  •  🏆 TEST SERIES  •  ❤️ FAVOURITES\n💬 CHAT & GROUP DISCUSSION  •  👑 VIP ACCESS  •  🔔 NOTIFICATIONS\n✨ Fast loading  •  Smooth experience  •  Everything in one place — HIM APP";
-  const started=performance.now(); let i=0;
-  const step=()=>{if(i<=msg.length){typing.textContent=msg.slice(0,i++);setTimeout(step,24)}else{
-    const wait=Math.max(0,6000-(performance.now()-started));setTimeout(()=>overlay.classList.add("hide"),wait);
-  }};
-  setTimeout(step,220); setTimeout(()=>overlay.classList.add("hide"),6000);
-})();
-</script><style id="him-electric-silky-final-page">
+<script>(function(){const overlay=document.getElementById("himWelcome");if(!overlay)return;overlay.classList.add("hide");setTimeout(()=>{try{overlay.remove()}catch(e){}},650);})();</script><style id="him-electric-silky-final-page">
 /* Final page-level overrides: beat legacy white inline styles on this page. */
 html[data-theme^="neon-"] body.free-batches-neon .topbar,
 html[data-theme^="neon-"] body.free-batches-neon .bottom-nav,
@@ -915,14 +894,16 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
     <small class="join-note">तीनों लिंक खोलकर जुड़ने के बाद पुष्टि करें। यह पुष्टि इसी डिवाइस और ब्राउज़र में सेव रहेगी।</small>
   </div>
 </div>
-<script id="him-mandatory-community-gate-v1">
-(function(){
-  const KEY="him_community_joined_v1";
-  const gate=document.getElementById("himJoinGate");
+<script id="him-mandatory-community-gate-v2">
+document.addEventListener("DOMContentLoaded",function(){
+  const KEY="him_community_joined_v1",gate=document.getElementById("himJoinGate");
   if(!gate)return;
   try{if(localStorage.getItem(KEY)==="1")return;}catch(e){}
   const ids={telegram:"himJoinTelegram",youtube:"himJoinYoutube",whatsapp:"himJoinWhatsapp"};
-  const setLinks=(data)=>{
+  const confirm=document.getElementById("himJoinConfirm");
+  gate.classList.add("show");
+  confirm.disabled=true;
+  const setLinks=data=>{
     let ready=true;
     for(const [key,id] of Object.entries(ids)){
       const a=document.getElementById(id);let href="";
@@ -930,23 +911,21 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
       if(href){a.href=href;a.removeAttribute("aria-disabled");}
       else{a.href="#";a.setAttribute("aria-disabled","true");ready=false;}
     }
-    const confirm=document.getElementById("himJoinConfirm");
-    confirm.disabled=!ready;
-    confirm.style.opacity=ready?"1":".5";
+    confirm.disabled=!ready;confirm.style.opacity=ready?"1":".5";
     confirm.title=ready?"":"Admin panel में Telegram, YouTube और WhatsApp links सेट करें";
-    gate.classList.add("show");
   };
-  Promise.resolve().then(()=>window.himToken?window.himToken():"")
-    .then(token=>fetch("/api/data?p=socialLinks",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json",...(token?{Authorization:"Bearer "+token}:{})}}))
-    .then(res=>{if(!res.ok)throw new Error("Community links unavailable");return res.json();})
+  const base=String(window.__HIM_CONFIG&&window.__HIM_CONFIG.databaseURL||"").replace(/\/$/,"");
+  if(!base){console.warn("HIM community links: Firebase config missing");return;}
+  fetch(base+"/settings/socialLinks/main.json",{method:"GET",credentials:"omit",cache:"no-store",headers:{"Accept":"application/json"}})
+    .then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
     .then(data=>setLinks(data&&data.main?data.main:data))
-    .catch(err=>{console.warn("HIM APPS join gate unavailable:",err);});
-  document.getElementById("himJoinConfirm").addEventListener("click",()=>{
+    .catch(err=>console.warn("HIM community links unavailable:",err));
+  confirm.addEventListener("click",()=>{
+    if(confirm.disabled)return;
     try{localStorage.setItem(KEY,"1");}catch(e){}
-    gate.classList.remove("show");
-    gate.setAttribute("aria-hidden","true");
+    gate.classList.remove("show");gate.setAttribute("aria-hidden","true");
   });
-})();
+});
 </script>
 
 </body></html>
