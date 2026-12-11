@@ -103,15 +103,33 @@ export default async function handler(req, res) {
     if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = {}; } }
     const token = String(body?.token || "");
     const telegramId = String(body?.telegramId || "");
-    if (!/^[a-f0-9]{48}$/i.test(token) || !/^[0-9]{1,20}$/.test(telegramId)) return res.status(400).json({ ok: false, error: "callback_payload_invalid" });
+    const phoneNumber = String(body?.phoneNumber || "").replace(/[^0-9+]/g, "");
+    if (!/^[a-f0-9]{48}$/i.test(token) || !/^[0-9]{1,20}$/.test(telegramId) || !/^\\+?[0-9]{7,20}$/.test(phoneNumber)) {
+      return res.status(400).json({ ok: false, error: "callback_payload_invalid" });
+    }
     const hash = createHash("sha256").update(token).digest("hex");
     const pending = await dbGet("telegramPending/" + hash);
     if (!pending || Number(pending.expiresAt || 0) < Date.now()) return res.status(410).json({ ok: false, error: "verification_expired" });
-    if (pending.status !== "verified") {
-      await dbSet("telegramPending/" + hash, { ...pending, status: "verified", telegramId, username: String(body?.username || "").slice(0, 64), firstName: String(body?.firstName || "").slice(0, 128), verifiedAt: Date.now() });
-    } else if (String(pending.telegramId || "") !== telegramId) {
+    if (pending.status === "verified" && String(pending.telegramId || "") !== telegramId) {
       return res.status(409).json({ ok: false, error: "token_already_used" });
     }
+    if (pending.status === "verified" && String(pending.phoneNumber || "") !== phoneNumber) {
+      return res.status(409).json({ ok: false, error: "token_already_used" });
+    }
+    const verifiedAt = Number(pending.verifiedAt || Date.now());
+    await dbSet("telegramPending/" + hash, {
+      ...pending, status: "verified", telegramId, phoneNumber,
+      username: String(body?.username || "").slice(0, 64),
+      firstName: String(body?.firstName || "").slice(0, 128), verifiedAt
+    });
+    const userRecord = await dbGet("users/" + pending.uid) || {};
+    await dbSet("users/" + pending.uid, {
+      ...userRecord,
+      telegramId,
+      telegramPhone: phoneNumber,
+      telegramPhoneVerified: true,
+      telegramPhoneVerifiedAt: verifiedAt
+    });
     return res.status(200).json({ ok: true });
   }
 
