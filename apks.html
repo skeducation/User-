@@ -880,6 +880,13 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
 #himJoinGate .join-link[aria-disabled="true"]{opacity:.42;pointer-events:none}
 #himJoinGate .join-confirm{width:100%;min-height:49px;border:0;border-radius:15px;background:linear-gradient(110deg,#253fdb,#7652ed);color:#fff;font-size:15px;font-weight:900}
 #himJoinGate .join-note{display:block;margin-top:11px;font-size:11px;color:#69758a;line-height:1.45}
+#himJoinGate .join-progress{margin:12px 0 15px;padding:12px;border-radius:16px;background:#e5ebf5;text-align:left}
+#himJoinGate .join-progress-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:#26334b;margin-bottom:8px}
+#himJoinGate .join-liquid{height:15px;border-radius:99px;background:#cbd5e1;overflow:hidden}
+#himJoinGate .join-liquid-fill{height:100%;width:0;background:linear-gradient(90deg,#20a85a,#25b8df);border-radius:99px;transition:width .35s ease}
+#himJoinGate .join-status{font-size:11px;color:#64748b;margin-top:7px;min-height:15px}
+#himJoinGate .join-link.join-done{outline:2px solid #16a34a;outline-offset:2px}
+#himJoinGate .join-confirm:disabled{cursor:not-allowed;opacity:.45!important}
 </style>
 <div id="himJoinGate" role="dialog" aria-modal="true" aria-labelledby="himJoinTitle">
   <div class="join-card">
@@ -890,102 +897,74 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
       <a class="join-link youtube" id="himJoinYoutube" href="#" target="_blank" rel="noopener">Subscribe on YouTube</a>
       <a class="join-link whatsapp" id="himJoinWhatsapp" href="#" target="_blank" rel="noopener">Join WhatsApp</a>
     </div>
-    <button class="join-confirm" id="himJoinConfirm" type="button">I've Joined All Three</button>
+    <div class="join-progress" aria-live="polite"><div class="join-progress-top"><span>Joining progress</span><strong id="himJoinProgressCount">0/3</strong></div><div class="join-liquid"><div class="join-liquid-fill" id="himJoinProgressFill"></div></div><div class="join-status" id="himJoinProgressStatus">हर लिंक खोलने के बाद 10 सेकंड पूरे होने पर गिना जाएगा।</div></div>
+    <button class="join-confirm" id="himJoinConfirm" type="button" disabled>I've Joined All Three</button>
     <small class="join-note">तीनों लिंक खोलकर जुड़ने के बाद पुष्टि करें। यह पुष्टि इसी डिवाइस और ब्राउज़र में सेव रहेगी।</small>
   </div>
 </div>
-<script id="him-mandatory-community-gate-v4">
+<script id="him-mandatory-community-gate-v5">
 document.addEventListener("DOMContentLoaded",function(){
-  const KEY="him_community_joined_v2",CLICK_KEY="him_community_clicked_v2",SEEN_KEY="him_join_reminder_seen_v1",gate=document.getElementById("himJoinGate");
+  const KEY="him_community_joined_v3",SEEN_KEY="him_join_reminder_seen_v1",gate=document.getElementById("himJoinGate");
   if(!gate)return;
-  const ids={telegram:"himJoinTelegram",youtube:"himJoinYoutube",whatsapp:"himJoinWhatsapp"};
-  const confirm=document.getElementById("himJoinConfirm");
-  const platforms=Object.keys(ids);
-  const clicked={telegram:false,youtube:false,whatsapp:false};
-  const urls={};
-  function readClicked(){try{const v=JSON.parse(localStorage.getItem(CLICK_KEY)||"{}");platforms.forEach(p=>clicked[p]=v[p]===true);}catch(e){}}
-  function saveClicked(){try{localStorage.setItem(CLICK_KEY,JSON.stringify(clicked));}catch(e){}}
-  function paintCount(platform,count){
-    const a=document.getElementById(ids[platform]);if(!a)return;
-    let badge=a.querySelector(".join-count");
-    if(!badge){badge=document.createElement("span");badge.className="join-count";badge.style.cssText="margin-left:8px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.22);font-size:12px";a.appendChild(badge);}
-    badge.textContent=String(Math.max(0,Number(count)||0));
-  }
+  const ids={telegram:"himJoinTelegram",youtube:"himJoinYoutube",whatsapp:"himJoinWhatsapp"},platforms=Object.keys(ids);
+  const confirm=document.getElementById("himJoinConfirm"),countEl=document.getElementById("himJoinProgressCount"),fill=document.getElementById("himJoinProgressFill"),status=document.getElementById("himJoinProgressStatus");
+  const urls={},completed={telegram:false,youtube:false,whatsapp:false},pending={};
+  let reminderVersion=0,seenVersion=0,alreadyJoined=false;
   function authFetch(url,body){
     return Promise.resolve(window.himToken?window.himToken():"").then(tok=>{
       if(!tok)throw new Error("login_required");
-      return fetch(url,{method:body?"POST":"GET",headers:Object.assign({Authorization:"Bearer "+tok},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined,cache:"no-store",keepalive:!!body});
+      return fetch(url,{method:body?"POST":"GET",headers:Object.assign({Authorization:"Bearer "+tok},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined,cache:"no-store"});
     });
   }
-  function refreshCounts(){
-    platforms.forEach(platform=>{
-      authFetch("/api/data?p=communityCount&platform="+platform).then(r=>r.ok?r.json():Promise.reject()).then(j=>paintCount(platform,j.count)).catch(()=>{});
-    });
-  }
-  function updateConfirm(){
-    const allReady=platforms.every(p=>!!urls[p]);
-    const allClicked=platforms.every(p=>clicked[p]);
-    confirm.disabled=!(allReady&&allClicked);
-    confirm.style.opacity=confirm.disabled?".5":"1";
-    confirm.textContent=allClicked?"I've Joined All Three":"Open all 3 links to continue ("+platforms.filter(p=>clicked[p]).length+"/3)";
+  function paint(){
+    const n=platforms.filter(p=>completed[p]).length;
+    countEl.textContent=n+"/3";fill.style.width=(n/3*100)+"%";
+    confirm.disabled=n!==3||!platforms.every(p=>!!urls[p]);
+    confirm.textContent=n===3?"I've Joined All Three":"Open all 3 links ("+n+"/3)";
     platforms.forEach(p=>{
-      const a=document.getElementById(ids[p]);
-      a?.classList.toggle("join-visited",clicked[p]);
-      if(a)a.setAttribute("aria-label",(p==="youtube"?"YouTube":p[0].toUpperCase()+p.slice(1))+(clicked[p]?" — opened":" — tap to open"));
+      const a=document.getElementById(ids[p]);a?.classList.toggle("join-done",completed[p]);
+      if(a)a.setAttribute("aria-label",(p==="youtube"?"YouTube":p[0].toUpperCase()+p.slice(1))+(completed[p]?" — 10 second timer completed":" — tap to start 10 second timer"));
     });
+    status.textContent=n===3?"तीनों लिंक के 10 सेकंड पूरे हो गए। अब पुष्टि करें।":"हर लिंक खोलने के बाद 10 सेकंड तक प्रतीक्षा करें।";
   }
-  readClicked();
-  let alreadyJoined=false,reminderVersion=0,seenVersion=0;
+  function syncProgress(){
+    authFetch("/api/data?p=joinReminder").then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+      reminderVersion=Math.max(0,Number(j.version)||0);
+      platforms.forEach(p=>{completed[p]=!!(j.progress&&j.progress[p]&&j.progress[p].completed);});
+      paint();
+    }).catch(e=>console.warn("Join progress unavailable:",e));
+  }
   try{alreadyJoined=localStorage.getItem(KEY)==="1";seenVersion=Number(localStorage.getItem(SEEN_KEY)||0)||0;}catch(e){}
-  function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
+  function showGate(v){gate.classList.toggle("show",!!v);gate.setAttribute("aria-hidden",v?"false":"true");}
   showGate(!alreadyJoined);
-  Promise.resolve(window.himToken?window.himToken():"").then(tok=>{
-    if(!tok)return;
-    return fetch("/api/data?p=joinReminder",{headers:{Authorization:"Bearer "+tok},cache:"no-store"})
-      .then(r=>r.ok?r.json():null).then(j=>{
-        reminderVersion=Math.max(0,Number(j&&j.version)||0);
-        if(reminderVersion>seenVersion){alreadyJoined=false;showGate(true);}
-      });
-  }).catch(err=>console.warn("Join reminder check failed:",err));
+  authFetch("/api/data?p=joinReminder").then(r=>r.ok?r.json():null).then(j=>{
+    if(!j)return;reminderVersion=Math.max(0,Number(j.version)||0);
+    if(reminderVersion>seenVersion){alreadyJoined=false;showGate(true);}
+    platforms.forEach(p=>{completed[p]=!!(j.progress&&j.progress[p]&&j.progress[p].completed);});paint();
+  }).catch(()=>{});
   const loadLinks=window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():Promise.reject(new Error("HIMData unavailable"));
   loadLinks.then(data=>{
     platforms.forEach(platform=>{
       const a=document.getElementById(ids[platform]);let href="";
-      try{
-        const u=new URL(String(data&&data[platform]||"").trim());
-        if((u.protocol==="https:"||u.protocol==="http:")&&u.hostname&&u.origin!==location.origin)href=u.href;
-      }catch(e){}
-      if(href){
-        urls[platform]=href;
-        a.href=href;
-        a.target="_blank";
-        a.rel="noopener noreferrer";
-        a.removeAttribute("aria-disabled");
-        a.addEventListener("click",function(e){
-          if(!urls[platform]||urls[platform]===location.href||new URL(urls[platform]).origin===location.origin){e.preventDefault();e.stopPropagation();return;}
-          if(!clicked[platform]){
-            clicked[platform]=true;saveClicked();updateConfirm();
-            authFetch("/api/data?p=communityClick",{platform}).then(r=>r.ok?r.json():Promise.reject()).then(j=>paintCount(platform,j.count)).catch(err=>console.warn("Community click count failed:",err));
-          }
-        });
-      }else{
-        a.href="javascript:void(0)";
-        a.removeAttribute("target");
-        a.setAttribute("aria-disabled","true");
-        a.title="Admin panel me is platform ka sahi external link save karein.";
-      }
+      try{const u=new URL(String(data&&data[platform]||"").trim());if(u.protocol==="https:"&&u.hostname&&u.origin!==location.origin)href=u.href;}catch(e){}
+      if(!href){a.href="javascript:void(0)";a.setAttribute("aria-disabled","true");return;}
+      urls[platform]=href;a.href=href;a.target="_blank";a.rel="noopener noreferrer";a.removeAttribute("aria-disabled");
+      a.addEventListener("click",function(e){
+        if(!urls[platform]){e.preventDefault();return;}
+        if(completed[platform]||pending[platform])return;
+        pending[platform]=true;
+        status.textContent=(platform==="youtube"?"YouTube":platform[0].toUpperCase()+platform.slice(1))+": 10 सेकंड का समय शुरू हुआ…";
+        authFetch("/api/data?p=joinReminder",{action:"start",platform}).then(r=>r.ok?r.json():Promise.reject()).then(()=>{
+          setTimeout(()=>{syncProgress();pending[platform]=false;},10100);
+        }).catch(err=>{pending[platform]=false;status.textContent="प्रगति सेव नहीं हुई। दोबारा लिंक खोलें।";console.warn(err);});
+      });
     });
-    refreshCounts();
-    updateConfirm();
-  }).catch(err=>{
-    console.warn("Community links unavailable:",err);
-    platforms.forEach(p=>{const a=document.getElementById(ids[p]);if(a){a.href="javascript:void(0)";a.setAttribute("aria-disabled","true");}});
-    updateConfirm();
-  });
+    paint();
+  }).catch(e=>{console.warn("Community links unavailable:",e);paint();});
   confirm.addEventListener("click",function(){
-    if(confirm.disabled||!platforms.every(p=>clicked[p]&&urls[p]))return;
+    if(confirm.disabled||!platforms.every(p=>completed[p]&&urls[p]))return;
     try{localStorage.setItem(KEY,"1");localStorage.setItem(SEEN_KEY,String(reminderVersion));}catch(e){}
-    gate.classList.remove("show");gate.setAttribute("aria-hidden","true");
+    showGate(false);
   });
 });
 </script>
