@@ -886,4 +886,67 @@ html[data-theme^="neon-"] body.free-batches-neon .bottom-nav .nav-item.active{
 html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
  box-shadow:0 0 12px color-mix(in srgb,var(--brand1) 22%,transparent)!important;
 }
-</style><style id="him-community-panel-visibility">.community-shortcuts a[aria-disabled="true"]{opacity:.72;cursor:default}.community-shortcuts a[aria-disabled="true"]:active{transform:none}</style><style id="him-community-panel-royal">:root[data-theme^="theme-"] body.free-batches-neon .community-shortcuts{background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 92%,var(--brand1) 8%),var(--surface2))!important;color:var(--text)!important;border:1px solid color-mix(in srgb,var(--brand1) 42%,var(--line))!important;box-shadow:0 10px 28px rgba(0,0,0,.18),0 0 20px color-mix(in srgb,var(--brand1) 16%,transparent),inset 0 1px 0 rgba(255,255,255,.18)!important}:root[data-theme^="theme-"] body.free-batches-neon .community-shortcuts a{background:linear-gradient(145deg,var(--surface2),var(--surface))!important;color:var(--text)!important;border:1px solid color-mix(in srgb,var(--brand1) 35%,var(--line))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 12px rgba(0,0,0,.14)!important}@media(max-width:350px){.community-shortcuts{gap:4px;padding:7px}.community-shortcuts a{font-size:10px}}</style></body></html>
+</style><style id="him-community-panel-visibility">.community-shortcuts a[aria-disabled="true"]{opacity:.72;cursor:default}.community-shortcuts a[aria-disabled="true"]:active{transform:none}</style><style id="him-community-panel-royal">:root[data-theme^="theme-"] body.free-batches-neon .community-shortcuts{background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 92%,var(--brand1) 8%),var(--surface2))!important;color:var(--text)!important;border:1px solid color-mix(in srgb,var(--brand1) 42%,var(--line))!important;box-shadow:0 10px 28px rgba(0,0,0,.18),0 0 20px color-mix(in srgb,var(--brand1) 16%,transparent),inset 0 1px 0 rgba(255,255,255,.18)!important}:root[data-theme^="theme-"] body.free-batches-neon .community-shortcuts a{background:linear-gradient(145deg,var(--surface2),var(--surface))!important;color:var(--text)!important;border:1px solid color-mix(in srgb,var(--brand1) 35%,var(--line))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 12px rgba(0,0,0,.14)!important}@media(max-width:350px){.community-shortcuts{gap:4px;padding:7px}.community-shortcuts a{font-size:10px}}</style>
+<style id="him-mandatory-community-gate-v1">
+#himJoinGate{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,12,28,.78);backdrop-filter:blur(9px)}
+#himJoinGate.show{display:flex}
+#himJoinGate .join-card{width:min(100%,410px);padding:26px 20px 22px;border-radius:26px;background:linear-gradient(150deg,#fff,#eef5ff);color:#172033;box-shadow:0 24px 80px rgba(0,0,0,.38);text-align:center}
+#himJoinGate h2{margin:0 0 9px;font-size:23px;font-weight:900}
+#himJoinGate p{margin:0 0 18px;color:#526078;font-size:14px;line-height:1.5}
+#himJoinGate .join-links{display:grid;gap:10px;margin:0 0 16px}
+#himJoinGate .join-link{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;border-radius:14px;color:#fff!important;text-decoration:none!important;font-weight:800}
+#himJoinGate .join-link.telegram{background:#229ed9}
+#himJoinGate .join-link.youtube{background:#e62117}
+#himJoinGate .join-link.whatsapp{background:#20a85a}
+#himJoinGate .join-link[aria-disabled="true"]{opacity:.42;pointer-events:none}
+#himJoinGate .join-confirm{width:100%;min-height:49px;border:0;border-radius:15px;background:linear-gradient(110deg,#253fdb,#7652ed);color:#fff;font-size:15px;font-weight:900}
+#himJoinGate .join-note{display:block;margin-top:11px;font-size:11px;color:#69758a;line-height:1.45}
+</style>
+<div id="himJoinGate" role="dialog" aria-modal="true" aria-labelledby="himJoinTitle">
+  <div class="join-card">
+    <h2 id="himJoinTitle">Join HIM APPS Community</h2>
+    <p>Free Batches और ऐप इस्तेमाल करने से पहले हमारे Telegram, YouTube और WhatsApp तीनों से जुड़ें।</p>
+    <div class="join-links">
+      <a class="join-link telegram" id="himJoinTelegram" href="#" target="_blank" rel="noopener">Join Telegram</a>
+      <a class="join-link youtube" id="himJoinYoutube" href="#" target="_blank" rel="noopener">Subscribe on YouTube</a>
+      <a class="join-link whatsapp" id="himJoinWhatsapp" href="#" target="_blank" rel="noopener">Join WhatsApp</a>
+    </div>
+    <button class="join-confirm" id="himJoinConfirm" type="button">I've Joined All Three</button>
+    <small class="join-note">तीनों लिंक खोलकर जुड़ने के बाद पुष्टि करें। यह पुष्टि इसी डिवाइस और ब्राउज़र में सेव रहेगी।</small>
+  </div>
+</div>
+<script id="him-mandatory-community-gate-v1">
+(function(){
+  const KEY="him_community_joined_v1";
+  const gate=document.getElementById("himJoinGate");
+  if(!gate)return;
+  try{if(localStorage.getItem(KEY)==="1")return;}catch(e){}
+  const ids={telegram:"himJoinTelegram",youtube:"himJoinYoutube",whatsapp:"himJoinWhatsapp"};
+  const setLinks=(data)=>{
+    let ready=true;
+    for(const [key,id] of Object.entries(ids)){
+      const a=document.getElementById(id);let href="";
+      try{const u=new URL(String(data&&data[key]||"").trim());if(u.protocol==="https:"||u.protocol==="http:")href=u.href;}catch(e){}
+      if(href){a.href=href;a.removeAttribute("aria-disabled");}
+      else{a.href="#";a.setAttribute("aria-disabled","true");ready=false;}
+    }
+    const confirm=document.getElementById("himJoinConfirm");
+    confirm.disabled=!ready;
+    confirm.style.opacity=ready?"1":".5";
+    confirm.title=ready?"":"Admin panel में Telegram, YouTube और WhatsApp links सेट करें";
+    gate.classList.add("show");
+  };
+  Promise.resolve().then(()=>window.himToken?window.himToken():"")
+    .then(token=>fetch("/api/data?p=socialLinks",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json",...(token?{Authorization:"Bearer "+token}:{})}}))
+    .then(res=>{if(!res.ok)throw new Error("Community links unavailable");return res.json();})
+    .then(setLinks)
+    .catch(err=>{console.warn("HIM APPS join gate unavailable:",err);});
+  document.getElementById("himJoinConfirm").addEventListener("click",()=>{
+    try{localStorage.setItem(KEY,"1");}catch(e){}
+    gate.classList.remove("show");
+    gate.setAttribute("aria-hidden","true");
+  });
+})();
+</script>
+
+</body></html>
