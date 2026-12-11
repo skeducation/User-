@@ -119,6 +119,12 @@
     banners: function (cb) { return swr("banners", "banners", function (r) { return Object.values(r).filter(function (x) { return x && x.image; }); }, cb); },
     /* APKs / mod sites added from the admin panel (him.html): apks/<id> */
     apks: function (cb) { return swr("apks", "apks", apkMap, cb); },
+    socialLinks: function () {
+      return (window.himToken ? window.himToken() : Promise.resolve("")).then(function (tok) {
+        if (!tok) throw new Error("login_required");
+        return fetch("/api/data?p=socialLinks", { headers: { Authorization: "Bearer " + tok }, cache: "no-store" });
+      }).then(function (r) { if (!r.ok) throw new Error("social_links_http_" + r.status); return r.json(); });
+    },
     joinPopup: function (cb) { return swr("joinPopup", "settings/joinPopup", function (r) { return r.main || {}; }, cb); },
     VER: VER,
     lastError: "",
