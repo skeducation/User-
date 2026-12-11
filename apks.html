@@ -920,8 +920,8 @@ document.addEventListener("DOMContentLoaded",function(){
     });
   }
   if(gate){
-    try{if(localStorage.getItem(KEY)==="1")gate.classList.remove("show");}catch(e){}
-    if(!gate.classList.contains("show")){}else{gate.classList.add("show");confirm.disabled=true;}
+    let alreadyJoined=false;try{alreadyJoined=localStorage.getItem(KEY)==="1";}catch(e){}
+    if(!alreadyJoined){gate.classList.add("show");confirm.disabled=true;}else{gate.classList.remove("show");}
   }
   const loadLinks=window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():Promise.reject(new Error("HIMData unavailable"));
   loadLinks.then(data=>{
