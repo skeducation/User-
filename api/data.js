@@ -6,7 +6,7 @@
 //   GET /api/data?p=apks|banners|testMeta|testSeries
 //   GET /api/data?p=testQs&id=<testId>
 import { guard } from './_lib/bot.js';
-import { verifyIdToken, allowedUid, dbGet } from './_lib/fb.js';
+import { verifyIdToken, allowedUid, dbGet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
 
 const OK = { apks: 1, banners: 1, testMeta: 1, testSeries: 1, testQs: 1, socialLinks: 1 };
@@ -51,7 +51,7 @@ function requestPlatform(req) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
-  if (req.method !== 'GET') return res.status(405).json({ ok: false });
+  if (!['GET', 'POST'].includes(req.method)) return res.status(405).json({ ok: false });
   if (!guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
 
   // Network-level bot/VPN filtering is only an extra layer; authentication below
@@ -61,7 +61,16 @@ export default async function handler(req, res) {
   }
 
   const p = String((req.query && req.query.p) || '');
-  if (!OK[p]) return res.status(400).json({ ok: false, error: 'bad_path' });
+  const isClick = req.method === 'POST' && p === 'communityClick';
+  const isCount = req.method === 'GET' && p === 'communityCount';
+  if (!(OK[p] || isClick || isCount)) return res.status(400).json({ ok: false, error: 'bad_path' });
+  let platform = '';
+  if (isClick || isCount) {
+    let body = req.body;
+    if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+    platform = String((isClick ? body?.platform : req.query?.platform) || '').toLowerCase();
+    if (!['telegram', 'youtube', 'whatsapp'].includes(platform)) return res.status(400).json({ ok: false, error: 'bad_platform' });
+  }
 
   let path = p === 'socialLinks' ? 'settings/socialLinks/main' : p;
   if (p === 'testQs') {
@@ -82,6 +91,23 @@ export default async function handler(req, res) {
     }
 
     res.setHeader('Cache-Control', 'private, no-store');
+
+    // Community counters are folded into this existing function so the project
+    // stays within Vercel Hobby's 12-function deployment limit.
+    if (isCount) {
+      const value = await dbGet('communityStats/' + platform);
+      return res.status(200).json({ ok: true, count: Math.max(0, Number(value?.count) || 0) });
+    }
+    if (isClick) {
+      // Firebase ETag compare-and-swap prevents concurrent clicks from losing increments.
+      for (let i = 0; i < 5; i++) {
+        const current = await dbGetEtag('communityStats/' + platform);
+        const count = Math.max(0, Number(current.value?.count) || 0) + 1;
+        const saved = await dbPutIfMatch('communityStats/' + platform, { count, updatedAt: Date.now() }, current.etag);
+        if (saved.ok) return res.status(200).json({ ok: true, count });
+      }
+      return res.status(409).json({ ok: false, error: 'retry' });
+    }
 
     let payload = await dbGet(path);
 
