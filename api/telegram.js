@@ -1,10 +1,44 @@
 // Vercel env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
 import { guard } from './_lib/bot.js';
-import { verifyIdToken, dbSet, dbDel } from './_lib/fb.js';
+import { verifyIdToken, dbSet, dbGet, dbDel } from './_lib/fb.js';
 import { pushUserAlert } from './_lib/core.js';
 import crypto from 'node:crypto';
 const pushHash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 export default async function handler(req, res) {
+  // Telegram webhook: one-time /start token exchange + real channel membership check.
+  if (req.method === 'POST' && req.headers?.['x-telegram-bot-api-secret-token']) {
+    const expected = String(process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
+    const supplied = String(req.headers['x-telegram-bot-api-secret-token'] || '');
+    if (!expected || supplied !== expected) return res.status(401).json({ ok: false });
+    let update = req.body;
+    try { if (typeof update === 'string') update = JSON.parse(update || '{}'); } catch (e) { update = {}; }
+    const msg = update?.message;
+    const chatId = msg?.chat?.id;
+    const text = String(msg?.text || '').trim();
+    const match = text.match(/^\/start\s+([a-f0-9]{48})$/i);
+    if (!chatId || !match) return res.status(200).json({ ok: true });
+    const tokenValue = match[1].toLowerCase();
+    const hash = crypto.createHash('sha256').update(tokenValue).digest('hex');
+    const record = await dbGet('telegramPending/' + hash);
+    const botToken = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+    const channel = String(process.env.TELEGRAM_VERIFY_CHAT_ID || '@HIMAPPS').trim();
+    let reply = 'Verification link invalid or expired. Website par dobara Verify karein.';
+    if (record && record.status === 'pending' && Number(record.expiresAt || 0) > Date.now() && botToken) {
+      const check = await fetch('https://api.telegram.org/bot' + botToken + '/getChatMember?chat_id=' + encodeURIComponent(channel) + '&user_id=' + encodeURIComponent(String(msg.from?.id || '')));
+      const result = await check.json().catch(() => ({}));
+      const member = result.result || {};
+      const joined = result.ok === true && (['creator','administrator','member'].includes(String(member.status || '')) || (member.status === 'restricted' && member.is_member === true));
+      if (joined) {
+        await dbSet('telegramPending/' + hash, { ...record, status: 'verified', telegramId: String(msg.from.id), username: String(msg.from.username || '').slice(0,64), firstName: String(msg.from.first_name || '').slice(0,64), verifiedAt: Date.now() });
+        reply = 'Verification Successful! Aapka Telegram membership verify ho gaya. Ab browser mein HIM APPS par wapas jaayein; page automatically unlock ho jayega.';
+      } else {
+        reply = result.ok ? 'Aap abhi required Telegram channel ke member nahi hain. Channel join karke bot par /start link dobara open karein.' : 'Membership check abhi available nahi hai. Thodi der baad retry karein.';
+      }
+    }
+    await fetch('https://api.telegram.org/bot' + botToken + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: reply }) }).catch(() => {});
+    return res.status(200).json({ ok: true });
+  }
+
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   if (!guard(req, res, { name: 'tg', limit: 20 })) return;
   let b = req.body;
