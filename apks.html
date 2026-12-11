@@ -903,18 +903,18 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
       <div class="join-step" data-platform="whatsapp"><span class="step-mark">3</span><span class="step-copy"><b>WhatsApp Channel</b><small id="himStepWhatsapp">Follow / Join / Subscribe</small></span><a id="himLinkWhatsapp" href="#" target="_blank" rel="noopener">Open</a></div>
     </div>
     <div class="join-status" id="himJoinProgressStatus" aria-live="polite">Loading your progress…</div>
-    <div class="telegram-widget" id="himTelegramWidget"></div>
+    <button type="button" class="join-confirm" id="himTelegramVerify" style="display:none;margin:4px 0 10px;background:#1684d8">Verify Telegram with Bot</button>
     <button type="button" class="join-confirm" id="himJoinConfirm" disabled>I have joined all</button>
-    <small class="join-note">Har channel ko Follow / Join / Subscribe karein. Telegram membership Admin requirement enabled hone par alag se verify hoti hai.</small>
+    <small class="join-note">Har channel ko Follow / Join / Subscribe karein. Telegram membership bot se verify hoti hai.</small>
   </div>
 </div>
 <script id="him-community-progress-gate-v2">
 document.addEventListener("DOMContentLoaded",function(){
   const gate=document.getElementById("himJoinGate");if(!gate)return;
   const status=document.getElementById("himJoinProgressStatus"),count=document.getElementById("himJoinCount");
-  const liquid=document.getElementById("himJoinLiquid"),confirmBtn=document.getElementById("himJoinConfirm"),widget=document.getElementById("himTelegramWidget");
+  const liquid=document.getElementById("himJoinLiquid"),confirmBtn=document.getElementById("himJoinConfirm"),verifyBtn=document.getElementById("himTelegramVerify");
   const names=["telegram","youtube","whatsapp"],done={telegram:false,youtube:false,whatsapp:false},started={},timers={};
-  let links={},telegramRequired=false,telegramVerified=false,widgetAdded=false,busy=false,progressReady=false;
+  let links={},telegramRequired=false,telegramVerified=false,busy=false,progressReady=false,telegramPoll=null;
   const byId=id=>document.getElementById(id);
   function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
   function authFetch(url,body){
@@ -932,27 +932,42 @@ document.addEventListener("DOMContentLoaded",function(){
       if(done[p]){a.textContent="Completed";a.classList.add("done-link");small.textContent="Follow / Join / Subscribe complete ✓";}
     });
     confirmBtn.disabled=!(n===3&&(!telegramRequired||telegramVerified));
-    if(n===3&&telegramRequired&&!telegramVerified)status.textContent="3/3 steps complete. Ab Telegram membership verify karein.";
+    if(n===3&&telegramRequired&&!telegramVerified)status.textContent="3/3 steps complete. Ab Telegram bot se membership verify karein.";
     else if(n===3)status.textContent="All 3 steps completed. Ab continue kar sakte hain.";
     else status.textContent=n+"/3 steps completed. Baaki links bhi open karein.";
   }
-  function addTelegramWidget(){
-    if(widgetAdded)return;widgetAdded=true;
-    window.onTelegramAuth=async function(user){
-      if(busy)return;busy=true;status.textContent="Telegram membership check ho rahi hai…";
-      try{
-        const r=await authFetch("/api/data?p=telegramVerify",user),j=await r.json().catch(()=>({}));
-        if(!r.ok||!j.ok){
-          status.textContent=j.error==="telegram_not_member"?"Telegram channel join karke phir verify karein.":j.error==="telegram_membership_check_unavailable"?"Telegram check unavailable: bot ko @HIMAPPS channel ka admin banayein.":j.error==="telegram_not_configured"?"Bot server configuration missing hai.":"Telegram verification fail hui. Dobara try karein.";
-          return;
-        }
-        telegramVerified=true;status.textContent="Telegram membership verified ✓";update();
-      }catch(e){status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Network error. Dobara try karein.";}
-      finally{busy=false;}
-    };
-    const s=document.createElement("script");s.async=true;s.src="https://telegram.org/js/telegram-widget.js?22";
-    s.setAttribute("data-telegram-login","HIM_APP_BOT");s.setAttribute("data-size","large");s.setAttribute("data-userpic","false");s.setAttribute("data-request-access","write");s.setAttribute("data-onauth","onTelegramAuth(user)");widget.appendChild(s);
+  async function startBotVerification(){
+    if(busy)return;
+    busy=true;
+    const tab=window.open("about:blank","_blank");
+    status.textContent="Telegram bot verification link ban raha hai…";
+    try{
+      const r=await authFetch("/api/data?p=telegramStart",{});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.ok||!j.botUrl)throw new Error(j.error||"start_failed");
+      const token=new URL(j.botUrl).searchParams.get("start");
+      if(tab)tab.location.href=j.botUrl;else status.textContent="Bot link: "+j.botUrl;
+      status.textContent="Bot par Start dabayein. Verification complete hote hi page unlock ho jayega.";
+      if(telegramPoll)clearInterval(telegramPoll);
+      telegramPoll=setInterval(async()=>{
+        try{
+          const q=await authFetch("/api/data?p=telegramStatus&token="+encodeURIComponent(token));
+          const result=await q.json().catch(()=>({}));
+          if(result.verified){
+            clearInterval(telegramPoll);telegramPoll=null;telegramVerified=true;
+            status.textContent="Telegram membership verified ✓";update();
+            if(names.every(p=>done[p]))showGate(false);
+          }else if(q.status===410){
+            clearInterval(telegramPoll);telegramPoll=null;status.textContent="Verification link expire ho gaya. Dobara verify karein.";
+          }
+        }catch(e){}
+      },2500);
+    }catch(e){
+      if(tab)tab.close();
+      status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Telegram bot verification start nahi hui. Dobara try karein.";
+    }finally{busy=false;}
   }
+  verifyBtn.addEventListener("click",startBotVerification);
   async function refreshProgress(){
     const r=await authFetch("/api/data?p=joinReminder"),j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error("progress_load_failed");
@@ -1000,7 +1015,7 @@ document.addEventListener("DOMContentLoaded",function(){
     names.forEach(p=>{const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));if(urls[p])a.href=urls[p];else{a.removeAttribute("href");a.textContent="Link missing";a.style.opacity=".5";a.style.pointerEvents="none";}});
     if(!urls.youtube||!urls.whatsapp){status.textContent="Admin Panel me Telegram, YouTube aur WhatsApp ke tino links save karein.";showGate(false);return;}
     showGate(true);
-    try{await refreshProgress();if(telegramRequired&&!telegramVerified)addTelegramWidget();if(names.every(p=>done[p])&&(!telegramRequired||telegramVerified))showGate(false);}
+    try{await refreshProgress();if(telegramRequired&&!telegramVerified)verifyBtn.style.display="block";if(names.every(p=>done[p])&&(!telegramRequired||telegramVerified))showGate(false);}
     catch(e){status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Progress load nahi hua. Refresh karke try karein.";showGate(true);}
   }).catch(e=>{console.warn("Community settings unavailable:",e);showGate(false);});
 });
