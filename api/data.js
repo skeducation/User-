@@ -7,7 +7,7 @@
 //   GET /api/data?p=testQs&id=<testId>
 import { createHash, createHmac, timingSafeEqual, randomBytes } from 'node:crypto';
 import { guard } from './_lib/bot.js';
-import { verifyIdToken, allowedUid, dbGet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
+import { verifyIdToken, allowedUid, dbGet, dbSet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
 
 const OK = { apks: 1, banners: 1, testMeta: 1, testSeries: 1, testQs: 1, socialLinks: 1 };
@@ -57,7 +57,7 @@ export default async function handler(req, res) {
 
   // Network-level bot/VPN filtering is only an extra layer; authentication below
   // remains mandatory and is the real authorization check.
-  if (await isVpnIp(clientIp(req))) {
+  if (!isTelegramCallback && await isVpnIp(clientIp(req))) {
     return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   }
 
@@ -68,8 +68,9 @@ export default async function handler(req, res) {
   const isTelegramVerify = req.method === 'POST' && p === 'telegramVerify';
   const isTelegramStart = req.method === 'POST' && p === 'telegramStart';
   const isTelegramStatus = req.method === 'GET' && p === 'telegramStatus';
+  const isTelegramCallback = req.method === 'POST' && p === 'telegramBotCallback';
   const isJoinStart = req.method === 'POST' && isJoinReminder;
-  if (!(OK[p] || isClick || isCount || isJoinReminder || isTelegramVerify || isTelegramStart || isTelegramStatus)) return res.status(400).json({ ok: false, error: 'bad_path' });
+  if (!(OK[p] || isClick || isCount || isJoinReminder || isTelegramVerify || isTelegramStart || isTelegramStatus || isTelegramCallback)) return res.status(400).json({ ok: false, error: 'bad_path' });
   let platform = '';
   if (isClick || isCount || isJoinStart) {
     let body = req.body;
@@ -85,6 +86,28 @@ export default async function handler(req, res) {
       return res.status(400).json({ ok: false, error: 'bad_id' });
     }
     path = 'testQs/' + id;
+  }
+
+
+  if (isTelegramCallback) {
+    const expected = String(process.env.TELEGRAM_BOT_CALLBACK_SECRET || "");
+    const supplied = String(req.headers?.["x-himapp-bot-secret"] || "");
+    const a = Buffer.from(expected), b = Buffer.from(supplied);
+    if (!expected || a.length !== b.length || !timingSafeEqual(a, b)) return res.status(401).json({ ok: false, error: "callback_unauthorized" });
+    let body = req.body;
+    if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+    const token = String(body?.token || "");
+    const telegramId = String(body?.telegramId || "");
+    if (!/^[a-f0-9]{48}$/i.test(token) || !/^[0-9]{1,20}$/.test(telegramId)) return res.status(400).json({ ok: false, error: "callback_payload_invalid" });
+    const hash = createHash("sha256").update(token).digest("hex");
+    const pending = await dbGet("telegramPending/" + hash);
+    if (!pending || Number(pending.expiresAt || 0) < Date.now()) return res.status(410).json({ ok: false, error: "verification_expired" });
+    if (pending.status !== "verified") {
+      await dbSet("telegramPending/" + hash, { ...pending, status: "verified", telegramId, username: String(body?.username || "").slice(0, 64), firstName: String(body?.firstName || "").slice(0, 128), verifiedAt: Date.now() });
+    } else if (String(pending.telegramId || "") !== telegramId) {
+      return res.status(409).json({ ok: false, error: "token_already_used" });
+    }
+    return res.status(200).json({ ok: true });
   }
 
   const u = await verifyIdToken(req);
@@ -103,7 +126,7 @@ export default async function handler(req, res) {
       const hash = createHash('sha256').update(token).digest('hex');
       const expiresAt = Date.now() + 10 * 60 * 1000;
       await dbSet('telegramPending/' + hash, { uid: u.uid, createdAt: Date.now(), expiresAt, status: 'pending' });
-      return res.status(200).json({ ok: true, expiresAt, botUrl: 'https://t.me/HIM_APP_BOT?start=' + token });
+      return res.status(200).json({ ok: true, expiresAt, botUrl: 'https://t.me/HIMAPPHELPBOT?start=' + token });
     }
     if (isTelegramStatus) {
       const token = String(req.query?.token || '');
