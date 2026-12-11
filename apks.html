@@ -915,6 +915,7 @@ document.addEventListener("DOMContentLoaded",function(){
   const liquid=document.getElementById("himJoinLiquid"),confirmBtn=document.getElementById("himJoinConfirm"),verifyBtn=document.getElementById("himTelegramVerify");
   let names=["telegram","youtube","whatsapp"];const done={telegram:false,youtube:false,whatsapp:false},started={},timers={};
   let links={},telegramRequired=false,telegramVerified=false,busy=false,progressReady=false,telegramPoll=null;
+  let reminderVersion=0,dismissedVersion=null;
   const byId=id=>document.getElementById(id);
   function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
   function authFetch(url,body){
@@ -973,6 +974,8 @@ document.addEventListener("DOMContentLoaded",function(){
     const r=await authFetch("/api/data?p=joinReminder"),j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error("progress_load_failed");
     names.forEach(p=>{const x=j.progress&&j.progress[p];if(x&&x.completed===true)done[p]=true;else if(x&&Number(x.startedAt)>0)started[p]=Number(x.startedAt);});
+    reminderVersion=Math.max(0,Number(j.version)||0);
+    dismissedVersion=j.dismissedVersion==null?null:Math.max(0,Number(j.dismissedVersion)||0);
     const tg=j.progress&&j.progress.telegram;telegramVerified=!!(tg&&tg.verified===true);
     progressReady=true;update();
     names.forEach(p=>{
@@ -1009,7 +1012,21 @@ document.addEventListener("DOMContentLoaded",function(){
       finally{a.style.pointerEvents="";}
     });
   });
-  confirmBtn.addEventListener("click",()=>{if(confirmBtn.disabled)return;showGate(false);});
+  confirmBtn.addEventListener("click",async()=>{
+    if(confirmBtn.disabled)return;
+    confirmBtn.disabled=true;status.textContent="Saving your confirmation…";
+    try{
+      const r=await authFetch("/api/data?p=joinReminderDismiss",{});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.ok)throw new Error(j.error||"dismiss_failed");
+      reminderVersion=Math.max(0,Number(j.version)||0);
+      dismissedVersion=reminderVersion;
+      showGate(false);
+    }catch(e){
+      status.textContent="Confirmation save nahi hua. Internet check karke dobara try karein.";
+      update();
+    }
+  });
   Promise.resolve(window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null).then(async value=>{
     links=value||{};telegramRequired=links.telegramRequired===true;
     names=telegramRequired?["telegram","youtube","whatsapp"]:["youtube","whatsapp"];
@@ -1017,9 +1034,28 @@ document.addEventListener("DOMContentLoaded",function(){
     const urls={telegram:links.telegram||"https://t.me/HIMAPPS",youtube:links.youtube||"",whatsapp:links.whatsapp||""};
     ["telegram","youtube","whatsapp"].forEach(p=>{const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));if(urls[p])a.href=urls[p];else{a.removeAttribute("href");a.textContent="Link missing";a.style.opacity=".5";a.style.pointerEvents="none";}});
     if(!urls.youtube||!urls.whatsapp||(telegramRequired&&!urls.telegram)){status.textContent="Admin Panel me required community links save karein.";showGate(false);return;}
-    showGate(true);
-    try{await refreshProgress();if(names.every(p=>done[p])&&(!telegramRequired||telegramVerified))showGate(false);}
-    catch(e){status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Progress load nahi hua. Refresh karke try karein.";showGate(true);}
+    try{
+      await refreshProgress();
+      const shouldShow=dismissedVersion===null||reminderVersion>dismissedVersion;
+      showGate(shouldShow);
+      if(shouldShow&&names.every(p=>done[p])&&(!telegramRequired||telegramVerified))update();
+    }catch(e){
+      status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Progress load nahi hua. Refresh karke try karein.";
+      showGate(true);
+    }
+    // If the app is already open when Admin sends a reminder, pick up the new
+    // reminder version and reopen the gate without requiring a manual refresh.
+    setInterval(async()=>{
+      if(dismissedVersion===null)return;
+      try{
+        const r=await authFetch("/api/data?p=joinReminder");
+        const j=await r.json().catch(()=>({}));
+        if(r.ok&&j.ok&&Number(j.version||0)>dismissedVersion){
+          await refreshProgress();
+          showGate(true);
+        }
+      }catch(e){}
+    },15000);
   }).catch(e=>{console.warn("Community settings unavailable:",e);showGate(false);});
 });
 </script>
