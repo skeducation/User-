@@ -937,10 +937,22 @@ document.addEventListener("DOMContentLoaded",function(){
     linksReady=ready;confirm.disabled=!ready;confirm.style.opacity=ready?"1":".5";
     refreshCounts();
   }).catch(err=>{console.warn("Community links unavailable:",err);confirm.disabled=true;});
-  confirm.addEventListener("click",()=>{
+  confirm.addEventListener("click",async()=>{
     if(confirm.disabled||!linksReady)return;
-    try{localStorage.setItem(KEY,"1");}catch(e){}
-    gate.classList.remove("show");gate.setAttribute("aria-hidden","true");
+    const label=confirm.textContent;confirm.disabled=true;confirm.textContent="Confirming…";
+    try{
+      const results=await Promise.all(["telegram","youtube","whatsapp"].map(async platform=>{
+        const r=await authFetch("/api/data?p=communityClick",{platform});
+        if(!r.ok)throw new Error("counter_failed");
+        const j=await r.json();paintCount(platform,j.count);return j;
+      }));
+      if(results.length!==3)throw new Error("counter_failed");
+      try{localStorage.setItem(KEY,"1");}catch(e){}
+      gate.classList.remove("show");gate.setAttribute("aria-hidden","true");
+    }catch(err){
+      console.warn("Community confirmation could not be counted:",err);
+      confirm.disabled=false;confirm.textContent=label;
+    }
   });
 });
 </script>
