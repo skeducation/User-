@@ -896,7 +896,7 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
 </div>
 <script id="him-mandatory-community-gate-v4">
 document.addEventListener("DOMContentLoaded",function(){
-  const KEY="him_community_joined_v2",CLICK_KEY="him_community_clicked_v2",gate=document.getElementById("himJoinGate");
+  const KEY="him_community_joined_v2",CLICK_KEY="him_community_clicked_v2",SEEN_KEY="him_join_reminder_seen_v1",gate=document.getElementById("himJoinGate");
   if(!gate)return;
   const ids={telegram:"himJoinTelegram",youtube:"himJoinYoutube",whatsapp:"himJoinWhatsapp"};
   const confirm=document.getElementById("himJoinConfirm");
@@ -935,9 +935,18 @@ document.addEventListener("DOMContentLoaded",function(){
     });
   }
   readClicked();
-  let alreadyJoined=false;try{alreadyJoined=localStorage.getItem(KEY)==="1";}catch(e){}
-  if(alreadyJoined){gate.classList.remove("show");gate.setAttribute("aria-hidden","true");}
-  else{gate.classList.add("show");gate.setAttribute("aria-hidden","false");}
+  let alreadyJoined=false,reminderVersion=0,seenVersion=0;
+  try{alreadyJoined=localStorage.getItem(KEY)==="1";seenVersion=Number(localStorage.getItem(SEEN_KEY)||0)||0;}catch(e){}
+  function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
+  showGate(!alreadyJoined);
+  Promise.resolve(window.himToken?window.himToken():"").then(tok=>{
+    if(!tok)return;
+    return fetch("/api/data?p=joinReminder",{headers:{Authorization:"Bearer "+tok},cache:"no-store"})
+      .then(r=>r.ok?r.json():null).then(j=>{
+        reminderVersion=Math.max(0,Number(j&&j.version)||0);
+        if(reminderVersion>seenVersion){alreadyJoined=false;showGate(true);}
+      });
+  }).catch(err=>console.warn("Join reminder check failed:",err));
   const loadLinks=window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():Promise.reject(new Error("HIMData unavailable"));
   loadLinks.then(data=>{
     platforms.forEach(platform=>{
@@ -975,7 +984,7 @@ document.addEventListener("DOMContentLoaded",function(){
   });
   confirm.addEventListener("click",function(){
     if(confirm.disabled||!platforms.every(p=>clicked[p]&&urls[p]))return;
-    try{localStorage.setItem(KEY,"1");}catch(e){}
+    try{localStorage.setItem(KEY,"1");localStorage.setItem(SEEN_KEY,String(reminderVersion));}catch(e){}
     gate.classList.remove("show");gate.setAttribute("aria-hidden","true");
   });
 });
