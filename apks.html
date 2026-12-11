@@ -704,7 +704,7 @@ if(!requireApp())return;
 const socialIds=[["quickTelegram","telegram"],["quickYoutube","youtube"],["quickWhatsapp","whatsapp"]];
 const setSocialLinks=v=>socialIds.forEach(([id,key])=>{const e=document.getElementById(id);if(!e)return;let safe="";try{const u=new URL(String(v&&v[key]||"").trim());if(u.protocol==="https:"||u.protocol==="http:")safe=u.href;}catch(x){}if(safe){e.href=safe;e.removeAttribute("aria-disabled");}else{e.href="#";e.setAttribute("aria-disabled","true");}});
 document.querySelector(".community-shortcuts")?.addEventListener("click",e=>{const a=e.target.closest('a[aria-disabled="true"]');if(a)e.preventDefault();});
-Promise.resolve().then(()=>window.himToken?window.himToken():"").then(token=>fetch("/api/data?p=socialLinks",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json",...(token?{Authorization:"Bearer "+token}:{})}})).then(r=>r.ok?r.json():Promise.reject(new Error("social links unavailable"))).then(setSocialLinks).catch(e=>{console.warn("Community links unavailable:",e);setSocialLinks({});});
+Promise.resolve().then(()=>window.himToken?window.himToken():"").then(token=>fetch(String((window.firebaseConfig||{}).databaseURL||"").replace(/\\/$/,"")+"/settings/socialLinks/main.json",{method:"GET",credentials:"omit",cache:"no-store",headers:{"Accept":"application/json"}})).then(r=>r.ok?r.json():Promise.reject(new Error("social links unavailable"))).then(setSocialLinks).catch(e=>{console.warn("Community links unavailable:",e);setSocialLinks({});});
 idle(watchBlocked,2000);
 // Load the same banner collection managed from the Admin panel.
 HIMData.banners(items=>{const track=document.getElementById("bannerTrack"),dots=document.getElementById("bannerDots");if(!track||!Array.isArray(items)||!items.length)return;const valid=items.filter(x=>x&&x.image);if(!valid.length)return;track.innerHTML=valid.map((x,i)=>`<div class="banner-slide"><img src="${esc(x.image)}" alt="${esc(x.title||"HIM APP banner")}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async"></div>`).join("");if(dots&&valid.length>1){dots.innerHTML=valid.map((_,i)=>`<i class="dot ${i===0?"active":""}"></i>`).join("");let index=0;setInterval(()=>{if(document.hidden)return;index=(index+1)%valid.length;track.style.transform=`translateX(-${index*100}%)`;[...dots.children].forEach((d,n)=>d.classList.toggle("active",n===index));},4500);}}).catch(()=>{});
@@ -939,7 +939,7 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
   Promise.resolve().then(()=>window.himToken?window.himToken():"")
     .then(token=>fetch("/api/data?p=socialLinks",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json",...(token?{Authorization:"Bearer "+token}:{})}}))
     .then(res=>{if(!res.ok)throw new Error("Community links unavailable");return res.json();})
-    .then(setLinks)
+    .then(data=>setLinks(data&&data.main?data.main:data))
     .catch(err=>{console.warn("HIM APPS join gate unavailable:",err);});
   document.getElementById("himJoinConfirm").addEventListener("click",()=>{
     try{localStorage.setItem(KEY,"1");}catch(e){}
