@@ -55,22 +55,24 @@ export default async function handler(req, res) {
   if (!['GET', 'POST'].includes(req.method)) return res.status(405).json({ ok: false });
   if (!guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
 
-  // Network-level bot/VPN filtering is only an extra layer; authentication below
-  // remains mandatory and is the real authorization check.
-  if (!isTelegramCallback && await isVpnIp(clientIp(req))) {
-    return res.status(403).json({ ok: false, error: 'vpn_blocked' });
-  }
-
   const p = String((req.query && req.query.p) || '');
   const isClick = req.method === 'POST' && p === 'communityClick';
   const isCount = req.method === 'GET' && p === 'communityCount';
   const isJoinReminder = p === 'joinReminder';
+  const isJoinReminderDismiss = req.method === 'POST' && p === 'joinReminderDismiss';
   const isTelegramVerify = req.method === 'POST' && p === 'telegramVerify';
   const isTelegramStart = req.method === 'POST' && p === 'telegramStart';
   const isTelegramStatus = req.method === 'GET' && p === 'telegramStatus';
   const isTelegramCallback = req.method === 'POST' && p === 'telegramBotCallback';
   const isJoinStart = req.method === 'POST' && isJoinReminder;
-  if (!(OK[p] || isClick || isCount || isJoinReminder || isTelegramVerify || isTelegramStart || isTelegramStatus || isTelegramCallback)) return res.status(400).json({ ok: false, error: 'bad_path' });
+
+  // Network-level bot/VPN filtering is only an extra layer; authentication below
+  // remains mandatory and is the real authorization check. The authenticated
+  // server-to-server Telegram callback is exempt from the browser IP filter.
+  if (!isTelegramCallback && await isVpnIp(clientIp(req))) {
+    return res.status(403).json({ ok: false, error: 'vpn_blocked' });
+  }
+  if (!(OK[p] || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isTelegramVerify || isTelegramStart || isTelegramStatus || isTelegramCallback)) return res.status(400).json({ ok: false, error: 'bad_path' });
   let platform = '';
   if (isClick || isCount || isJoinStart) {
     let body = req.body;
@@ -189,6 +191,24 @@ export default async function handler(req, res) {
       return res.status(409).json({ ok: false, error: 'retry' });
     }
 
+    if (isJoinReminderDismiss) {
+      const basePath = 'joinReminders/' + u.uid;
+      for (let i = 0; i < 5; i++) {
+        const current = await dbGetEtag(basePath);
+        const value = current.value && typeof current.value === 'object' ? current.value : {};
+        const version = Math.max(0, Number(value.version) || 0);
+        const saved = await dbPutIfMatch(basePath, {
+          ...value,
+          dismissedVersion: version,
+          dismissedAt: Date.now(),
+          dismissedBy: 'user',
+          updatedAt: Date.now()
+        }, current.etag);
+        if (saved.ok) return res.status(200).json({ ok: true, version, dismissedVersion: version });
+      }
+      return res.status(409).json({ ok: false, error: 'retry' });
+    }
+
     // Community counters are folded into this existing function so the project
     // stays within Vercel Hobby's 12-function deployment limit.
     if (isJoinReminder) {
@@ -230,7 +250,7 @@ export default async function handler(req, res) {
           if (saved.ok) { Object.assign(progress, merged); break; }
         }
       }
-      return res.status(200).json({ ok: true, version: Math.max(0, Number(value.version) || 0), progress });
+      return res.status(200).json({ ok: true, version: Math.max(0, Number(value.version) || 0), dismissedVersion: value.dismissedVersion == null ? null : Math.max(0, Number(value.dismissedVersion) || 0), progress });
     }
     if (isCount) {
       const value = await dbGet('communityStats/' + platform);
