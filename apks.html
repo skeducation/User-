@@ -913,7 +913,7 @@ document.addEventListener("DOMContentLoaded",function(){
   const gate=document.getElementById("himJoinGate");if(!gate)return;
   const status=document.getElementById("himJoinProgressStatus"),count=document.getElementById("himJoinCount");
   const liquid=document.getElementById("himJoinLiquid"),confirmBtn=document.getElementById("himJoinConfirm"),verifyBtn=document.getElementById("himTelegramVerify");
-  const names=["telegram","youtube","whatsapp"],done={telegram:false,youtube:false,whatsapp:false},started={},timers={};
+  let names=["telegram","youtube","whatsapp"];const done={telegram:false,youtube:false,whatsapp:false},started={},timers={};
   let links={},telegramRequired=false,telegramVerified=false,busy=false,progressReady=false,telegramPoll=null;
   const byId=id=>document.getElementById(id);
   function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
@@ -925,16 +925,17 @@ document.addEventListener("DOMContentLoaded",function(){
   }
   function update(){
     const n=names.filter(x=>done[x]).length;
-    count.textContent=n+"/3";liquid.style.width=(n/3*100)+"%";
+    count.textContent=n+"/"+names.length;liquid.style.width=(n/names.length*100)+"%";
     names.forEach(p=>{
       const card=gate.querySelector('.join-step[data-platform="'+p+'"]'),a=byId("himLink"+p[0].toUpperCase()+p.slice(1)),small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
       card.classList.toggle("done",!!done[p]);card.querySelector(".step-mark").textContent=done[p]?"✓":String(names.indexOf(p)+1);
       if(done[p]){a.textContent="Completed";a.classList.add("done-link");small.textContent="Follow / Join / Subscribe complete ✓";}
     });
-    confirmBtn.disabled=!(n===3&&(!telegramRequired||telegramVerified));
-    if(n===3&&telegramRequired&&!telegramVerified)status.textContent="3/3 steps complete. Ab Telegram bot se membership verify karein.";
-    else if(n===3)status.textContent="All 3 steps completed. Ab continue kar sakte hain.";
-    else status.textContent=n+"/3 steps completed. Baaki links bhi open karein.";
+    confirmBtn.disabled=!(n===names.length&&(!telegramRequired||telegramVerified));
+    verifyBtn.style.display=telegramRequired&&!telegramVerified?"block":"none";
+    if(n===names.length&&telegramRequired&&!telegramVerified)status.textContent=n+"/"+names.length+" steps complete. Ab Telegram bot se membership verify karein.";
+    else if(n===names.length)status.textContent="All "+names.length+" steps completed. Ab continue kar sakte hain.";
+    else status.textContent=n+"/"+names.length+" steps completed. Baaki links bhi open karein.";
   }
   async function startBotVerification(){
     if(busy)return;
@@ -1011,11 +1012,13 @@ document.addEventListener("DOMContentLoaded",function(){
   confirmBtn.addEventListener("click",()=>{if(confirmBtn.disabled)return;showGate(false);});
   Promise.resolve(window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null).then(async value=>{
     links=value||{};telegramRequired=links.telegramRequired===true;
+    names=telegramRequired?["telegram","youtube","whatsapp"]:["youtube","whatsapp"];
+    const telegramCard=gate.querySelector('.join-step[data-platform="telegram"]');if(telegramCard)telegramCard.style.display=telegramRequired?"":"none";
     const urls={telegram:links.telegram||"https://t.me/HIMAPPS",youtube:links.youtube||"",whatsapp:links.whatsapp||""};
-    names.forEach(p=>{const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));if(urls[p])a.href=urls[p];else{a.removeAttribute("href");a.textContent="Link missing";a.style.opacity=".5";a.style.pointerEvents="none";}});
-    if(!urls.youtube||!urls.whatsapp){status.textContent="Admin Panel me Telegram, YouTube aur WhatsApp ke tino links save karein.";showGate(false);return;}
+    ["telegram","youtube","whatsapp"].forEach(p=>{const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));if(urls[p])a.href=urls[p];else{a.removeAttribute("href");a.textContent="Link missing";a.style.opacity=".5";a.style.pointerEvents="none";}});
+    if(!urls.youtube||!urls.whatsapp||(telegramRequired&&!urls.telegram)){status.textContent="Admin Panel me required community links save karein.";showGate(false);return;}
     showGate(true);
-    try{await refreshProgress();if(telegramRequired&&!telegramVerified)verifyBtn.style.display="block";if(names.every(p=>done[p])&&(!telegramRequired||telegramVerified))showGate(false);}
+    try{await refreshProgress();if(names.every(p=>done[p])&&(!telegramRequired||telegramVerified))showGate(false);}
     catch(e){status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Progress load nahi hua. Refresh karke try karein.";showGate(true);}
   }).catch(e=>{console.warn("Community settings unavailable:",e);showGate(false);});
 });
