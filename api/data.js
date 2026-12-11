@@ -63,7 +63,8 @@ export default async function handler(req, res) {
   const p = String((req.query && req.query.p) || '');
   const isClick = req.method === 'POST' && p === 'communityClick';
   const isCount = req.method === 'GET' && p === 'communityCount';
-  if (!(OK[p] || isClick || isCount)) return res.status(400).json({ ok: false, error: 'bad_path' });
+  const isJoinReminder = req.method === 'GET' && p === 'joinReminder';
+  if (!(OK[p] || isClick || isCount || isJoinReminder)) return res.status(400).json({ ok: false, error: 'bad_path' });
   let platform = '';
   if (isClick || isCount) {
     let body = req.body;
@@ -94,6 +95,10 @@ export default async function handler(req, res) {
 
     // Community counters are folded into this existing function so the project
     // stays within Vercel Hobby's 12-function deployment limit.
+    if (isJoinReminder) {
+      const value = await dbGet('joinReminders/' + u.uid);
+      return res.status(200).json({ ok: true, version: Math.max(0, Number(value?.version) || 0) });
+    }
     if (isCount) {
       const value = await dbGet('communityStats/' + platform);
       return res.status(200).json({ ok: true, count: Math.max(0, Number(value?.count) || 0) });
