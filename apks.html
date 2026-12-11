@@ -1013,7 +1013,7 @@ document.addEventListener("DOMContentLoaded",function(){
   Promise.resolve(window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null).then(async value=>{
     links=value||{};telegramRequired=links.telegramRequired===true;
     names=telegramRequired?["telegram","youtube","whatsapp"]:["youtube","whatsapp"];
-    const telegramCard=gate.querySelector('.join-step[data-platform="telegram"]');if(telegramCard)telegramCard.style.display=telegramRequired?"":"none";
+    const telegramCard=gate.querySelector('.join-step[data-platform="telegram"]');if(telegramCard)telegramCard.style.display=telegramRequired?"":"none";const gateNote=gate.querySelector(".join-note");if(gateNote)gateNote.textContent=telegramRequired?"Har channel ko Follow / Join / Subscribe karein. Telegram membership bot se verify hoti hai.":"YouTube aur WhatsApp channels par Follow / Join / Subscribe karein.";
     const urls={telegram:links.telegram||"https://t.me/HIMAPPS",youtube:links.youtube||"",whatsapp:links.whatsapp||""};
     ["telegram","youtube","whatsapp"].forEach(p=>{const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));if(urls[p])a.href=urls[p];else{a.removeAttribute("href");a.textContent="Link missing";a.style.opacity=".5";a.style.pointerEvents="none";}});
     if(!urls.youtube||!urls.whatsapp||(telegramRequired&&!urls.telegram)){status.textContent="Admin Panel me required community links save karein.";showGate(false);return;}
