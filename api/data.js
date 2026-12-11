@@ -5,6 +5,7 @@
 //
 //   GET /api/data?p=apks|banners|testMeta|testSeries
 //   GET /api/data?p=testQs&id=<testId>
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { guard } from './_lib/bot.js';
 import { verifyIdToken, allowedUid, dbGet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
@@ -64,8 +65,9 @@ export default async function handler(req, res) {
   const isClick = req.method === 'POST' && p === 'communityClick';
   const isCount = req.method === 'GET' && p === 'communityCount';
   const isJoinReminder = p === 'joinReminder';
+  const isTelegramVerify = req.method === 'POST' && p === 'telegramVerify';
   const isJoinStart = req.method === 'POST' && isJoinReminder;
-  if (!(OK[p] || isClick || isCount || isJoinReminder)) return res.status(400).json({ ok: false, error: 'bad_path' });
+  if (!(OK[p] || isClick || isCount || isJoinReminder || isTelegramVerify)) return res.status(400).json({ ok: false, error: 'bad_path' });
   let platform = '';
   if (isClick || isCount || isJoinStart) {
     let body = req.body;
@@ -93,6 +95,48 @@ export default async function handler(req, res) {
     }
 
     res.setHeader('Cache-Control', 'private, no-store');
+
+    if (isTelegramVerify) {
+      const botToken = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+      if (!botToken) return res.status(503).json({ ok: false, error: 'telegram_not_configured' });
+      let body = req.body;
+      if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+      const auth = body && typeof body === 'object' ? body : {};
+      const suppliedHash = String(auth.hash || '');
+      const authDate = Number(auth.auth_date || 0);
+      const telegramId = String(auth.id || '');
+      if (!/^[0-9]{1,20}$/.test(telegramId) || !/^[a-f0-9]{64}$/i.test(suppliedHash) ||
+          !Number.isSafeInteger(authDate) || authDate <= 0 || Math.abs(Date.now() / 1000 - authDate) > 86400) {
+        return res.status(400).json({ ok: false, error: 'telegram_auth_invalid' });
+      }
+      const checkString = Object.keys(auth).filter((k) => k !== 'hash' && auth[k] !== undefined && auth[k] !== null)
+        .sort().map((k) => k + '=' + String(auth[k])).join('\\n');
+      const secretKey = createHmac('sha256', 'WebAppData').update(botToken).digest();
+      const expectedHash = createHmac('sha256', secretKey).update(checkString).digest();
+      const actualHash = Buffer.from(suppliedHash, 'hex');
+      if (actualHash.length !== expectedHash.length || !timingSafeEqual(actualHash, expectedHash)) {
+        return res.status(401).json({ ok: false, error: 'telegram_auth_invalid' });
+      }
+      const checkUrl = 'https://api.telegram.org/bot' + botToken + '/getChatMember?chat_id=%40HIMAPPS&user_id=' + encodeURIComponent(telegramId);
+      const memberResponse = await fetch(checkUrl, { method: 'GET', headers: { Accept: 'application/json' } });
+      const memberResult = await memberResponse.json().catch(() => ({}));
+      if (!memberResponse.ok || memberResult.ok !== true) {
+        return res.status(503).json({ ok: false, error: 'telegram_membership_check_unavailable' });
+      }
+      const member = memberResult.result || {};
+      const isMember = ['creator', 'administrator', 'member'].includes(String(member.status || '')) ||
+        (member.status === 'restricted' && member.is_member === true);
+      if (!isMember) return res.status(403).json({ ok: false, error: 'telegram_not_member' });
+      const basePath = 'joinReminders/' + u.uid;
+      for (let i = 0; i < 5; i++) {
+        const current = await dbGetEtag(basePath);
+        const value = current.value && typeof current.value === 'object' ? current.value : {};
+        const progress = { ...(value.progress || {}), telegram: { verified: true, telegramId, verifiedAt: Date.now() } };
+        const saved = await dbPutIfMatch(basePath, { ...value, progress, updatedAt: Date.now() }, current.etag);
+        if (saved.ok) return res.status(200).json({ ok: true, verified: true });
+      }
+      return res.status(409).json({ ok: false, error: 'retry' });
+    }
 
     // Community counters are folded into this existing function so the project
     // stays within Vercel Hobby's 12-function deployment limit.
