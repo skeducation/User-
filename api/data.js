@@ -5,7 +5,7 @@
 //
 //   GET /api/data?p=apks|banners|testMeta|testSeries
 //   GET /api/data?p=testQs&id=<testId>
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { guard } from './_lib/bot.js';
 import { verifyIdToken, allowedUid, dbGet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
@@ -111,7 +111,7 @@ export default async function handler(req, res) {
       }
       const checkString = Object.keys(auth).filter((k) => k !== 'hash' && auth[k] !== undefined && auth[k] !== null)
         .sort().map((k) => k + '=' + String(auth[k])).join('\\n');
-      const secretKey = createHmac('sha256', 'WebAppData').update(botToken).digest();
+      const secretKey = createHash('sha256').update(botToken).digest();
       const expectedHash = createHmac('sha256', secretKey).update(checkString).digest();
       const actualHash = Buffer.from(suppliedHash, 'hex');
       if (actualHash.length !== expectedHash.length || !timingSafeEqual(actualHash, expectedHash)) {
