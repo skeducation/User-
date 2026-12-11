@@ -89,7 +89,7 @@ export default async function handler(req,res){
     if(action==='myAccess'){
       const access=await dbGet('vipAccess/'+u.uid)||{};
       const apks=await dbGet('apks')||{};
-      const alive=x=>x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
+      const alive=x=>x&&x.status!=='revoked'&&x.status!=='expired'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
       const out=Object.entries(access).map(([id,x])=>({accessId:id,siteName:id==='all'?'All VIP Sites':(apks[id]?.name||id),
         apkId:id==='all'?'all':id,planName:x.planName||'VIP',scope:x.scope||'single',activatedAt:x.activatedAt||'',
         expiresAt:Number(x.expiresAt)||0,lifetime:x.lifetime===true,status:x.status||'active',
@@ -114,34 +114,33 @@ export default async function handler(req,res){
     }
 
     if(action==='open'){
-      // A user can open a site only if this authenticated account has active VIP
-      // access for that site (or active ALL-VIP access). No key => no access record
-      // => 403, and the real URL is never returned.
       if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'invalid_input'});
+      const apk=await dbGet('apks/'+apkId);
+      if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
+      // VIP disabled means the site is public/direct-access. Do not send users
+      // through plans or key redemption when the Admin has turned VIP off.
+      if(apk.vipEnabled!==true)return res.status(200).json({ok:true,url:clean(apk.url,2000),direct:true,validUntil:0,lifetime:false});
       const [specific,all]=await Promise.all([dbGet('vipAccess/'+u.uid+'/'+apkId),dbGet('vipAccess/'+u.uid+'/all')]);
-      const alive=x=>x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
+      const alive=x=>x&&x.status!=='revoked'&&x.status!=='expired'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
       const access=alive(specific)?specific:(alive(all)?all:null);
       if(!access)return res.status(403).json({ok:false,error:'no_access'});
       const accessPlatform=String(access.platform||'all');
       if(accessPlatform!=='all'&&accessPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
-      const apk=await dbGet('apks/'+apkId);
-      if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
-      if(apk.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
       return res.status(200).json({ok:true,url:clean(apk.url,2000),validUntil:Number(access.expiresAt)||0,lifetime:access.lifetime===true});
     }
 
     if(action==='check'){
       if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'invalid_input'});
+      const apk=await dbGet('apks/'+apkId);
+      if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
+      if(apk.vipEnabled!==true)return res.status(200).json({ok:true,direct:true,validUntil:0,scope:'direct'});
       const [specific,all]=await Promise.all([dbGet('vipAccess/'+u.uid+'/'+apkId),dbGet('vipAccess/'+u.uid+'/all')]);
-      const alive=x=>x&&x.status==='active'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
+      const alive=x=>x&&x.status!=='revoked'&&x.status!=='expired'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
       const access=alive(specific)?specific:(alive(all)?all:null);
       if(!access)return res.status(403).json({ok:false,error:'no_access'});
       const accessPlatform=String(access.platform||'all');
       if(accessPlatform!=='all'&&accessPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
-      const apk=await dbGet('apks/'+apkId);
-      if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
-      if(apk.vipEnabled!==true)return res.status(403).json({ok:false,error:'vip_disabled'});
-      return res.status(200).json({ok:true,validUntil:Number(access.expiresAt),scope:access.scope||'single'});
+      return res.status(200).json({ok:true,validUntil:Number(access.expiresAt)||0,scope:access.scope||'single'});
     }
 
     if(action!=='redeem')return res.status(400).json({ok:false,error:'bad_action'});
