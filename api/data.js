@@ -110,7 +110,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ ok: false, error: 'telegram_auth_invalid' });
       }
       const checkString = Object.keys(auth).filter((k) => k !== 'hash' && auth[k] !== undefined && auth[k] !== null)
-        .sort().map((k) => k + '=' + String(auth[k])).join('\\n');
+        .sort().map((k) => k + '=' + String(auth[k])).join('\n');
       const secretKey = createHash('sha256').update(botToken).digest();
       const expectedHash = createHmac('sha256', secretKey).update(checkString).digest();
       const actualHash = Buffer.from(suppliedHash, 'hex');
