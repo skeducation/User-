@@ -104,7 +104,7 @@ export default async function handler(req, res) {
     const token = String(body?.token || "");
     const telegramId = String(body?.telegramId || "");
     const phoneNumber = String(body?.phoneNumber || "").replace(/[^0-9+]/g, "");
-    if (!/^[a-f0-9]{48}$/i.test(token) || !/^[0-9]{1,20}$/.test(telegramId) || !/^\\+?[0-9]{7,20}$/.test(phoneNumber)) {
+    if (!/^[a-f0-9]{48}$/i.test(token) || !/^[0-9]{1,20}$/.test(telegramId) || !/^\+?[0-9]{7,20}$/.test(phoneNumber)) {
       return res.status(400).json({ ok: false, error: "callback_payload_invalid" });
     }
     const hash = createHash("sha256").update(token).digest("hex");
