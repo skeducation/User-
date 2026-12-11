@@ -53,9 +53,13 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (!['GET', 'POST'].includes(req.method)) return res.status(405).json({ ok: false });
-  if (!guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
 
   const p = String((req.query && req.query.p) || '');
+  // This endpoint is called only by the authenticated Telegram bot server.
+  // Its shared-secret check below is the authorization boundary; browser bot
+  // detection must not reject the server-to-server request before that check.
+  const isTelegramCallback = req.method === 'POST' && p === 'telegramBotCallback';
+  if (!isTelegramCallback && !guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
   const isClick = req.method === 'POST' && p === 'communityClick';
   const isCount = req.method === 'GET' && p === 'communityCount';
   const isJoinReminder = p === 'joinReminder';
@@ -63,7 +67,6 @@ export default async function handler(req, res) {
   const isTelegramVerify = req.method === 'POST' && p === 'telegramVerify';
   const isTelegramStart = req.method === 'POST' && p === 'telegramStart';
   const isTelegramStatus = req.method === 'GET' && p === 'telegramStatus';
-  const isTelegramCallback = req.method === 'POST' && p === 'telegramBotCallback';
   const isJoinStart = req.method === 'POST' && isJoinReminder;
 
   // Network-level bot/VPN filtering is only an extra layer; authentication below
