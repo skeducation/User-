@@ -958,7 +958,7 @@ document.addEventListener("DOMContentLoaded",function(){
           if(result.verified){
             clearInterval(telegramPoll);telegramPoll=null;telegramVerified=true;
             status.textContent="Telegram membership verified ✓";update();
-            if(names.every(p=>done[p]))showGate(false);
+            /* Keep the gate open until the user explicitly confirms. */
           }else if(q.status===410){
             clearInterval(telegramPoll);telegramPoll=null;status.textContent="Verification link expire ho gaya. Dobara verify karein.";
           }
@@ -989,7 +989,7 @@ document.addEventListener("DOMContentLoaded",function(){
       const elapsed=Math.min(total,Date.now()-startedAt);
       const left=Math.max(0,total-elapsed);
       const completedCount=names.filter(x=>done[x]).length;
-      liquid.style.width=Math.min(100,((completedCount+(total?elapsed/total:1))/3)*100)+"%";
+      liquid.style.width=Math.min(100,((completedCount+(total?elapsed/total:1))/names.length)*100)+"%";
       const small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
       if(small&&!done[p])small.textContent="Please Follow / Join / Subscribe…";
       if(left<=0){
