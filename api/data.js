@@ -63,14 +63,15 @@ export default async function handler(req, res) {
   const p = String((req.query && req.query.p) || '');
   const isClick = req.method === 'POST' && p === 'communityClick';
   const isCount = req.method === 'GET' && p === 'communityCount';
-  const isJoinReminder = req.method === 'GET' && p === 'joinReminder';
+  const isJoinReminder = p === 'joinReminder';
+  const isJoinStart = req.method === 'POST' && isJoinReminder;
   if (!(OK[p] || isClick || isCount || isJoinReminder)) return res.status(400).json({ ok: false, error: 'bad_path' });
   let platform = '';
-  if (isClick || isCount) {
+  if (isClick || isCount || isJoinStart) {
     let body = req.body;
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
-    platform = String((isClick ? body?.platform : req.query?.platform) || '').toLowerCase();
-    if (!['telegram', 'youtube', 'whatsapp'].includes(platform)) return res.status(400).json({ ok: false, error: 'bad_platform' });
+    platform = String((isClick || isJoinStart ? body?.platform : req.query?.platform) || '').toLowerCase();
+    if ((isClick || isCount || isJoinStart) && !['telegram', 'youtube', 'whatsapp'].includes(platform)) return res.status(400).json({ ok: false, error: 'bad_platform' });
   }
 
   let path = p === 'socialLinks' ? 'settings/socialLinks/main' : p;
@@ -96,8 +97,45 @@ export default async function handler(req, res) {
     // Community counters are folded into this existing function so the project
     // stays within Vercel Hobby's 12-function deployment limit.
     if (isJoinReminder) {
-      const value = await dbGet('joinReminders/' + u.uid);
-      return res.status(200).json({ ok: true, version: Math.max(0, Number(value?.version) || 0) });
+      const basePath = 'joinReminders/' + u.uid;
+      if (isJoinStart) {
+        for (let i = 0; i < 5; i++) {
+          const current = await dbGetEtag(basePath);
+          const value = current.value && typeof current.value === 'object' ? current.value : {};
+          const old = value.progress && value.progress[platform];
+          if (old && (old.completed === true || Number(old.startedAt) > 0)) {
+            return res.status(200).json({ ok: true, started: false, progress: value.progress || {} });
+          }
+          const progress = { ...(value.progress || {}), [platform]: { startedAt: Date.now(), completed: false } };
+          const saved = await dbPutIfMatch(basePath, { ...value, progress, updatedAt: Date.now() }, current.etag);
+          if (saved.ok) return res.status(200).json({ ok: true, started: true, progress });
+        }
+        return res.status(409).json({ ok: false, error: 'retry' });
+      }
+      const value = await dbGet(basePath) || {};
+      const progress = { ...(value.progress || {}) };
+      let changed = false;
+      for (const name of ['telegram', 'youtube', 'whatsapp']) {
+        const item = progress[name];
+        if (item && item.completed !== true && Number(item.startedAt) > 0 && Date.now() - Number(item.startedAt) >= 10000) {
+          progress[name] = { ...item, completed: true, completedAt: Date.now() };
+          changed = true;
+        }
+      }
+      if (changed) {
+        for (let i = 0; i < 5; i++) {
+          const current = await dbGetEtag(basePath);
+          const latest = current.value && typeof current.value === 'object' ? current.value : {};
+          const merged = { ...(latest.progress || {}) };
+          for (const name of ['telegram', 'youtube', 'whatsapp']) {
+            const item = merged[name];
+            if (item && item.completed !== true && Number(item.startedAt) > 0 && Date.now() - Number(item.startedAt) >= 10000) merged[name] = { ...item, completed: true, completedAt: Date.now() };
+          }
+          const saved = await dbPutIfMatch(basePath, { ...latest, progress: merged, updatedAt: Date.now() }, current.etag);
+          if (saved.ok) { Object.assign(progress, merged); break; }
+        }
+      }
+      return res.status(200).json({ ok: true, version: Math.max(0, Number(value.version) || 0), progress });
     }
     if (isCount) {
       const value = await dbGet('communityStats/' + platform);
