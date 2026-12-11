@@ -6,6 +6,8 @@ import { guard } from './_lib/bot.js';
 
 const APP_HOSTS = new Set([
   'himapps000122.vercel.app',
+  'user-study-him.vercel.app',
+  'user-git-main-study-him.vercel.app',
   'himtb-qds62zwjk-study-him.vercel.app'
 ]);
 
