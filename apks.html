@@ -866,32 +866,56 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
  box-shadow:0 0 12px color-mix(in srgb,var(--brand1) 22%,transparent)!important;
 }
 </style><style id="him-community-panel-visibility">.community-shortcuts a[aria-disabled="true"]{opacity:.72;cursor:default}.community-shortcuts a[aria-disabled="true"]:active{transform:none}</style><style id="him-community-panel-royal">:root[data-theme^="theme-"] body.free-batches-neon .community-shortcuts{background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 92%,var(--brand1) 8%),var(--surface2))!important;color:var(--text)!important;border:1px solid color-mix(in srgb,var(--brand1) 42%,var(--line))!important;box-shadow:0 10px 28px rgba(0,0,0,.18),0 0 20px color-mix(in srgb,var(--brand1) 16%,transparent),inset 0 1px 0 rgba(255,255,255,.18)!important}:root[data-theme^="theme-"] body.free-batches-neon .community-shortcuts a{background:linear-gradient(145deg,var(--surface2),var(--surface))!important;color:var(--text)!important;border:1px solid color-mix(in srgb,var(--brand1) 35%,var(--line))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 12px rgba(0,0,0,.14)!important}@media(max-width:350px){.community-shortcuts{gap:4px;padding:7px}.community-shortcuts a{font-size:10px}}</style>
-<style id="him-telegram-membership-gate-v1">
-#himJoinGate{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,12,28,.78);backdrop-filter:blur(9px)}
+<style id="him-community-progress-gate-v2">
+#himJoinGate{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,12,28,.82);backdrop-filter:blur(9px);overflow:auto}
 #himJoinGate.show{display:flex}
-#himJoinGate .join-card{width:min(100%,410px);padding:26px 20px 22px;border-radius:26px;background:linear-gradient(150deg,#fff,#eef5ff);color:#172033;box-shadow:0 24px 80px rgba(0,0,0,.38);text-align:center}
-#himJoinGate h2{margin:0 0 9px;font-size:23px;font-weight:900}
-#himJoinGate p{margin:0 0 18px;color:#526078;font-size:14px;line-height:1.5}
-#himJoinGate .telegram-widget{display:flex;justify-content:center;min-height:48px;margin:12px 0}
-#himJoinGate .join-status{font-size:12px;color:#526078;margin-top:12px;min-height:18px;line-height:1.5}
-#himJoinGate .join-note{display:block;margin-top:11px;font-size:11px;color:#69758a;line-height:1.45}
+#himJoinGate .join-card{width:min(100%,430px);max-height:94vh;overflow:auto;padding:23px 18px 20px;border-radius:25px;background:linear-gradient(150deg,#fff,#eef5ff);color:#172033;box-shadow:0 24px 80px rgba(0,0,0,.38);text-align:center}
+#himJoinGate h2{margin:0 0 7px;font-size:23px;font-weight:900}
+#himJoinGate p{margin:0 0 15px;color:#526078;font-size:13px;line-height:1.5}
+#himJoinGate .join-progress-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;margin:8px 1px}
+#himJoinGate .join-track{height:13px;background:#dce5f2;border-radius:30px;overflow:hidden;box-shadow:inset 0 1px 3px #aebbd0;margin:7px 0 15px}
+#himJoinGate .join-liquid{height:100%;width:0%;border-radius:30px;background:linear-gradient(90deg,#18b77b,#32d6ae,#42a5ff);background-size:200% 100%;transition:width .45s ease;box-shadow:0 0 12px #25c99788;position:relative}
+#himJoinGate .join-liquid:after{content:"";display:block;float:right;width:18px;height:100%;border-radius:50%;background:#ffffff55;filter:blur(4px)}
+#himJoinGate .join-steps{display:grid;gap:9px;text-align:left}
+#himJoinGate .join-step{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #dbe5f1;border-radius:15px;background:#fff}
+#himJoinGate .join-step .step-mark{width:32px;height:32px;flex:0 0 32px;border-radius:11px;display:grid;place-items:center;background:#edf3fb;font-weight:900;color:#34445d}
+#himJoinGate .join-step.done .step-mark{background:#d9f8e9;color:#087b4c}
+#himJoinGate .join-step .step-copy{min-width:0;flex:1}
+#himJoinGate .join-step b{display:block;font-size:13px}
+#himJoinGate .join-step small{display:block;color:#65738a;font-size:11px;margin-top:3px}
+#himJoinGate .join-step a{display:inline-flex;align-items:center;justify-content:center;min-width:84px;padding:9px 11px;border-radius:10px;background:#1769df;color:white;text-decoration:none;font-size:11px;font-weight:800}
+#himJoinGate .join-step a.done-link{background:#16865c}
+#himJoinGate .join-status{font-size:12px;color:#526078;margin:12px 0 8px;min-height:18px;line-height:1.5}
+#himJoinGate .telegram-widget{display:flex;justify-content:center;min-height:0;margin:5px 0}
+#himJoinGate .join-confirm{width:100%;border:0;border-radius:13px;padding:13px;background:#16865c;color:#fff;font-size:14px;font-weight:900}
+#himJoinGate .join-confirm:disabled{background:#aab6c5;color:#eef2f6}
+#himJoinGate .join-note{display:block;margin-top:10px;font-size:10px;color:#69758a;line-height:1.4}
 </style>
 <div id="himJoinGate" role="dialog" aria-modal="true" aria-labelledby="himJoinTitle" aria-hidden="true">
   <div class="join-card">
-    <h2 id="himJoinTitle">Verify Telegram Membership</h2>
-    <p>HIM APPS access ke liye apne Telegram account se sign in karein. Membership server par check hogi.</p>
+    <h2 id="himJoinTitle">Join Our Community</h2>
+    <p>Teenon community links open karein. Har step par 10 seconds complete hone ke baad progress aage badhegi.</p>
+    <div class="join-progress-head"><span>Community progress</span><strong id="himJoinCount">0/3</strong></div>
+    <div class="join-track"><div class="join-liquid" id="himJoinLiquid"></div></div>
+    <div class="join-steps">
+      <div class="join-step" data-platform="telegram"><span class="step-mark">1</span><span class="step-copy"><b>Telegram Channel</b><small id="himStepTelegram">Open link · wait 10 seconds</small></span><a id="himLinkTelegram" href="https://t.me/HIMAPPS" target="_blank" rel="noopener">Open</a></div>
+      <div class="join-step" data-platform="youtube"><span class="step-mark">2</span><span class="step-copy"><b>YouTube Channel</b><small id="himStepYoutube">Open link · wait 10 seconds</small></span><a id="himLinkYoutube" href="#" target="_blank" rel="noopener">Open</a></div>
+      <div class="join-step" data-platform="whatsapp"><span class="step-mark">3</span><span class="step-copy"><b>WhatsApp Channel</b><small id="himStepWhatsapp">Open link · wait 10 seconds</small></span><a id="himLinkWhatsapp" href="#" target="_blank" rel="noopener">Open</a></div>
+    </div>
+    <div class="join-status" id="himJoinProgressStatus" aria-live="polite">Loading your progress…</div>
     <div class="telegram-widget" id="himTelegramWidget"></div>
-    <div class="join-status" id="himJoinProgressStatus" aria-live="polite">Telegram verification loading…</div>
-    <small class="join-note">YouTube aur WhatsApp optional links hain. Unse app access block nahi hoga.</small>
+    <button type="button" class="join-confirm" id="himJoinConfirm" disabled>I have joined all</button>
+    <small class="join-note">Progress confirms that each link was opened for 10 seconds. Telegram membership is checked separately when its Admin requirement is enabled.</small>
   </div>
 </div>
-<script id="him-telegram-membership-gate-v1">
+<script id="him-community-progress-gate-v2">
 document.addEventListener("DOMContentLoaded",function(){
-  const gate=document.getElementById("himJoinGate");
-  if(!gate)return;
-  const status=document.getElementById("himJoinProgressStatus");
-  const widget=document.getElementById("himTelegramWidget");
-  let required=false,verified=false,widgetAdded=false,busy=false;
+  const gate=document.getElementById("himJoinGate");if(!gate)return;
+  const status=document.getElementById("himJoinProgressStatus"),count=document.getElementById("himJoinCount");
+  const liquid=document.getElementById("himJoinLiquid"),confirmBtn=document.getElementById("himJoinConfirm"),widget=document.getElementById("himTelegramWidget");
+  const names=["telegram","youtube","whatsapp"],done={telegram:false,youtube:false,whatsapp:false},started={},timers={};
+  let links={},telegramRequired=false,telegramVerified=false,widgetAdded=false,busy=false,progressReady=false;
+  const byId=id=>document.getElementById(id);
   function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
   function authFetch(url,body){
     return Promise.resolve(window.himToken?window.himToken():"").then(tok=>{
@@ -899,51 +923,83 @@ document.addEventListener("DOMContentLoaded",function(){
       return fetch(url,{method:body?"POST":"GET",headers:Object.assign({Authorization:"Bearer "+tok},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined,cache:"no-store"});
     });
   }
+  function update(){
+    const n=names.filter(x=>done[x]).length;
+    count.textContent=n+"/3";liquid.style.width=(n/3*100)+"%";
+    names.forEach(p=>{
+      const card=gate.querySelector('.join-step[data-platform="'+p+'"]'),a=byId("himLink"+p[0].toUpperCase()+p.slice(1)),small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
+      card.classList.toggle("done",!!done[p]);card.querySelector(".step-mark").textContent=done[p]?"✓":String(names.indexOf(p)+1);
+      if(done[p]){a.textContent="Completed";a.classList.add("done-link");small.textContent="10-second visit step completed";}
+    });
+    confirmBtn.disabled=!(n===3&&(!telegramRequired||telegramVerified));
+    if(n===3&&telegramRequired&&!telegramVerified)status.textContent="3/3 steps complete. Ab Telegram membership verify karein.";
+    else if(n===3)status.textContent="All 3 steps completed. Ab continue kar sakte hain.";
+    else status.textContent=n+"/3 steps completed. Baaki links bhi open karein.";
+  }
   function addTelegramWidget(){
-    if(widgetAdded)return;
-    widgetAdded=true;
+    if(widgetAdded)return;widgetAdded=true;
     window.onTelegramAuth=async function(user){
-      if(busy)return;
-      busy=true;status.textContent="Telegram membership check ho rahi hai…";
+      if(busy)return;busy=true;status.textContent="Telegram membership check ho rahi hai…";
       try{
-        const r=await authFetch("/api/data?p=telegramVerify",user);
-        const j=await r.json().catch(()=>({}));
+        const r=await authFetch("/api/data?p=telegramVerify",user),j=await r.json().catch(()=>({}));
         if(!r.ok||!j.ok){
-          if(j.error==="telegram_not_member")status.textContent="Aap @HIMAPPS channel ke member nahi hain. Pehle join karein, phir Verify karein.";
-          else if(j.error==="telegram_membership_check_unavailable")status.textContent="Membership check abhi available nahi hai. Bot ko channel admin banayein.";
-          else if(j.error==="telegram_not_configured")status.textContent="Telegram bot server par configure nahi hai. Admin se contact karein.";
-          else status.textContent="Verification fail hui ("+(j.error||r.status)+"). Dobara try karein.";
+          status.textContent=j.error==="telegram_not_member"?"Telegram channel join karke phir verify karein.":j.error==="telegram_membership_check_unavailable"?"Telegram check unavailable: bot ko @HIMAPPS channel ka admin banayein.":j.error==="telegram_not_configured"?"Bot server configuration missing hai.":"Telegram verification fail hui. Dobara try karein.";
           return;
         }
-        verified=true;status.textContent="Telegram membership verified ✓";showGate(false);
-      }catch(e){
-        status.textContent=e.message==="login_required"?"Pehle HIM APPS account me login karein, phir verify karein.":"Network error. Dobara try karein.";
-      }finally{busy=false;}
+        telegramVerified=true;status.textContent="Telegram membership verified ✓";update();
+      }catch(e){status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Network error. Dobara try karein.";}
+      finally{busy=false;}
     };
-    const s=document.createElement("script");
-    s.async=true;s.src="https://telegram.org/js/telegram-widget.js?22";
-    s.setAttribute("data-telegram-login","HIM_APP_BOT");
-    s.setAttribute("data-size","large");
-    s.setAttribute("data-userpic","false");
-    s.setAttribute("data-request-access","write");
-    s.setAttribute("data-onauth","onTelegramAuth(user)");
-    widget.appendChild(s);
+    const s=document.createElement("script");s.async=true;s.src="https://telegram.org/js/telegram-widget.js?22";
+    s.setAttribute("data-telegram-login","HIM_APP_BOT");s.setAttribute("data-size","large");s.setAttribute("data-userpic","false");s.setAttribute("data-request-access","write");s.setAttribute("data-onauth","onTelegramAuth(user)");widget.appendChild(s);
   }
-  Promise.resolve(window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null).then(async links=>{
-    required=!!(links&&links.telegramRequired===true);
-    if(!required){showGate(false);return;}
+  async function refreshProgress(){
+    const r=await authFetch("/api/data?p=joinReminder"),j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok)throw new Error("progress_load_failed");
+    names.forEach(p=>{const x=j.progress&&j.progress[p];if(x&&x.completed===true)done[p]=true;else if(x&&Number(x.startedAt)>0)started[p]=Number(x.startedAt);});
+    const tg=j.progress&&j.progress.telegram;telegramVerified=!!(tg&&tg.verified===true);
+    progressReady=true;update();
+    names.forEach(p=>{
+      if(!done[p]&&started[p])watchStep(p,Math.max(0,10000-(Date.now()-started[p])));
+    });
+  }
+  function watchStep(p,remaining){
+    if(timers[p])clearInterval(timers[p]);
+    const startedAt=Date.now(),total=Math.max(0,remaining);
+    timers[p]=setInterval(async()=>{
+      const left=Math.max(0,total-(Date.now()-startedAt));
+      const small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
+      if(small&&!done[p])small.textContent="Please wait "+Math.ceil(left/1000)+" seconds…";
+      if(left<=0){
+        clearInterval(timers[p]);delete timers[p];
+        try{await refreshProgress();}
+        catch(e){if(small)small.textContent="Check failed. Tap Open again to retry.";status.textContent="Progress save nahi hua. Internet check karke retry karein.";}
+      }
+    },250);
+  }
+  names.forEach(p=>{
+    const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));
+    a.addEventListener("click",async()=>{
+      if(done[p])return;
+      a.style.pointerEvents="none";status.textContent="10-second step start ho raha hai…";
+      try{
+        const r=await authFetch("/api/data?p=joinReminder",{platform:p}),j=await r.json().catch(()=>({}));
+        if(!r.ok||!j.ok)throw new Error(j.error||"start_failed");
+        started[p]=Date.now();watchStep(p,10000);
+      }catch(e){status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Step start nahi hua. Dobara Open dabayein.";}
+      finally{a.style.pointerEvents="";}
+    });
+  });
+  confirmBtn.addEventListener("click",()=>{if(confirmBtn.disabled)return;showGate(false);});
+  Promise.resolve(window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null).then(async value=>{
+    links=value||{};telegramRequired=links.telegramRequired===true;
+    const urls={telegram:links.telegram||"https://t.me/HIMAPPS",youtube:links.youtube||"",whatsapp:links.whatsapp||""};
+    names.forEach(p=>{const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));if(urls[p])a.href=urls[p];else{a.removeAttribute("href");a.textContent="Link missing";a.style.opacity=".5";a.style.pointerEvents="none";}});
+    if(!urls.youtube||!urls.whatsapp){status.textContent="Admin Panel me Telegram, YouTube aur WhatsApp ke tino links save karein.";showGate(false);return;}
     showGate(true);
-    try{
-      const r=await authFetch("/api/data?p=joinReminder");
-      const j=await r.json().catch(()=>({}));
-      verified=!!(j.progress&&j.progress.telegram&&j.progress.telegram.verified===true);
-      if(verified){showGate(false);return;}
-      status.textContent="Continue karne ke liye Telegram membership verify karein.";
-      addTelegramWidget();
-    }catch(e){
-      status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Verification status load nahi hua. Internet check karke refresh karein.";
-    }
-  }).catch(e=>{console.warn("Telegram membership settings unavailable:",e);showGate(false);});
+    try{await refreshProgress();if(telegramRequired&&!telegramVerified)addTelegramWidget();if(names.every(p=>done[p])&&(!telegramRequired||telegramVerified))showGate(false);}
+    catch(e){status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Progress load nahi hua. Refresh karke try karein.";showGate(true);}
+  }).catch(e=>{console.warn("Community settings unavailable:",e);showGate(false);});
 });
 </script>
 
