@@ -3,7 +3,7 @@
   "name": "HIM APP",
   "short_name": "HIM APP",
   "description": "HIM APP by Himanshu - best Mod APKs in one place",
-  "start_url": "./index.html",
+  "start_url": "/apks.html",
   "scope": "./",
   "display": "standalone",
   "display_override": [
