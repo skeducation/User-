@@ -894,14 +894,17 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
     <small class="join-note">तीनों लिंक खोलकर जुड़ने के बाद पुष्टि करें। यह पुष्टि इसी डिवाइस और ब्राउज़र में सेव रहेगी।</small>
   </div>
 </div>
-<script id="him-mandatory-community-gate-v3">
+<script id="him-mandatory-community-gate-v4">
 document.addEventListener("DOMContentLoaded",function(){
-  const KEY="him_community_joined_v1",gate=document.getElementById("himJoinGate");
+  const KEY="him_community_joined_v2",CLICK_KEY="him_community_clicked_v2",gate=document.getElementById("himJoinGate");
   if(!gate)return;
   const ids={telegram:"himJoinTelegram",youtube:"himJoinYoutube",whatsapp:"himJoinWhatsapp"};
   const confirm=document.getElementById("himJoinConfirm");
-  const labels={telegram:"Join Telegram",youtube:"Subscribe on YouTube",whatsapp:"Join WhatsApp"};
-  let linksReady=false;
+  const platforms=Object.keys(ids);
+  const clicked={telegram:false,youtube:false,whatsapp:false};
+  const urls={};
+  function readClicked(){try{const v=JSON.parse(localStorage.getItem(CLICK_KEY)||"{}");platforms.forEach(p=>clicked[p]=v[p]===true);}catch(e){}}
+  function saveClicked(){try{localStorage.setItem(CLICK_KEY,JSON.stringify(clicked));}catch(e){}}
   function paintCount(platform,count){
     const a=document.getElementById(ids[platform]);if(!a)return;
     let badge=a.querySelector(".join-count");
@@ -915,44 +918,65 @@ document.addEventListener("DOMContentLoaded",function(){
     });
   }
   function refreshCounts(){
-    ["telegram","youtube","whatsapp"].forEach(platform=>{
-      authFetch("/api/data?p=communityCount&platform="+platform).then(r=>r.ok?r.json():Promise.reject()).then(j=>paintCount(platform,j.count)).catch(()=>paintCount(platform,0));
+    platforms.forEach(platform=>{
+      authFetch("/api/data?p=communityCount&platform="+platform).then(r=>r.ok?r.json():Promise.reject()).then(j=>paintCount(platform,j.count)).catch(()=>{});
     });
   }
-  if(gate){
-    let alreadyJoined=false;try{alreadyJoined=localStorage.getItem(KEY)==="1";}catch(e){}
-    if(!alreadyJoined){gate.classList.add("show");confirm.disabled=true;}else{gate.classList.remove("show");}
+  function updateConfirm(){
+    const allReady=platforms.every(p=>!!urls[p]);
+    const allClicked=platforms.every(p=>clicked[p]);
+    confirm.disabled=!(allReady&&allClicked);
+    confirm.style.opacity=confirm.disabled?".5":"1";
+    confirm.textContent=allClicked?"I've Joined All Three":"Open all 3 links to continue ("+platforms.filter(p=>clicked[p]).length+"/3)";
+    platforms.forEach(p=>{
+      const a=document.getElementById(ids[p]);
+      a?.classList.toggle("join-visited",clicked[p]);
+      if(a)a.setAttribute("aria-label",(p==="youtube"?"YouTube":p[0].toUpperCase()+p.slice(1))+(clicked[p]?" — opened":" — tap to open"));
+    });
   }
+  readClicked();
+  let alreadyJoined=false;try{alreadyJoined=localStorage.getItem(KEY)==="1";}catch(e){}
+  if(alreadyJoined){gate.classList.remove("show");gate.setAttribute("aria-hidden","true");}
+  else{gate.classList.add("show");gate.setAttribute("aria-hidden","false");}
   const loadLinks=window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():Promise.reject(new Error("HIMData unavailable"));
   loadLinks.then(data=>{
-    let ready=true;
-    Object.keys(ids).forEach(platform=>{
+    platforms.forEach(platform=>{
       const a=document.getElementById(ids[platform]);let href="";
-      try{const u=new URL(String(data&&data[platform]||"").trim());if(u.protocol==="https:"||u.protocol==="http:")href=u.href;}catch(e){}
+      try{
+        const u=new URL(String(data&&data[platform]||"").trim());
+        if((u.protocol==="https:"||u.protocol==="http:")&&u.hostname&&u.origin!==location.origin)href=u.href;
+      }catch(e){}
       if(href){
-        a.href=href;a.removeAttribute("aria-disabled");
-        a.addEventListener("click",()=>{authFetch("/api/data?p=communityClick",{platform}).then(r=>r.ok?r.json():null).then(j=>{if(j)paintCount(platform,j.count);}).catch(()=>{});});
-      }else{a.href="#";a.setAttribute("aria-disabled","true");ready=false;}
+        urls[platform]=href;
+        a.href=href;
+        a.target="_blank";
+        a.rel="noopener noreferrer";
+        a.removeAttribute("aria-disabled");
+        a.addEventListener("click",function(e){
+          if(!urls[platform]||urls[platform]===location.href||new URL(urls[platform]).origin===location.origin){e.preventDefault();e.stopPropagation();return;}
+          if(!clicked[platform]){
+            clicked[platform]=true;saveClicked();updateConfirm();
+            authFetch("/api/data?p=communityClick",{platform}).then(r=>r.ok?r.json():Promise.reject()).then(j=>paintCount(platform,j.count)).catch(err=>console.warn("Community click count failed:",err));
+          }
+        });
+      }else{
+        a.href="javascript:void(0)";
+        a.removeAttribute("target");
+        a.setAttribute("aria-disabled","true");
+        a.title="Admin panel me is platform ka sahi external link save karein.";
+      }
     });
-    linksReady=ready;confirm.disabled=!ready;confirm.style.opacity=ready?"1":".5";
     refreshCounts();
-  }).catch(err=>{console.warn("Community links unavailable:",err);confirm.disabled=true;});
-  confirm.addEventListener("click",async()=>{
-    if(confirm.disabled||!linksReady)return;
-    const label=confirm.textContent;confirm.disabled=true;confirm.textContent="Confirming…";
-    try{
-      const results=await Promise.all(["telegram","youtube","whatsapp"].map(async platform=>{
-        const r=await authFetch("/api/data?p=communityClick",{platform});
-        if(!r.ok)throw new Error("counter_failed");
-        const j=await r.json();paintCount(platform,j.count);return j;
-      }));
-      if(results.length!==3)throw new Error("counter_failed");
-      try{localStorage.setItem(KEY,"1");}catch(e){}
-      gate.classList.remove("show");gate.setAttribute("aria-hidden","true");
-    }catch(err){
-      console.warn("Community confirmation could not be counted:",err);
-      confirm.disabled=false;confirm.textContent=label;
-    }
+    updateConfirm();
+  }).catch(err=>{
+    console.warn("Community links unavailable:",err);
+    platforms.forEach(p=>{const a=document.getElementById(ids[p]);if(a){a.href="javascript:void(0)";a.setAttribute("aria-disabled","true");}});
+    updateConfirm();
+  });
+  confirm.addEventListener("click",function(){
+    if(confirm.disabled||!platforms.every(p=>clicked[p]&&urls[p]))return;
+    try{localStorage.setItem(KEY,"1");}catch(e){}
+    gate.classList.remove("show");gate.setAttribute("aria-hidden","true");
   });
 });
 </script>
