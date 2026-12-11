@@ -894,18 +894,18 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
 <div id="himJoinGate" role="dialog" aria-modal="true" aria-labelledby="himJoinTitle" aria-hidden="true">
   <div class="join-card">
     <h2 id="himJoinTitle">Join Our Community</h2>
-    <p>Teenon community links open karein. Har step par 10 seconds complete hone ke baad progress aage badhegi.</p>
+    <p>Teenon channels ko Follow / Join / Subscribe karein.</p>
     <div class="join-progress-head"><span>Community progress</span><strong id="himJoinCount">0/3</strong></div>
     <div class="join-track"><div class="join-liquid" id="himJoinLiquid"></div></div>
     <div class="join-steps">
-      <div class="join-step" data-platform="telegram"><span class="step-mark">1</span><span class="step-copy"><b>Telegram Channel</b><small id="himStepTelegram">Open link · wait 10 seconds</small></span><a id="himLinkTelegram" href="https://t.me/HIMAPPS" target="_blank" rel="noopener">Open</a></div>
-      <div class="join-step" data-platform="youtube"><span class="step-mark">2</span><span class="step-copy"><b>YouTube Channel</b><small id="himStepYoutube">Open link · wait 10 seconds</small></span><a id="himLinkYoutube" href="#" target="_blank" rel="noopener">Open</a></div>
-      <div class="join-step" data-platform="whatsapp"><span class="step-mark">3</span><span class="step-copy"><b>WhatsApp Channel</b><small id="himStepWhatsapp">Open link · wait 10 seconds</small></span><a id="himLinkWhatsapp" href="#" target="_blank" rel="noopener">Open</a></div>
+      <div class="join-step" data-platform="telegram"><span class="step-mark">1</span><span class="step-copy"><b>Telegram Channel</b><small id="himStepTelegram">Follow / Join / Subscribe</small></span><a id="himLinkTelegram" href="https://t.me/HIMAPPS" target="_blank" rel="noopener">Open</a></div>
+      <div class="join-step" data-platform="youtube"><span class="step-mark">2</span><span class="step-copy"><b>YouTube Channel</b><small id="himStepYoutube">Follow / Join / Subscribe</small></span><a id="himLinkYoutube" href="#" target="_blank" rel="noopener">Open</a></div>
+      <div class="join-step" data-platform="whatsapp"><span class="step-mark">3</span><span class="step-copy"><b>WhatsApp Channel</b><small id="himStepWhatsapp">Follow / Join / Subscribe</small></span><a id="himLinkWhatsapp" href="#" target="_blank" rel="noopener">Open</a></div>
     </div>
     <div class="join-status" id="himJoinProgressStatus" aria-live="polite">Loading your progress…</div>
     <div class="telegram-widget" id="himTelegramWidget"></div>
     <button type="button" class="join-confirm" id="himJoinConfirm" disabled>I have joined all</button>
-    <small class="join-note">Progress confirms that each link was opened for 10 seconds. Telegram membership is checked separately when its Admin requirement is enabled.</small>
+    <small class="join-note">Har channel ko Follow / Join / Subscribe karein. Telegram membership Admin requirement enabled hone par alag se verify hoti hai.</small>
   </div>
 </div>
 <script id="him-community-progress-gate-v2">
@@ -929,7 +929,7 @@ document.addEventListener("DOMContentLoaded",function(){
     names.forEach(p=>{
       const card=gate.querySelector('.join-step[data-platform="'+p+'"]'),a=byId("himLink"+p[0].toUpperCase()+p.slice(1)),small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
       card.classList.toggle("done",!!done[p]);card.querySelector(".step-mark").textContent=done[p]?"✓":String(names.indexOf(p)+1);
-      if(done[p]){a.textContent="Completed";a.classList.add("done-link");small.textContent="10-second visit step completed";}
+      if(done[p]){a.textContent="Completed";a.classList.add("done-link");small.textContent="Follow / Join / Subscribe complete ✓";}
     });
     confirmBtn.disabled=!(n===3&&(!telegramRequired||telegramVerified));
     if(n===3&&telegramRequired&&!telegramVerified)status.textContent="3/3 steps complete. Ab Telegram membership verify karein.";
@@ -972,7 +972,7 @@ document.addEventListener("DOMContentLoaded",function(){
       const completedCount=names.filter(x=>done[x]).length;
       liquid.style.width=Math.min(100,((completedCount+(total?elapsed/total:1))/3)*100)+"%";
       const small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
-      if(small&&!done[p])small.textContent="Please wait "+Math.ceil(left/1000)+" seconds…";
+      if(small&&!done[p])small.textContent="Please Follow / Join / Subscribe…";
       if(left<=0){
         clearInterval(timers[p]);delete timers[p];
         try{await refreshProgress();}
@@ -984,7 +984,7 @@ document.addEventListener("DOMContentLoaded",function(){
     const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));
     a.addEventListener("click",async()=>{
       if(done[p])return;
-      a.style.pointerEvents="none";status.textContent="10-second step start ho raha hai…";
+      a.style.pointerEvents="none";status.textContent="Channel step shuru ho raha hai…";
       try{
         const r=await authFetch("/api/data?p=joinReminder",{platform:p}),j=await r.json().catch(()=>({}));
         if(!r.ok||!j.ok)throw new Error(j.error||"start_failed");
