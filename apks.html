@@ -958,6 +958,7 @@ document.addEventListener("DOMContentLoaded",function(){
       const card=gate.querySelector('.join-step[data-platform="'+p+'"]'),a=byId("himLink"+p[0].toUpperCase()+p.slice(1)),small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
       card.classList.toggle("done",!!done[p]);card.querySelector(".step-mark").textContent=done[p]?"✓":String(names.indexOf(p)+1);
       if(done[p]){a.textContent="Completed";a.classList.add("done-link");small.textContent="Follow / Join / Subscribe complete ✓";}
+      else{a.classList.remove("done-link");a.textContent="Open";small.textContent="Follow / Join / Subscribe";}
     });
     confirmBtn.disabled=!(n===names.length&&(!telegramRequired||telegramVerified));
     verifyBtn.style.display=telegramRequired&&!telegramVerified?"block":"none";
@@ -1006,16 +1007,8 @@ document.addEventListener("DOMContentLoaded",function(){
       const r=await authFetch("/api/data?p=joinReminderReset",{});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok)throw new Error(j.error||"reset_failed");
-      names.forEach(p=>{done[p]=false;delete started[p];if(timers[p]){clearInterval(timers[p]);delete timers[p];}
-        const card=gate.querySelector('.join-step[data-platform="'+p+'"]');
-        const link=byId("himLink"+p[0].toUpperCase()+p.slice(1));
-        const small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
-        if(card)card.classList.remove("done");
-        if(link){link.classList.remove("done-link");link.textContent="Open";}
-        if(small)small.textContent="Follow / Join / Subscribe";
-      });
-      if(telegramPoll){clearInterval(telegramPoll);telegramPoll=null;}
-      telegramVerified=false;reminderVersion=Math.max(0,Number(j.version)||0);dismissedVersion=null;
+      clearLocalRound();
+      reminderVersion=Math.max(0,Number(j.version)||0);dismissedVersion=null;
       progressReady=true;update();showGate(true);
       status.textContent="Progress clear ho gaya. Joining 0 se dobara start karein.";
     }catch(e){status.textContent="Progress reset nahi hua. Internet check karke dobara try karein.";}
