@@ -148,7 +148,9 @@ export default async function handler(req, res) {
       const token = randomBytes(24).toString('hex');
       const hash = createHash('sha256').update(token).digest('hex');
       const expiresAt = Date.now() + 10 * 60 * 1000;
-      await dbSet('telegramPending/' + hash, { uid: u.uid, createdAt: Date.now(), expiresAt, status: 'pending' });
+      const reminder = await dbGet('joinReminders/' + u.uid) || {};
+      const reminderVersion = Math.max(0, Number(reminder.version) || 0);
+      await dbSet('telegramPending/' + hash, { uid: u.uid, reminderVersion, createdAt: Date.now(), expiresAt, status: 'pending' });
       return res.status(200).json({ ok: true, expiresAt, botUrl: 'https://t.me/HIM_APP_BOT?start=' + token });
     }
     if (isTelegramStatus) {
@@ -163,8 +165,14 @@ export default async function handler(req, res) {
         const basePath = 'joinReminders/' + u.uid;
         const current = await dbGetEtag(basePath);
         const value = current.value && typeof current.value === 'object' ? current.value : {};
-        const progress = { ...(value.progress || {}), telegram: { verified: true, telegramId: String(pending.telegramId || ''), verifiedAt: Number(pending.verifiedAt || Date.now()) } };
-        await dbPutIfMatch(basePath, { ...value, progress, updatedAt: Date.now() }, current.etag);
+        const version = Math.max(0, Number(value.version) || 0);
+        if (Number(pending.reminderVersion ?? 0) !== version) {
+          return res.status(200).json({ ok: true, verified: false, stale: true, version });
+        }
+        const currentProgress = Number(value.progressVersion ?? 0) === version && value.progress && typeof value.progress === 'object' ? value.progress : {};
+        const progress = { ...currentProgress, telegram: { verified: true, telegramId: String(pending.telegramId || ''), verifiedAt: Number(pending.verifiedAt || Date.now()) } };
+        const saved = await dbPutIfMatch(basePath, { ...value, progress, progressVersion: version, updatedAt: Date.now() }, current.etag);
+        if (!saved.ok) return res.status(409).json({ ok: false, error: 'retry' });
         return res.status(200).json({ ok: true, verified: true, telegramId: String(pending.telegramId || '') });
       }
       return res.status(200).json({ ok: true, verified: false, expiresAt: pending.expiresAt });
@@ -205,8 +213,10 @@ export default async function handler(req, res) {
       for (let i = 0; i < 5; i++) {
         const current = await dbGetEtag(basePath);
         const value = current.value && typeof current.value === 'object' ? current.value : {};
-        const progress = { ...(value.progress || {}), telegram: { verified: true, telegramId, verifiedAt: Date.now() } };
-        const saved = await dbPutIfMatch(basePath, { ...value, progress, updatedAt: Date.now() }, current.etag);
+        const version = Math.max(0, Number(value.version) || 0);
+        const currentProgress = Number(value.progressVersion ?? 0) === version && value.progress && typeof value.progress === 'object' ? value.progress : {};
+        const progress = { ...currentProgress, telegram: { verified: true, telegramId, verifiedAt: Date.now() } };
+        const saved = await dbPutIfMatch(basePath, { ...value, progress, progressVersion: version, updatedAt: Date.now() }, current.etag);
         if (saved.ok) return res.status(200).json({ ok: true, verified: true });
       }
       return res.status(409).json({ ok: false, error: 'retry' });
@@ -273,12 +283,13 @@ export default async function handler(req, res) {
         for (let i = 0; i < 5; i++) {
           const current = await dbGetEtag(basePath);
           const latest = current.value && typeof current.value === 'object' ? current.value : {};
-          const merged = { ...(latest.progress || {}) };
+          const latestVersion = Math.max(0, Number(latest.version) || 0);
+          const merged = Number(latest.progressVersion ?? 0) === latestVersion && latest.progress && typeof latest.progress === 'object' ? { ...latest.progress } : {};
           for (const name of ['telegram', 'youtube', 'whatsapp']) {
             const item = merged[name];
             if (item && item.completed !== true && Number(item.startedAt) > 0 && Date.now() - Number(item.startedAt) >= 10000) merged[name] = { ...item, completed: true, completedAt: Date.now() };
           }
-          const saved = await dbPutIfMatch(basePath, { ...latest, progress: merged, updatedAt: Date.now() }, current.etag);
+          const saved = await dbPutIfMatch(basePath, { ...latest, progress: merged, progressVersion: latestVersion, updatedAt: Date.now() }, current.etag);
           if (saved.ok) { Object.assign(progress, merged); break; }
         }
       }
