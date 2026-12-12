@@ -873,6 +873,9 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
 <style id="him-community-progress-gate-v2">
 #himJoinGate{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,12,28,.82);backdrop-filter:blur(9px);overflow:auto}
 #himJoinGate.show{display:flex}
+#himJoinGate .join-top-actions{display:flex;justify-content:flex-end;gap:7px;margin:-5px -5px 5px}
+#himJoinGate .join-icon-btn{width:30px;height:30px;min-width:30px;border:1px solid #d7e0ec;border-radius:9px;background:#f4f7fb;color:#34445d;font-size:17px;font-weight:900;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}
+#himJoinGate .join-icon-btn:disabled{opacity:.55;cursor:wait}
 #himJoinGate .join-card{width:min(100%,430px);max-height:94vh;overflow:auto;padding:23px 18px 20px;border-radius:25px;background:linear-gradient(150deg,#fff,#eef5ff);color:#172033;box-shadow:0 24px 80px rgba(0,0,0,.38);text-align:center}
 #himJoinGate h2{margin:0 0 7px;font-size:23px;font-weight:900}
 #himJoinGate p{margin:0 0 15px;color:#526078;font-size:13px;line-height:1.5}
@@ -897,6 +900,10 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
 </style>
 <div id="himJoinGate" role="dialog" aria-modal="true" aria-labelledby="himJoinTitle" aria-hidden="true">
   <div class="join-card">
+    <div class="join-top-actions" aria-label="Community account actions">
+      <button type="button" id="himJoinClear" class="join-icon-btn" title="Clear progress and start again" aria-label="Clear progress and start again">↻</button>
+      <button type="button" id="himJoinLogout" class="join-icon-btn" title="Logout" aria-label="Logout">⇥</button>
+    </div>
     <h2 id="himJoinTitle">Join Our Community</h2>
     <p>Teenon channels ko Follow / Join / Subscribe karein.</p>
     <div class="join-progress-head"><span>Community progress</span><strong id="himJoinCount">0/3</strong></div>
@@ -975,6 +982,40 @@ document.addEventListener("DOMContentLoaded",function(){
     }finally{busy=false;}
   }
   verifyBtn.addEventListener("click",startBotVerification);
+  const clearBtn=byId("himJoinClear"),logoutBtn=byId("himJoinLogout");
+  clearBtn.addEventListener("click",async()=>{
+    if(busy)return;
+    if(!window.confirm("Community progress 0 se start karein?"))return;
+    busy=true;clearBtn.disabled=true;status.textContent="Progress reset ho raha hai…";
+    try{
+      const r=await authFetch("/api/data?p=joinReminderReset",{});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.ok)throw new Error(j.error||"reset_failed");
+      names.forEach(p=>{done[p]=false;delete started[p];if(timers[p]){clearInterval(timers[p]);delete timers[p];}
+        const card=gate.querySelector('.join-step[data-platform="'+p+'"]');
+        const link=byId("himLink"+p[0].toUpperCase()+p.slice(1));
+        const small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
+        if(card)card.classList.remove("done");
+        if(link){link.classList.remove("done-link");link.textContent="Open";}
+        if(small)small.textContent="Follow / Join / Subscribe";
+      });
+      if(telegramPoll){clearInterval(telegramPoll);telegramPoll=null;}
+      telegramVerified=false;reminderVersion=Math.max(0,Number(j.version)||0);dismissedVersion=null;
+      progressReady=true;update();showGate(true);
+      status.textContent="Progress clear ho gaya. Joining 0 se dobara start karein.";
+    }catch(e){status.textContent="Progress reset nahi hua. Internet check karke dobara try karein.";}
+    finally{busy=false;clearBtn.disabled=false;}
+  });
+  logoutBtn.addEventListener("click",async()=>{
+    if(!window.confirm("Kya aap apna account logout karna chahte hain?"))return;
+    logoutBtn.disabled=true;
+    try{
+      const auth=(window.firebase&&firebase.auth)?firebase.auth():null;
+      if(!auth)throw new Error("auth_unavailable");
+      await auth.signOut();
+      window.location.replace("/");
+    }catch(e){logoutBtn.disabled=false;status.textContent="Logout nahi hua. Dobara try karein."}
+  });
   async function refreshProgress(){
     const r=await authFetch("/api/data?p=joinReminder"),j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error("progress_load_failed");
