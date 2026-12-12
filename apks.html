@@ -1,4 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FREE BATCHES - HIM APP</title><meta name="theme-color" content="#07111d"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="preload" href="icons/him-app-icon.webp" as="image" fetchpriority="high"><script defer src="/api/config"></script><script defer src="him.js?v=20261209-bootstrap-restored"></script><script defer src="data.js?v=20261209-social-links-auth-v2"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js?v=20261209-social-icons-v2"></script><script defer src="theme-picker.js?v=20261209-social-icons-v2"></script><style>
+<!doctype html><html lang="en"><head><style id="him-community-first-paint-lock">
+html.him-community-pending body>*{visibility:hidden!important}
+html.him-community-pending #himJoinGate{visibility:visible!important}
+html.him-community-pending:before{content:"Loading community verification…";position:fixed;inset:0;z-index:2147482999;display:flex;align-items:center;justify-content:center;background:#07111d;color:#fff;font:700 15px system-ui,sans-serif}
+</style><script id="him-community-first-paint-init">document.documentElement.classList.add("him-community-pending");</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FREE BATCHES - HIM APP</title><meta name="theme-color" content="#07111d"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="preload" href="icons/him-app-icon.webp" as="image" fetchpriority="high"><script defer src="/api/config"></script><script defer src="him.js?v=20261209-bootstrap-restored"></script><script defer src="data.js?v=20261209-social-links-auth-v2"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js?v=20261209-social-icons-v2"></script><script defer src="theme-picker.js?v=20261209-social-icons-v2"></script><style>
 /* FREE BATCHES: compact 2x2 glass cards — tags never cover site icons */
 body.free-batches-neon .acard,
 html[data-theme="neon-glass"] .acard{
@@ -917,6 +921,7 @@ document.addEventListener("DOMContentLoaded",function(){
   let links={},telegramRequired=false,telegramVerified=false,busy=false,progressReady=false,telegramPoll=null;
   let reminderVersion=0,dismissedVersion=null;
   const byId=id=>document.getElementById(id);
+  function releasePending(){document.documentElement.classList.remove("him-community-pending");}
   function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
   function authFetch(url,body){
     return Promise.resolve(window.himToken?window.himToken():"").then(tok=>{
@@ -1055,15 +1060,21 @@ document.addEventListener("DOMContentLoaded",function(){
     const telegramCard=gate.querySelector('.join-step[data-platform="telegram"]');if(telegramCard)telegramCard.style.display=telegramRequired?"":"none";const gateNote=gate.querySelector(".join-note");if(gateNote)gateNote.textContent=telegramRequired?"Har channel ko Follow / Join / Subscribe karein. Telegram membership bot se verify hoti hai.":"YouTube aur WhatsApp channels par Follow / Join / Subscribe karein.";
     const urls={telegram:links.telegram||"https://t.me/HIMAPPS",youtube:links.youtube||"",whatsapp:links.whatsapp||""};
     ["telegram","youtube","whatsapp"].forEach(p=>{const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));if(urls[p])a.href=urls[p];else{a.removeAttribute("href");a.textContent="Link missing";a.style.opacity=".5";a.style.pointerEvents="none";}});
-    if(!urls.youtube||!urls.whatsapp||(telegramRequired&&!urls.telegram)){status.textContent="Admin Panel me required community links save karein.";showGate(false);return;}
+    if(!urls.youtube||!urls.whatsapp||(telegramRequired&&!urls.telegram)){
+      status.textContent="Admin Panel me required community links save karein.";
+      showGate(true);releasePending();return;
+    }
     try{
       await refreshProgress();
-      const shouldShow=dismissedVersion===null||reminderVersion>dismissedVersion;
+      const allRequiredDone=names.every(p=>done[p])&&(!telegramRequired||telegramVerified);
+      // Never unlock protected content while any required community step is incomplete.
+      const shouldShow=!allRequiredDone||dismissedVersion===null||reminderVersion>dismissedVersion;
       showGate(shouldShow);
-      if(shouldShow&&names.every(p=>done[p])&&(!telegramRequired||telegramVerified))update();
+      if(shouldShow&&allRequiredDone)update();
+      releasePending();
     }catch(e){
-      status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Progress load nahi hua. Refresh karke try karein.";
-      showGate(true);
+      status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Progress load nahi hua. Internet check karke dobara try karein.";
+      showGate(true);releasePending();
     }
     // If the app is already open when Admin sends a reminder, pick up the new
     // reminder version and reopen the gate without requiring a manual refresh.
@@ -1079,7 +1090,7 @@ document.addEventListener("DOMContentLoaded",function(){
         }
       }catch(e){}
     },15000);
-  }).catch(e=>{console.warn("Community settings unavailable:",e);showGate(false);});
+  }).catch(e=>{console.warn("Community settings unavailable:",e);status.textContent="Community verification load nahi hua. Internet check karke retry karein.";showGate(true);releasePending();});
 });
 </script>
 
