@@ -973,8 +973,30 @@ document.addEventListener("DOMContentLoaded",function(){
   async function refreshProgress(){
     const r=await authFetch("/api/data?p=joinReminder"),j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error("progress_load_failed");
-    names.forEach(p=>{const x=j.progress&&j.progress[p];if(x&&x.completed===true)done[p]=true;else if(x&&Number(x.startedAt)>0)started[p]=Number(x.startedAt);});
-    reminderVersion=Math.max(0,Number(j.version)||0);
+    const nextVersion=Math.max(0,Number(j.version)||0);
+    // A new Admin reminder is a new round. Clear every in-memory/UI completion
+    // before applying the server's progress for that version.
+    if(progressReady&&nextVersion!==reminderVersion){
+      names.forEach((p,index)=>{
+        done[p]=false;delete started[p];
+        if(timers[p]){clearInterval(timers[p]);delete timers[p];}
+        const card=gate.querySelector('.join-step[data-platform="'+p+'"]');
+        const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));
+        const small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
+        if(card)card.classList.remove("done");
+        if(a){a.classList.remove("done-link");a.textContent="Open";}
+        if(small)small.textContent="Follow / Join / Subscribe";
+        const mark=card&&card.querySelector(".step-mark");if(mark)mark.textContent=String(index+1);
+      });
+      telegramVerified=false;
+      if(telegramPoll){clearInterval(telegramPoll);telegramPoll=null;}
+    }
+    names.forEach(p=>{
+      const x=j.progress&&j.progress[p];
+      done[p]=!!(x&&x.completed===true);
+      if(x&&Number(x.startedAt)>0)started[p]=Number(x.startedAt);else delete started[p];
+    });
+    reminderVersion=nextVersion;
     dismissedVersion=j.dismissedVersion==null?null:Math.max(0,Number(j.dismissedVersion)||0);
     const tg=j.progress&&j.progress.telegram;telegramVerified=!!(tg&&tg.verified===true);
     progressReady=true;update();
@@ -1046,11 +1068,12 @@ document.addEventListener("DOMContentLoaded",function(){
     // If the app is already open when Admin sends a reminder, pick up the new
     // reminder version and reopen the gate without requiring a manual refresh.
     setInterval(async()=>{
-      if(dismissedVersion===null)return;
       try{
         const r=await authFetch("/api/data?p=joinReminder");
         const j=await r.json().catch(()=>({}));
-        if(r.ok&&j.ok&&Number(j.version||0)>dismissedVersion){
+        // Compare with the last version actually rendered, not dismissedVersion:
+        // users with an open gate (dismissedVersion=null) must receive new reminders too.
+        if(r.ok&&j.ok&&Number(j.version||0)>reminderVersion){
           await refreshProgress();
           showGate(true);
         }
