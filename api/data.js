@@ -64,6 +64,7 @@ export default async function handler(req, res) {
   const isCount = req.method === 'GET' && p === 'communityCount';
   const isJoinReminder = p === 'joinReminder';
   const isJoinReminderDismiss = req.method === 'POST' && p === 'joinReminderDismiss';
+  const isJoinReminderReset = req.method === 'POST' && p === 'joinReminderReset';
   const isTelegramVerify = req.method === 'POST' && p === 'telegramVerify';
   const isTelegramStart = req.method === 'POST' && p === 'telegramStart';
   const isTelegramStatus = req.method === 'GET' && p === 'telegramStatus';
@@ -75,7 +76,7 @@ export default async function handler(req, res) {
   if (!isTelegramCallback && await isVpnIp(clientIp(req))) {
     return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   }
-  if (!(OK[p] || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isTelegramVerify || isTelegramStart || isTelegramStatus || isTelegramCallback)) return res.status(400).json({ ok: false, error: 'bad_path' });
+  if (!(OK[p] || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isTelegramCallback)) return res.status(400).json({ ok: false, error: 'bad_path' });
   let platform = '';
   if (isClick || isCount || isJoinStart) {
     let body = req.body;
@@ -218,6 +219,21 @@ export default async function handler(req, res) {
         const progress = { ...currentProgress, telegram: { verified: true, telegramId, verifiedAt: Date.now() } };
         const saved = await dbPutIfMatch(basePath, { ...value, progress, progressVersion: version, updatedAt: Date.now() }, current.etag);
         if (saved.ok) return res.status(200).json({ ok: true, verified: true });
+      }
+      return res.status(409).json({ ok: false, error: 'retry' });
+    }
+
+    if (isJoinReminderReset) {
+      const basePath = 'joinReminders/' + u.uid;
+      for (let i = 0; i < 5; i++) {
+        const current = await dbGetEtag(basePath);
+        const value = current.value && typeof current.value === 'object' ? current.value : {};
+        const version = Math.max(0, Number(value.version) || 0) + 1;
+        const saved = await dbPutIfMatch(basePath, {
+          version, progress: {}, progressVersion: version,
+          dismissedVersion: null, updatedAt: Date.now(), updatedBy: 'user-clear'
+        }, current.etag);
+        if (saved.ok) return res.status(200).json({ ok: true, version, progress: {} });
       }
       return res.status(409).json({ ok: false, error: 'retry' });
     }
