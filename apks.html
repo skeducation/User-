@@ -930,6 +930,21 @@ document.addEventListener("DOMContentLoaded",function(){
   const byId=id=>document.getElementById(id);
   function releasePending(){document.documentElement.classList.remove("him-community-pending");}
   function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
+  function clearLocalRound(){
+    names.forEach((p,index)=>{
+      done[p]=false;delete started[p];
+      if(timers[p]){clearInterval(timers[p]);delete timers[p];}
+      const card=gate.querySelector('.join-step[data-platform="'+p+'"]');
+      const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));
+      const small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
+      if(card){card.classList.remove("done");const mark=card.querySelector(".step-mark");if(mark)mark.textContent=String(index+1);}
+      if(a){a.classList.remove("done-link");a.textContent="Open";}
+      if(small)small.textContent="Follow / Join / Subscribe";
+    });
+    telegramVerified=false;
+    if(telegramPoll){clearInterval(telegramPoll);telegramPoll=null;}
+    update();
+  }
   function authFetch(url,body){
     return Promise.resolve(window.himToken?window.himToken():"").then(tok=>{
       if(!tok)throw new Error("login_required");
@@ -1023,19 +1038,9 @@ document.addEventListener("DOMContentLoaded",function(){
     // A new Admin reminder is a new round. Clear every in-memory/UI completion
     // before applying the server's progress for that version.
     if(progressReady&&nextVersion!==reminderVersion){
-      names.forEach((p,index)=>{
-        done[p]=false;delete started[p];
-        if(timers[p]){clearInterval(timers[p]);delete timers[p];}
-        const card=gate.querySelector('.join-step[data-platform="'+p+'"]');
-        const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));
-        const small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
-        if(card)card.classList.remove("done");
-        if(a){a.classList.remove("done-link");a.textContent="Open";}
-        if(small)small.textContent="Follow / Join / Subscribe";
-        const mark=card&&card.querySelector(".step-mark");if(mark)mark.textContent=String(index+1);
-      });
-      telegramVerified=false;
-      if(telegramPoll){clearInterval(telegramPoll);telegramPoll=null;}
+      clearLocalRound();
+      showGate(true);
+      status.textContent="Admin ka naya reminder aaya hai. Progress 0 se dobara shuru karein.";
     }
     names.forEach(p=>{
       const x=j.progress&&j.progress[p];
@@ -1126,11 +1131,18 @@ document.addEventListener("DOMContentLoaded",function(){
         // Compare with the last version actually rendered, not dismissedVersion:
         // users with an open gate (dismissedVersion=null) must receive new reminders too.
         if(r.ok&&j.ok&&Number(j.version||0)>reminderVersion){
+          // Clear the old round immediately when the new Admin version is observed.
+          clearLocalRound();
+          reminderVersion=Math.max(0,Number(j.version)||0);
+          dismissedVersion=null;
+          progressReady=true;
+          showGate(true);
+          status.textContent="Admin ka naya reminder aaya hai. Progress 0 se dobara shuru karein.";
           await refreshProgress();
           showGate(true);
         }
       }catch(e){}
-    },15000);
+    },5000);
   }).catch(e=>{console.warn("Community settings unavailable:",e);status.textContent="Community verification load nahi hua. Internet check karke retry karein.";showGate(true);releasePending();});
 });
 </script>
