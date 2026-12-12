@@ -898,6 +898,17 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
 #himJoinGate .join-confirm:disabled{background:#aab6c5;color:#eef2f6}
 #himJoinGate .join-note{display:block;margin-top:10px;font-size:10px;color:#69758a;line-height:1.4}
 </style>
+
+<style id="him-community-confirm-style">
+#himCommunityConfirm{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.62)}
+#himCommunityConfirm.show{display:flex}
+#himCommunityConfirm .hc-confirm-card{width:min(100%,300px);padding:20px;border-radius:16px;background:#fff;color:#172033;text-align:center;box-shadow:0 18px 55px rgba(0,0,0,.35)}
+#himCommunityConfirm .hc-confirm-text{font-size:17px;font-weight:900;margin:0 0 18px}
+#himCommunityConfirm .hc-confirm-actions{display:flex;justify-content:center;gap:10px}
+#himCommunityConfirm button{border:0;border-radius:9px;padding:10px 18px;font-weight:800;font-size:13px}
+#himCommunityConfirm .hc-cancel{background:#e8edf4;color:#263247}
+#himCommunityConfirm .hc-yes{background:#1769df;color:#fff}
+</style>
 <div id="himJoinGate" role="dialog" aria-modal="true" aria-labelledby="himJoinTitle" aria-hidden="true">
   <div class="join-card">
     <div class="join-top-actions" aria-label="Community account actions">
@@ -919,6 +930,7 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
     <small class="join-note">Har channel ko Follow / Join / Subscribe karein. Telegram membership bot se verify hoti hai.</small>
   </div>
 </div>
+<div id="himCommunityConfirm" aria-hidden="true"><div class="hc-confirm-card" role="dialog" aria-modal="true"><p class="hc-confirm-text" id="himCommunityConfirmText"></p><div class="hc-confirm-actions"><button type="button" class="hc-cancel" id="himCommunityConfirmCancel">Cancel</button><button type="button" class="hc-yes" id="himCommunityConfirmYes">Yes</button></div></div></div>
 <script id="him-community-progress-gate-v2">
 document.addEventListener("DOMContentLoaded",function(){
   const gate=document.getElementById("himJoinGate");if(!gate)return;
@@ -998,10 +1010,21 @@ document.addEventListener("DOMContentLoaded",function(){
     }finally{busy=false;}
   }
   verifyBtn.addEventListener("click",startBotVerification);
+  function customConfirm(message){
+    return new Promise(resolve=>{
+      const modal=byId("himCommunityConfirm"),label=byId("himCommunityConfirmText");
+      const cancel=byId("himCommunityConfirmCancel"),yes=byId("himCommunityConfirmYes");
+      if(!modal||!label){resolve(false);return;}
+      label.textContent=message;modal.classList.add("show");modal.setAttribute("aria-hidden","false");
+      const finish=value=>{modal.classList.remove("show");modal.setAttribute("aria-hidden","true");cancel.removeEventListener("click",onCancel);yes.removeEventListener("click",onYes);resolve(value);};
+      const onCancel=()=>finish(false),onYes=()=>finish(true);
+      cancel.addEventListener("click",onCancel);yes.addEventListener("click",onYes);
+    });
+  }
   const clearBtn=byId("himJoinClear"),logoutBtn=byId("himJoinLogout");
   clearBtn.addEventListener("click",async()=>{
     if(busy)return;
-    if(!window.confirm("Community progress 0 se start karein?"))return;
+    if(!(await customConfirm("Clear karo")))return;
     busy=true;clearBtn.disabled=true;status.textContent="Progress reset ho raha hai…";
     try{
       const r=await authFetch("/api/data?p=joinReminderReset",{});
@@ -1015,7 +1038,7 @@ document.addEventListener("DOMContentLoaded",function(){
     finally{busy=false;clearBtn.disabled=false;}
   });
   logoutBtn.addEventListener("click",async()=>{
-    if(!window.confirm("Kya aap apna account logout karna chahte hain?"))return;
+    if(!(await customConfirm("Logout karo")))return;
     logoutBtn.disabled=true;
     try{
       const auth=(window.firebase&&firebase.auth)?firebase.auth():null;
