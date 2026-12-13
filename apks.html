@@ -938,7 +938,7 @@ document.addEventListener("DOMContentLoaded",function(){
   const liquid=document.getElementById("himJoinLiquid"),confirmBtn=document.getElementById("himJoinConfirm"),verifyBtn=document.getElementById("himTelegramVerify");
   let names=["telegram","youtube","whatsapp"];const done={telegram:false,youtube:false,whatsapp:false},started={},timers={};
   let links={},telegramRequired=false,telegramVerified=false,busy=false,progressReady=false,telegramPoll=null;
-  let reminderVersion=0,dismissedVersion=null;
+  let reminderVersion=0,dismissedVersion=null,progressRequestSeq=0;
   const byId=id=>document.getElementById(id);
   function releasePending(){document.documentElement.classList.remove("him-community-pending");}
   function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
@@ -1048,28 +1048,32 @@ document.addEventListener("DOMContentLoaded",function(){
     }catch(e){logoutBtn.disabled=false;status.textContent="Logout nahi hua. Dobara try karein."}
   });
   async function refreshProgress(){
+    const requestSeq=++progressRequestSeq;
     const r=await authFetch("/api/data?p=joinReminder"),j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error("progress_load_failed");
     const nextVersion=Math.max(0,Number(j.version)||0);
-    // A new Admin reminder is a new round. Clear every in-memory/UI completion
-    // before applying the server's progress for that version.
+    // Ignore responses from requests that started earlier or belong to an older round.
+    if(requestSeq!==progressRequestSeq||(progressReady&&nextVersion<reminderVersion))return false;
+    // A new Admin reminder is a new round. Never carry completion from the prior version.
     if(progressReady&&nextVersion!==reminderVersion){
       clearLocalRound();
       showGate(true);
       status.textContent="Admin ka naya reminder aaya hai. Progress 0 se dobara shuru karein.";
     }
+    const currentProgress=Number(j.progressVersion??nextVersion)===nextVersion&&j.progress&&typeof j.progress==="object"?j.progress:{};
     names.forEach(p=>{
-      const x=j.progress&&j.progress[p];
+      const x=currentProgress[p];
       done[p]=!!(x&&x.completed===true);
       if(x&&Number(x.startedAt)>0)started[p]=Number(x.startedAt);else delete started[p];
     });
     reminderVersion=nextVersion;
     dismissedVersion=j.dismissedVersion==null?null:Math.max(0,Number(j.dismissedVersion)||0);
-    const tg=j.progress&&j.progress.telegram;telegramVerified=!!(tg&&tg.verified===true);
+    const tg=currentProgress.telegram;telegramVerified=!!(tg&&tg.verified===true);
     progressReady=true;update();
     names.forEach(p=>{
       if(!done[p]&&started[p])watchStep(p,Math.max(0,10000-(Date.now()-started[p])));
     });
+    return true;
   }
   function watchStep(p,remaining){
     if(timers[p])clearInterval(timers[p]);
@@ -1147,7 +1151,8 @@ document.addEventListener("DOMContentLoaded",function(){
         // Compare with the last version actually rendered, not dismissedVersion:
         // users with an open gate (dismissedVersion=null) must receive new reminders too.
         if(r.ok&&j.ok&&Number(j.version||0)>reminderVersion){
-          // Clear the old round immediately when the new Admin version is observed.
+          // Invalidate any in-flight response from the previous round before clearing the UI.
+          progressRequestSeq++;
           clearLocalRound();
           reminderVersion=Math.max(0,Number(j.version)||0);
           dismissedVersion=null;
