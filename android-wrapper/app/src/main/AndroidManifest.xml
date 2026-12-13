@@ -26,6 +26,8 @@
                 <data android:scheme="https" android:host="himapps000122.vercel.app" />
             </intent-filter>
         </activity>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/him_app_icon" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="him_app_alerts" />
         <service
             android:name="com.himapps.app.HimFirebaseMessagingService"
             android:exported="false">
