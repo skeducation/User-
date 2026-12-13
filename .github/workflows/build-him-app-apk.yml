@@ -1,4 +1,4 @@
-name: Build HIM APP TWA APK
+name: Build HIM APP WebView APK
 on:
   workflow_dispatch:
   push:
@@ -35,13 +35,13 @@ jobs:
           test -n "$HIMAPP_KEY_ALIAS" || (echo "Missing HIMAPP_KEY_ALIAS Actions secret" && exit 1)
           printf '%s' "$HIMAPP_KEYSTORE_BASE64" | base64 --decode > app/release.keystore
           test -s app/release.keystore
-      - name: Build TWA APK
+      - name: Build WebView APK
         working-directory: android-wrapper
         env:
           HIMAPP_KEYSTORE_PASSWORD: ${{ secrets.HIMAPP_KEYSTORE_PASSWORD }}
           HIMAPP_KEY_ALIAS: ${{ secrets.HIMAPP_KEY_ALIAS }}
         run: gradle :app:assembleDebug --no-daemon
-      - name: Verify APK signature and TWA certificate
+      - name: Verify APK signature
         working-directory: android-wrapper
         run: |
           CERT_OUTPUT="$($ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk)"
@@ -54,7 +54,7 @@ jobs:
             echo "Actual:   $ACTUAL_SHA256"
             exit 1
           fi
-          echo "TWA signing certificate fingerprint verified."
+          echo "Persistent HIM APP signing certificate fingerprint verified."
       - name: Publish APK to stable download release
         working-directory: android-wrapper
         env:
@@ -62,12 +62,12 @@ jobs:
         run: |
           if gh release view him-app-latest >/dev/null 2>&1; then
             gh release upload him-app-latest app/build/outputs/apk/debug/app-debug.apk --clobber
-            gh release edit him-app-latest --title "HIM APP Latest TWA APK" --notes "Latest Chrome-backed HIM APP Android build, signed with the persistent HIM APP key."
+            gh release edit him-app-latest --title "HIM APP Latest WebView APK" --notes "Latest native WebView HIM APP Android build, signed with the persistent HIM APP key."
           else
-            gh release create him-app-latest app/build/outputs/apk/debug/app-debug.apk --title "HIM APP Latest TWA APK" --notes "Latest Chrome-backed HIM APP Android build, signed with the persistent HIM APP key."
+            gh release create him-app-latest app/build/outputs/apk/debug/app-debug.apk --title "HIM APP Latest WebView APK" --notes "Latest native WebView HIM APP Android build, signed with the persistent HIM APP key."
           fi
       - name: Upload APK build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HIM-APP-TWA-APK
+          name: HIM-APP-WEBVIEW-APK
           path: android-wrapper/app/build/outputs/apk/debug/app-debug.apk

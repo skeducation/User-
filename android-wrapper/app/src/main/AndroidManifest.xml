@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
         android:label="HIM APP"
         android:allowBackup="false"
@@ -9,12 +11,10 @@
         android:icon="@drawable/him_app_icon"
         android:roundIcon="@drawable/him_app_icon">
         <activity
-            android:name="com.himapps.app.HimTwaLauncherActivity"
+            android:name="com.himapps.app.MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.HIMAPP.TwaLauncher">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://himapps000122.vercel.app/" />
-            <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE" android:value="standalone" />
-            <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs" />
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -26,9 +26,13 @@
                 <data android:scheme="https" android:host="himapps000122.vercel.app" />
             </intent-filter>
         </activity>
-        <service android:name="com.google.androidbrowserhelper.trusted.DelegationService" android:exported="true">
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/him_app_icon" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="him_app_alerts" />
+        <service
+            android:name="com.himapps.app.HimFirebaseMessagingService"
+            android:exported="false">
             <intent-filter>
-                <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
     </application>

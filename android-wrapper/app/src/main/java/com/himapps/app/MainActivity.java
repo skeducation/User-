@@ -1,7 +1,130 @@
 package com.himapps.app;
 
-public class MainActivity extends android.app.Activity {
-    @Override protected void onCreate(android.os.Bundle state) {
+import android.Manifest;
+import android.app.Activity;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import com.google.firebase.messaging.FirebaseMessaging;
+
+public class MainActivity extends Activity {
+    private static final String HOME_URL = "https://himapps000122.vercel.app/";
+    private static final String PREFS = "him_native_push";
+    private WebView webView;
+
+    @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        createNotificationChannel();
+        requestNotificationPermission();
+        webView = new WebView(this);
+        setContentView(webView);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setSupportMultipleWindows(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
+        settings.setLoadsImagesAutomatically(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+                if ("http".equals(scheme) || "https".equals(scheme)) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+                catch (Exception ignored) { Toast.makeText(MainActivity.this, "Cannot open this link", Toast.LENGTH_SHORT).show(); }
+                return true;
+            }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                Uri uri = Uri.parse(url);
+                if ("himapps000122.vercel.app".equalsIgnoreCase(uri.getHost())) view.addJavascriptInterface(new NativeBridge(), "HIMNative");
+                else view.removeJavascriptInterface("HIMNative");
+                super.onPageStarted(view, url, favicon);
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if ("himapps000122.vercel.app".equalsIgnoreCase(Uri.parse(url).getHost())) installAuthBridge();
+            }
+        });
+        if (state == null) webView.loadUrl(resolveLaunchUrl(getIntent()));
+        else webView.restoreState(state);
+        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(HimFirebaseMessagingService::saveFcmToken)
+            .addOnSuccessListener(token -> HimFirebaseMessagingService.syncToken(this));
+    }
+
+    private void installAuthBridge() {
+        String js = "(function(){if(window.__himNativeAuthBridge)return;window.__himNativeAuthBridge=true;" +
+            "function hook(){try{if(window.firebase&&firebase.auth){firebase.auth().onAuthStateChanged(async function(u){" +
+            "if(u){try{window.HIMNative.onFirebaseIdToken(await u.getIdToken());}catch(e){}}});return true;}}catch(e){}return false;}" +
+            "if(!hook()){var n=0,t=setInterval(function(){n++;if(hook()||n>80)clearInterval(t);},500);}" +
+            "var fix=function(){document.querySelectorAll('a[target=_blank],form[target=_blank]').forEach(function(e){e.setAttribute('target','_self');});};" +
+            "fix();new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true});" +
+            "window.open=function(u){if(u)location.href=u;return window;};" +
+            "})();";
+        webView.evaluateJavascript(js, null);
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel("him_app_alerts", "HIM APP notifications", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("HIM APP alerts and community reminders");
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.createNotificationChannel(channel);
+        }
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7001);
+        }
+    }
+
+    private class NativeBridge {
+        @JavascriptInterface public void onFirebaseIdToken(String token) {
+            if (token == null || token.length() < 100 || token.length() > 5000) return;
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("id_token", token).apply();
+            HimFirebaseMessagingService.syncToken(MainActivity.this);
+        }
+    }
+
+    private String resolveLaunchUrl(Intent intent) {
+        Uri data = intent.getData();
+        String target = data == null ? intent.getStringExtra("url") : data.toString();
+        if (target == null || target.isEmpty()) return HOME_URL;
+        if (target.startsWith("/")) return "https://himapps000122.vercel.app" + target;
+        Uri parsed = Uri.parse(target);
+        if ("https".equalsIgnoreCase(parsed.getScheme()) && parsed.getHost() != null) return target;
+        return HOME_URL;
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (webView != null) webView.loadUrl(resolveLaunchUrl(intent));
+    }
+    @Override protected void onSaveInstanceState(Bundle out) {
+        if (webView != null) webView.saveState(out);
+        super.onSaveInstanceState(out);
+    }
+    @Override public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
+    }
+    @Override protected void onDestroy() {
+        if (webView != null) { webView.stopLoading(); webView.setWebChromeClient(null); webView.setWebViewClient(null); webView.destroy(); webView = null; }
+        super.onDestroy();
     }
 }
