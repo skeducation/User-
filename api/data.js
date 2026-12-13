@@ -52,7 +52,7 @@ function requestPlatform(req) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
-  if (!['GET', 'POST'].includes(req.method)) return res.status(405).json({ ok: false });
+  if (!['GET', 'HEAD', 'POST'].includes(req.method)) return res.status(405).json({ ok: false });
 
   const p = String((req.query && req.query.p) || '');
   // This endpoint is called only by the authenticated Telegram bot server.
@@ -148,7 +148,8 @@ export default async function handler(req, res) {
       if (base.protocol !== 'https:' || base.username || base.password) return res.status(400).send('Only public HTTPS sites are supported');
       const rawPath = req.query?.path;
       const tail = Array.isArray(rawPath) ? rawPath.join('/') : String(rawPath || '');
-      const target = new URL('/' + tail.replace(/^\/+/, ''), base.origin);
+      if (!base.pathname.endsWith('/')) base.pathname += '/';
+      const target = new URL(tail.replace(/^\/+/, ''), base);
       const incomingQuery = new URL(req.url, 'https://himapps.invalid').searchParams;
       for (const [key, value] of incomingQuery) if (!['p','id','path'].includes(key)) target.searchParams.append(key, value);
       if (target.origin !== base.origin) return res.status(403).send('Blocked upstream host');
