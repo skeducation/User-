@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v61-apks-live-refresh";
+const CACHE = "him-app-v62-android-notifications";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "access-choice.html", "vip-access.html", "ts.js", "quiz-parser.js",
   "style.css", "silky-theme.css", "data.js", "him.js", "nav.js", "theme-picker.js", "manifest.json",
@@ -98,7 +98,11 @@ self.addEventListener("push", event => {
         body,
         icon:"/icons/him-app-icon.webp",
         badge:"/icons/him-app-icon.webp",
-        tag:"him-"+type,
+        tag:"him-"+type+"-"+Date.now(),
+        timestamp:Date.now(),
+        vibrate:[200,100,200],
+        renotify:false,
+        requireInteraction:false,
         data:{url}
       });
     }catch(e){console.warn("HIM push:",e);}
