@@ -560,7 +560,7 @@ function loadApks(onUpdate){
 }
 
 function apkCard(x,priority){
-  const url=x.shortId&&safeUrl(x.url)?"/app/"+encodeURIComponent(String(x.shortId)):safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
+  const url=x.shortId&&x.useOriginalUrl!==true&&safeUrl(x.url)?"/app/"+encodeURIComponent(String(x.shortId)):safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
   const action=vip
     ? `<a class="a-dl vip-link" href="vip-access.html?v=20261118-3&apkId=${encodeURIComponent(x.id)}" data-vip="1" data-apk-id="${esc(x.id)}" data-apk-name="${esc(x.name)}">${icon("crown",18)} VIP Access</a>`
     : (url?`<a class="a-dl" href="${esc(url)}">${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>');
