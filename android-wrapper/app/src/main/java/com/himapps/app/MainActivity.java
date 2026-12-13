@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
             "var fix=function(){document.querySelectorAll('a[target=_blank],form[target=_blank]').forEach(function(e){e.setAttribute('target','_self');});};" +
             "fix();new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true});" +
             "window.open=function(u){if(u)location.href=u;return window;};" +
+            "document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('article.acard a.a-dl:not([data-vip])'):null;if(!a)return;e.preventDefault();try{window.HIMNative.openExternalUrl(a.href);}catch(x){window.location.href=a.href;}},true);" +
             "})();";
         webView.evaluateJavascript(js, null);
     }
@@ -98,6 +99,20 @@ public class MainActivity extends Activity {
             if (token == null || token.length() < 100 || token.length() > 5000) return;
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("id_token", token).apply();
             HimFirebaseMessagingService.syncToken(MainActivity.this);
+        }
+        @JavascriptInterface public void openExternalUrl(String rawUrl) {
+            if (rawUrl == null || rawUrl.length() > 4096) return;
+            Uri uri = Uri.parse(rawUrl);
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+            if (!"https".equals(scheme) && !"http".equals(scheme) || uri.getHost() == null) return;
+            try {
+                Intent chrome = new Intent(Intent.ACTION_VIEW, uri);
+                chrome.setPackage("com.android.chrome");
+                startActivity(chrome);
+            } catch (Exception noChrome) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+                catch (Exception ignored) { Toast.makeText(MainActivity.this, "Cannot open this link", Toast.LENGTH_SHORT).show(); }
+            }
         }
     }
 
