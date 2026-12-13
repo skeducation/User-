@@ -638,7 +638,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-/* ---------- Safe user notifications: Chat + Group Discussion ---------- */
+/* ---------- Safe user notifications: Admin alerts, batches, VIP, community, chat and group ---------- */
 (function(){
   const VAPID_KEY="BOyazibgRwkUq1Psr641c5yWb4Z_uJ1s8Sz6sKFG0oOk99HpU6RT4QFmXUtrnz61gpxPfKUPH_wiejRJdcFr8AU";
   const MSG_SDK="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js";
@@ -660,7 +660,7 @@ document.addEventListener("DOMContentLoaded", () => {
     s.textContent="#himPushBar{position:fixed;left:12px;right:12px;bottom:calc(14px + var(--safe-b,0px));z-index:9998;max-width:520px;margin:auto;background:var(--surface,#fff);color:var(--text,#161827);border:1px solid var(--line,#ddd);border-radius:16px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.22);font:600 13px/1.45 system-ui,sans-serif;display:flex;gap:10px;align-items:center}#himPushBar .pbody{flex:1;min-width:0}#himPushBar b{display:block;margin-bottom:2px}#himPushBar small{display:block;color:var(--muted,#687080);font-weight:500}#himPushBar button{border:0;border-radius:10px;padding:9px 12px;background:var(--brand1,#6758f5);color:#fff;font-weight:800;white-space:nowrap}#himPushBar .x{background:transparent;color:var(--muted,#687080);font-size:18px;padding:4px 7px}";
     document.head.appendChild(s);
     bar=document.createElement("div");bar.id="himPushBar";
-    bar.innerHTML='<div class="pbody"><b>🔔 Notifications</b><small>Chat with Admin aur Group Discussion ke naye messages ke alerts paayein.</small></div><button type="button" id="himPushEnable">Allow</button><button type="button" class="x" id="himPushClose" aria-label="Close">×</button>';
+    bar.innerHTML='<div class="pbody"><b>🔔 Notifications</b><small>New batches, notices, VIP updates, community reminders, Admin chat aur Group Discussion ke alerts paayein.</small></div><button type="button" id="himPushEnable">Allow</button><button type="button" class="x" id="himPushClose" aria-label="Close">×</button>';
     document.body.appendChild(bar);
     bar.querySelector("#himPushEnable").onclick=requestAndRegister;
     bar.querySelector("#himPushClose").onclick=()=>{try{sessionStorage.setItem("him_push_bar_closed","1")}catch(e){};bar.remove();bar=null};
