@@ -119,14 +119,14 @@ export default async function handler(req,res){
       if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
       // VIP disabled means the site is public/direct-access. Do not send users
       // through plans or key redemption when the Admin has turned VIP off.
-      if(apk.vipEnabled!==true)return res.status(200).json({ok:true,url:apk.shortId?'https://himapps000122.vercel.app/go/'+encodeURIComponent(String(apk.shortId)):clean(apk.url,2000),direct:true,validUntil:0,lifetime:false});
+      if(apk.vipEnabled!==true)return res.status(200).json({ok:true,url:apk.shortId?'https://himapps000122.vercel.app/app/'+encodeURIComponent(String(apk.shortId)):clean(apk.url,2000),direct:true,validUntil:0,lifetime:false});
       const [specific,all]=await Promise.all([dbGet('vipAccess/'+u.uid+'/'+apkId),dbGet('vipAccess/'+u.uid+'/all')]);
       const alive=x=>x&&x.status!=='revoked'&&x.status!=='expired'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
       const access=alive(specific)?specific:(alive(all)?all:null);
       if(!access)return res.status(403).json({ok:false,error:'no_access'});
       const accessPlatform=String(access.platform||'all');
       if(accessPlatform!=='all'&&accessPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
-      return res.status(200).json({ok:true,url:apk.shortId?'https://himapps000122.vercel.app/go/'+encodeURIComponent(String(apk.shortId)):clean(apk.url,2000),validUntil:Number(access.expiresAt)||0,lifetime:access.lifetime===true});
+      return res.status(200).json({ok:true,url:apk.shortId?'https://himapps000122.vercel.app/app/'+encodeURIComponent(String(apk.shortId)):clean(apk.url,2000),validUntil:Number(access.expiresAt)||0,lifetime:access.lifetime===true});
     }
 
     if(action==='check'){
