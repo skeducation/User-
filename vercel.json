@@ -126,6 +126,10 @@
   ],
   "rewrites": [
     {
+      "source": "/go/:id",
+      "destination": "/api/go?id=:id"
+    },
+    {
       "source": "/download/HIM_APP.apk",
       "destination": "https://github.com/skeducation/User-/releases/download/him-app-latest/app-debug.apk"
     }
