@@ -221,21 +221,6 @@ export default async function handler(req, res) {
 
   if (isShortLink) {
     const id = String(req.query?.id || '').trim();
-  if (isShortLink) {
-    const id = String(req.query?.id || '').trim();'),'g'),'/app/'+id);
-        css = css.replace(/url\\(\\s*(["']?)\\/(?!\\/)/gi,'url($1/app/'+id+'/');
-        res.end(css);
-        return;
-      }
-      return res.end(buffer);
-    } catch (e) {
-      console.error('HIM site proxy failed:', e && e.message || e);
-      return res.status(502).send('Website could not be loaded through the custom link.');
-    }
-  }
-
-  if (isShortLink) {
-    const id = String(req.query?.id || '').trim();
     if (!/^[a-f0-9]{18}$/.test(id)) return res.status(404).send('Link not found');
     try {
       const mapping = await dbGet('siteShortLinks/' + id);
