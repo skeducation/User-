@@ -59,6 +59,7 @@ export default async function handler(req, res) {
   // Its shared-secret check below is the authorization boundary; browser bot
   // detection must not reject the server-to-server request before that check.
   const isTelegramCallback = req.method === 'POST' && p === 'telegramBotCallback';
+  const isShortLink = req.method === 'GET' && p === 'shortLink';
   if (!isTelegramCallback && !guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
   const isClick = req.method === 'POST' && p === 'communityClick';
   const isCount = req.method === 'GET' && p === 'communityCount';
@@ -76,7 +77,7 @@ export default async function handler(req, res) {
   if (!isTelegramCallback && await isVpnIp(clientIp(req))) {
     return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   }
-  if (!(OK[p] || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isTelegramCallback)) return res.status(400).json({ ok: false, error: 'bad_path' });
+  if (!(OK[p] || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isTelegramCallback || isShortLink)) return res.status(400).json({ ok: false, error: 'bad_path' });
   let platform = '';
   if (isClick || isCount || isJoinStart) {
     let body = req.body;
@@ -132,6 +133,25 @@ export default async function handler(req, res) {
       telegramPhoneVerifiedAt: verifiedAt
     });
     return res.status(200).json({ ok: true });
+  }
+
+  if (isShortLink) {
+    const id = String(req.query?.id || '').trim();
+    if (!/^[a-f0-9]{18}$/.test(id)) return res.status(404).send('Link not found');
+    try {
+      const mapping = await dbGet('siteShortLinks/' + id);
+      if (!mapping || mapping.active === false || !/^[\\w-]{1,120}$/.test(String(mapping.siteId || ''))) return res.status(404).send('Link not found');
+      const site = await dbGet('apks/' + mapping.siteId);
+      if (!site || site.active === false) return res.status(404).send('Site unavailable');
+      let target;
+      try { target = new URL(String(site.url || '')); } catch (e) { return res.status(404).send('Site link unavailable'); }
+      if (target.protocol !== 'https:') return res.status(404).send('Only secure site links are supported');
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      return res.redirect(302, target.toString());
+    } catch (e) {
+      console.error('HIM unique link lookup failed:', e && e.message || e);
+      return res.status(503).send('Link temporarily unavailable. Please try again.');
+    }
   }
 
   const u = await verifyIdToken(req);
