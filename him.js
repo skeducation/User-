@@ -801,12 +801,17 @@ document.addEventListener("DOMContentLoaded", () => {
           if(logged()&&sessionStorage.getItem("him_push_bar_closed")!=="1")addBar();
           return;
         }
-        if(Notification.permission==="denied")return;
         if(!logged())return;
-        // Do not trust a stale local "registered" flag. If permission is still
-        // available, always offer setup so a lost/rotated FCM token can recover.
+        // Show one reminder per browser session until push setup succeeds.
+        // If Chrome permission was previously denied, the app cannot reopen
+        // the native prompt; explain how to enable it in Chrome site settings.
         if(sessionStorage.getItem("him_push_bar_closed")==="1")return;
         addBar();
+        if(Notification.permission==="denied"){
+          showMsg("Notifications blocked hain. Chrome address-bar ke site settings → Permissions → Notifications → Allow karein, phir page reload karein.");
+        }
+        // Do not trust a stale local "registered" flag. If permission is still
+        // available, always offer setup so a lost/rotated FCM token can recover.
       }catch(e){}
     },1400);
   }
