@@ -140,7 +140,7 @@ export default async function handler(req, res) {
     if (!/^[a-f0-9]{18}$/.test(id)) return res.status(404).send('Link not found');
     try {
       const mapping = await dbGet('siteShortLinks/' + id);
-      if (!mapping || mapping.active === false || !/^[\\w-]{1,120}$/.test(String(mapping.siteId || ''))) return res.status(404).send('Link not found');
+      if (!mapping || mapping.active === false || !/^[A-Za-z0-9_-]{1,120}$/.test(String(mapping.siteId || ''))) return res.status(404).send('Link not found');
       const site = await dbGet('apks/' + mapping.siteId);
       if (!site || site.active === false) return res.status(404).send('Site unavailable');
       let target;
