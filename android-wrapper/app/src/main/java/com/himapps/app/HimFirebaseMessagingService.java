@@ -97,7 +97,8 @@ public class HimFirebaseMessagingService extends FirebaseMessagingService {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pending)
             .build();
-        NotificationManagerCompat.from(this).notify((int) (System.currentTimeMillis() & 0x7fffffff), notification);
+        try { NotificationManagerCompat.from(this).notify((int) (System.currentTimeMillis() & 0x7fffffff), notification); }
+        catch (SecurityException ignored) { /* Android notification permission may be denied by the user. */ }
     }
 
     private void createChannel() {
