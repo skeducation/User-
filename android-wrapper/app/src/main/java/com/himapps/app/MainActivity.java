@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
                 if ("himapps000122.vercel.app".equalsIgnoreCase(Uri.parse(url).getHost())) installAuthBridge();
             }
         });
-        if (state == null) webView.loadUrl(getIntent().getData() == null ? HOME_URL : getIntent().getData().toString());
+        if (state == null) webView.loadUrl(resolveLaunchUrl(getIntent()));
         else webView.restoreState(state);
         FirebaseMessaging.getInstance().getToken().addOnSuccessListener(HimFirebaseMessagingService::saveFcmToken)
             .addOnSuccessListener(token -> HimFirebaseMessagingService.syncToken(this));
@@ -101,10 +101,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String resolveLaunchUrl(Intent intent) {
+        Uri data = intent.getData();
+        String target = data == null ? intent.getStringExtra("url") : data.toString();
+        if (target == null || target.isEmpty()) return HOME_URL;
+        if (target.startsWith("/")) return "https://himapps000122.vercel.app" + target;
+        Uri parsed = Uri.parse(target);
+        if ("https".equalsIgnoreCase(parsed.getScheme()) && parsed.getHost() != null) return target;
+        return HOME_URL;
+    }
+
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        Uri data = intent.getData();
-        if (data != null && webView != null) webView.loadUrl(data.toString());
+        if (webView != null) webView.loadUrl(resolveLaunchUrl(intent));
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         if (webView != null) webView.saveState(out);
