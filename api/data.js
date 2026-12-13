@@ -147,7 +147,7 @@ export default async function handler(req, res) {
       try { target = new URL(String(site.url || '')); } catch (e) { return res.status(404).send('Site link unavailable'); }
       if (target.protocol !== 'https:') return res.status(404).send('Only secure site links are supported');
       res.setHeader('Referrer-Policy', 'no-referrer');
-      return res.redirect(302, target.toString());
+      return res.status(200).json({ok:true,url:target.toString(),name:String(site.name||'').slice(0,120)});
     } catch (e) {
       console.error('HIM unique link lookup failed:', e && e.message || e);
       return res.status(503).send('Link temporarily unavailable. Please try again.');
