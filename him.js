@@ -743,7 +743,17 @@ document.addEventListener("DOMContentLoaded", () => {
           const type=String(d.type||"alert");
           const body=String(n.body||d.body||"").slice(0,240);if(!body)return;
           const title=String(n.title||(type==="group"?"Group Discussion":type==="chat"?"Chat with Admin":"HIM APP"));
-          try{new Notification(title,{body,icon:"/icons/him-app-icon.webp",badge:"/icons/him-app-icon.webp",tag:"him-"+type,data:{url:d.url||(type==="group"?"/group-discuss.html":type==="chat"?"/private-chat.html":"/")}})}catch(e){}
+          try{
+            const target=d.url||(type==="group"?"/group-discuss.html":type==="chat"?"/private-chat.html":"/");
+            // Use the service worker notification surface in foreground too,
+            // so Android handles foreground and background alerts consistently.
+            navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{
+              body,icon:"/icons/him-app-icon.webp",badge:"/icons/him-app-icon.webp",
+              tag:"him-"+type+"-"+Date.now(),timestamp:Date.now(),
+              vibrate:[200,100,200],renotify:false,requireInteraction:false,
+              data:{url:target}
+            })).catch(()=>{});
+          }catch(e){}
         });
       }
       try{
