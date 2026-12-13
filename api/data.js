@@ -60,6 +60,7 @@ export default async function handler(req, res) {
   // detection must not reject the server-to-server request before that check.
   const isTelegramCallback = req.method === 'POST' && p === 'telegramBotCallback';
   const isShortLink = req.method === 'GET' && p === 'shortLink';
+  const isSiteProxy = ['GET','HEAD','POST'].includes(req.method) && p === 'siteProxy';
   if (!isTelegramCallback && !guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
   const isClick = req.method === 'POST' && p === 'communityClick';
   const isCount = req.method === 'GET' && p === 'communityCount';
@@ -77,7 +78,7 @@ export default async function handler(req, res) {
   if (!isTelegramCallback && await isVpnIp(clientIp(req))) {
     return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   }
-  if (!(OK[p] || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isTelegramCallback || isShortLink)) return res.status(400).json({ ok: false, error: 'bad_path' });
+  if (!(OK[p] || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isTelegramCallback || isShortLink || isSiteProxy)) return res.status(400).json({ ok: false, error: 'bad_path' });
   let platform = '';
   if (isClick || isCount || isJoinStart) {
     let body = req.body;
@@ -133,6 +134,94 @@ export default async function handler(req, res) {
       telegramPhoneVerifiedAt: verifiedAt
     });
     return res.status(200).json({ ok: true });
+  }
+
+  if (isSiteProxy) {
+    const id = String(req.query?.id || '').trim();
+    if (!/^[a-f0-9]{18}$/.test(id)) return res.status(404).send('Custom link not found');
+    try {
+      const mapping = await dbGet('siteShortLinks/' + id);
+      if (!mapping || mapping.active === false || !/^[A-Za-z0-9_-]{1,120}$/.test(String(mapping.siteId || ''))) return res.status(404).send('Custom link not found');
+      const site = await dbGet('apks/' + mapping.siteId);
+      if (!site || site.active === false) return res.status(404).send('Site unavailable');
+      const base = new URL(String(site.url || ''));
+      if (base.protocol !== 'https:' || base.username || base.password) return res.status(400).send('Only public HTTPS sites are supported');
+      const rawPath = req.query?.path;
+      const tail = Array.isArray(rawPath) ? rawPath.join('/') : String(rawPath || '');
+      const target = new URL('/' + tail.replace(/^\\/+/, ''), base.origin);
+      const incomingQuery = new URL(req.url, 'https://himapps.invalid').searchParams;
+      for (const [key, value] of incomingQuery) if (!['p','id','path'].includes(key)) target.searchParams.append(key, value);
+      if (target.origin !== base.origin) return res.status(403).send('Blocked upstream host');
+      const headers = new Headers();
+      for (const key of ['accept','accept-language','content-type','user-agent','range']) {
+        const value = req.headers?.[key];
+        if (value) headers.set(key, Array.isArray(value) ? value.join(',') : String(value));
+      }
+      headers.set('referer', base.origin + '/');
+      headers.set('origin', base.origin);
+      const init = { method: req.method, headers, redirect: 'manual' };
+      if (req.method === 'POST') {
+        const body = req.body;
+        if (typeof body === 'string') init.body = body;
+        else if (Buffer.isBuffer(body)) init.body = body;
+        else if (body && typeof body === 'object') {
+          init.body = JSON.stringify(body);
+          if (!headers.has('content-type')) headers.set('content-type','application/json');
+        }
+      }
+      const upstream = await fetch(target.toString(), init);
+      const location = upstream.headers.get('location');
+      const upstreamType = String(upstream.headers.get('content-type') || '');
+      res.status(upstream.status);
+      res.setHeader('Cache-Control','no-store');
+      res.setHeader('Referrer-Policy','no-referrer');
+      res.setHeader('X-Content-Type-Options','nosniff');
+      if (location) {
+        let next = location;
+        try {
+          const resolved = new URL(location, target);
+          if (resolved.origin === base.origin) next = '/app/' + id + resolved.pathname + resolved.search + resolved.hash;
+        } catch {}
+        res.setHeader('Location', next);
+      }
+      const setCookie = upstream.headers.getSetCookie ? upstream.headers.getSetCookie() : (upstream.headers.get('set-cookie') ? [upstream.headers.get('set-cookie')] : []);
+      if (setCookie.length) {
+        res.setHeader('Set-Cookie', setCookie.map(cookie => cookie
+          .replace(/;\\s*Domain=[^;]*/ig,'')
+          .replace(/;\\s*Path=[^;]*/ig,'')
+          + '; Path=/; Secure; SameSite=Lax'));
+      }
+      for (const key of ['content-type','content-language','last-modified','etag','accept-ranges']) {
+        const value = upstream.headers.get(key);
+        if (value) res.setHeader(key,value);
+      }
+      if (req.method === 'HEAD' || upstream.status === 204 || upstream.status === 304 || (upstream.status >= 300 && upstream.status < 400)) return res.end();
+      const buffer = Buffer.from(await upstream.arrayBuffer());
+      if (/text\\/html|application\\/(?:xhtml\\+xml)/i.test(upstreamType)) {
+        let html = buffer.toString('utf8');
+        const prefix = '/app/' + id;
+        const escapeRe = base.origin.replace(/[.*+?^${}()|[\\]\\]/g,'\\  if (isShortLink) {
+    const id = String(req.query?.id || '').trim();');
+        html = html.replace(new RegExp(escapeRe,'g'), prefix);
+        html = html.replace(/(\\b(?:href|src|action|poster|data-src)\\s*=\\s*["'])\\/(?!\\/)/gi,'$1' + prefix + '/');
+        html = html.replace(/url\\(\\s*(["']?)\\/(?!\\/)/gi,'url($1' + prefix + '/');
+        html = html.replace(/(content=["'][^"']*?url=)\\/(?!\\/)/gi,'$1' + prefix + '/');
+        res.end(html);
+        return;
+      }
+      if (/text\\/css/i.test(upstreamType)) {
+        let css = buffer.toString('utf8');
+        css = css.replace(new RegExp(base.origin.replace(/[.*+?^${}()|[\\]\\]/g,'\\  if (isShortLink) {
+    const id = String(req.query?.id || '').trim();'),'g'),'/app/'+id);
+        css = css.replace(/url\\(\\s*(["']?)\\/(?!\\/)/gi,'url($1/app/'+id+'/');
+        res.end(css);
+        return;
+      }
+      return res.end(buffer);
+    } catch (e) {
+      console.error('HIM site proxy failed:', e && e.message || e);
+      return res.status(502).send('Website could not be loaded through the custom link.');
+    }
   }
 
   if (isShortLink) {
