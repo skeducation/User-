@@ -127,7 +127,7 @@
   "rewrites": [
     {
       "source": "/go/:id",
-      "destination": "/api/data?p=shortLink&id=:id"
+      "destination": "/site-viewer.html?id=:id"
     },
     {
       "source": "/download/HIM_APP.apk",
