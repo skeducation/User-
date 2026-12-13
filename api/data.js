@@ -220,17 +220,8 @@ export default async function handler(req, res) {
   }
 
   if (isShortLink) {
-    const id = String(req.query?.id || '').trim();');
-        html = html.replace(new RegExp(escapeRe,'g'), prefix);
-        html = html.replace(/(\\b(?:href|src|action|poster|data-src)\\s*=\\s*["'])\\/(?!\\/)/gi,'$1' + prefix + '/');
-        html = html.replace(/url\\(\\s*(["']?)\\/(?!\\/)/gi,'url($1' + prefix + '/');
-        html = html.replace(/(content=["'][^"']*?url=)\\/(?!\\/)/gi,'$1' + prefix + '/');
-        res.end(html);
-        return;
-      }
-      if (/text\\/css/i.test(upstreamType)) {
-        let css = buffer.toString('utf8');
-        css = css.replace(new RegExp(base.origin.replace(/[.*+?^${}()|[\\]\\]/g,'\\  if (isShortLink) {
+    const id = String(req.query?.id || '').trim();
+  if (isShortLink) {
     const id = String(req.query?.id || '').trim();'),'g'),'/app/'+id);
         css = css.replace(/url\\(\\s*(["']?)\\/(?!\\/)/gi,'url($1/app/'+id+'/');
         res.end(css);
