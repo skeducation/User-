@@ -29,6 +29,9 @@ public class MainActivity extends Activity {
         createNotificationChannel();
         requestNotificationPermission();
         webView = new WebView(this);
+        // Register the native bridge before the first page starts loading so JavaScript
+        // can call it on the initial Free Batches page as well as after navigation.
+        webView.addJavascriptInterface(new NativeBridge(), "HIMNative");
         setContentView(webView);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -51,8 +54,6 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 Uri uri = Uri.parse(url);
-                if ("himapps000122.vercel.app".equalsIgnoreCase(uri.getHost())) view.addJavascriptInterface(new NativeBridge(), "HIMNative");
-                else view.removeJavascriptInterface("HIMNative");
                 super.onPageStarted(view, url, favicon);
             }
             @Override public void onPageFinished(WebView view, String url) {
