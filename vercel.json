@@ -127,7 +127,15 @@
   "rewrites": [
     {
       "source": "/go/:id",
-      "destination": "/site-viewer.html?id=:id"
+      "destination": "/api/data?p=siteProxy&id=:id"
+    },
+    {
+      "source": "/app/:id",
+      "destination": "/api/data?p=siteProxy&id=:id"
+    },
+    {
+      "source": "/app/:id/:path*",
+      "destination": "/api/data?p=siteProxy&id=:id&path=:path*"
     },
     {
       "source": "/download/HIM_APP.apk",
