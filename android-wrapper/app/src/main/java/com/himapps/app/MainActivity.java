@@ -2,6 +2,8 @@ package com.himapps.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -38,7 +40,6 @@ public class MainActivity extends Activity {
         settings.setLoadsImagesAutomatically(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         webView.setWebChromeClient(new WebChromeClient());
-        webView.addJavascriptInterface(new NativeBridge(), "HIMNative");
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -48,9 +49,15 @@ public class MainActivity extends Activity {
                 catch (Exception ignored) { Toast.makeText(MainActivity.this, "Cannot open this link", Toast.LENGTH_SHORT).show(); }
                 return true;
             }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                Uri uri = Uri.parse(url);
+                if ("himapps000122.vercel.app".equalsIgnoreCase(uri.getHost())) view.addJavascriptInterface(new NativeBridge(), "HIMNative");
+                else view.removeJavascriptInterface("HIMNative");
+                super.onPageStarted(view, url, favicon);
+            }
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                installAuthBridge();
+                if ("himapps000122.vercel.app".equalsIgnoreCase(Uri.parse(url).getHost())) installAuthBridge();
             }
         });
         if (state == null) webView.loadUrl(getIntent().getData() == null ? HOME_URL : getIntent().getData().toString());
@@ -64,8 +71,20 @@ public class MainActivity extends Activity {
             "function hook(){try{if(window.firebase&&firebase.auth){firebase.auth().onAuthStateChanged(async function(u){" +
             "if(u){try{window.HIMNative.onFirebaseIdToken(await u.getIdToken());}catch(e){}}});return true;}}catch(e){}return false;}" +
             "if(!hook()){var n=0,t=setInterval(function(){n++;if(hook()||n>80)clearInterval(t);},500);}" +
+            "var fix=function(){document.querySelectorAll('a[target=_blank],form[target=_blank]').forEach(function(e){e.setAttribute('target','_self');});};" +
+            "fix();new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true});" +
+            "window.open=function(u){if(u)location.href=u;return window;};" +
             "})();";
         webView.evaluateJavascript(js, null);
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel("him_app_alerts", "HIM APP notifications", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("HIM APP alerts and community reminders");
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.createNotificationChannel(channel);
+        }
     }
 
     private void requestNotificationPermission() {
