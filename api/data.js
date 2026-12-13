@@ -148,7 +148,7 @@ export default async function handler(req, res) {
       if (base.protocol !== 'https:' || base.username || base.password) return res.status(400).send('Only public HTTPS sites are supported');
       const rawPath = req.query?.path;
       const tail = Array.isArray(rawPath) ? rawPath.join('/') : String(rawPath || '');
-      const target = new URL('/' + tail.replace(/^\\/+/, ''), base.origin);
+      const target = new URL('/' + tail.replace(/^\/+/, ''), base.origin);
       const incomingQuery = new URL(req.url, 'https://himapps.invalid').searchParams;
       for (const [key, value] of incomingQuery) if (!['p','id','path'].includes(key)) target.searchParams.append(key, value);
       if (target.origin !== base.origin) return res.status(403).send('Blocked upstream host');
@@ -162,8 +162,7 @@ export default async function handler(req, res) {
       const init = { method: req.method, headers, redirect: 'manual' };
       if (req.method === 'POST') {
         const body = req.body;
-        if (typeof body === 'string') init.body = body;
-        else if (Buffer.isBuffer(body)) init.body = body;
+        if (typeof body === 'string' || Buffer.isBuffer(body)) init.body = body;
         else if (body && typeof body === 'object') {
           init.body = JSON.stringify(body);
           if (!headers.has('content-type')) headers.set('content-type','application/json');
@@ -187,8 +186,8 @@ export default async function handler(req, res) {
       const setCookie = upstream.headers.getSetCookie ? upstream.headers.getSetCookie() : (upstream.headers.get('set-cookie') ? [upstream.headers.get('set-cookie')] : []);
       if (setCookie.length) {
         res.setHeader('Set-Cookie', setCookie.map(cookie => cookie
-          .replace(/;\\s*Domain=[^;]*/ig,'')
-          .replace(/;\\s*Path=[^;]*/ig,'')
+          .replace(/;\s*Domain=[^;]*/ig,'')
+          .replace(/;\s*Path=[^;]*/ig,'')
           + '; Path=/; Secure; SameSite=Lax'));
       }
       for (const key of ['content-type','content-language','last-modified','etag','accept-ranges']) {
@@ -197,10 +196,30 @@ export default async function handler(req, res) {
       }
       if (req.method === 'HEAD' || upstream.status === 204 || upstream.status === 304 || (upstream.status >= 300 && upstream.status < 400)) return res.end();
       const buffer = Buffer.from(await upstream.arrayBuffer());
-      if (/text\\/html|application\\/(?:xhtml\\+xml)/i.test(upstreamType)) {
+      if (/text\/html|application\/(?:xhtml\+xml)/i.test(upstreamType)) {
         let html = buffer.toString('utf8');
         const prefix = '/app/' + id;
-        const escapeRe = base.origin.replace(/[.*+?^${}()|[\\]\\]/g,'\\  if (isShortLink) {
+        html = html.split(base.origin).join(prefix);
+        html = html.replace(/(\b(?:href|src|action|poster|data-src)\s*=\s*["'])\/(?!\/)/gi, '$1' + prefix + '/');
+        html = html.replace(/url\(\s*(["']?)\/(?!\/)/gi, 'url($1' + prefix + '/');
+        res.end(html);
+        return;
+      }
+      if (/text\/css/i.test(upstreamType)) {
+        let css = buffer.toString('utf8');
+        css = css.split(base.origin).join('/app/' + id);
+        css = css.replace(/url\(\s*(["']?)\/(?!\/)/gi, 'url($1/app/' + id + '/');
+        res.end(css);
+        return;
+      }
+      return res.end(buffer);
+    } catch (e) {
+      console.error('HIM site proxy failed:', e && e.message || e);
+      return res.status(502).send('Website could not be loaded through the custom link.');
+    }
+  }
+
+  if (isShortLink) {
     const id = String(req.query?.id || '').trim();');
         html = html.replace(new RegExp(escapeRe,'g'), prefix);
         html = html.replace(/(\\b(?:href|src|action|poster|data-src)\\s*=\\s*["'])\\/(?!\\/)/gi,'$1' + prefix + '/');
