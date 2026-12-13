@@ -6,8 +6,8 @@
 <title>Chat - HIM APP</title>
 <meta name="theme-color" content="#FFFFFF">
 <meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place.">
-<link rel="icon" href="icons/him-exact-128.svg?v=20261123-3">
-<link rel="apple-touch-icon" href="icons/him-exact-128.svg?v=20261123-3">
+<link rel="icon" href="icons/him-app-icon.webp?v=20261213-profile-chat-logo">
+<link rel="apple-touch-icon" href="icons/him-app-icon.webp?v=20261213-profile-chat-logo">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
@@ -47,7 +47,7 @@ html.embed-mode .date-sep{background:#f5f7fb}
 <div class="app">
   <header class="topbar">
     <div class="brand">
-      <img src="icons/him-exact-128.svg?v=20261123-3" width="36" height="36" alt="HIM APP" onerror="this.onerror=null;this.src='icons/him-exact-128.svg?v=20261123-3'">
+      <img src="icons/him-app-icon.webp?v=20261213-profile-chat-logo" width="36" height="36" alt="HIM APP" onerror="this.onerror=null;this.src='icons/him-app-icon.webp'">
       <div>
         <span>HIM APP Support</span>
         <small style="display:block;color:var(--muted);font-size:11px;font-weight:600" id="presence">Admin support</small>
@@ -84,10 +84,8 @@ html.embed-mode .date-sep{background:#f5f7fb}
     </div>
   </div>
 
-  <nav class="bottom-nav">
-    <button type="button" class="nav-item" onclick="nav('index.html')"><span data-icon="home"></span>HOME</button>
+  <nav class="bottom-nav" aria-label="Main navigation">
     <button type="button" class="nav-item" onclick="nav('apks.html')"><span data-icon="book"></span>FREE BATCHES</button>
-    <button type="button" class="nav-item" onclick="nav('test-series.html')"><span data-icon="trophy"></span>TEST SERIES</button>
     <button type="button" class="nav-item active"><span data-icon="chat"></span>CHAT</button>
     <button type="button" class="nav-item" onclick="nav('profile.html')"><span data-icon="user"></span>PROFILE</button>
   </nav>
@@ -251,8 +249,8 @@ try {
           const text=String(latest[1].text||"New message from Admin").slice(0,180);
           new Notification("HIM APP — Admin",{
             body:text,
-            icon:"/icons/him-exact-128.svg?v=20261123-3",
-            badge:"/icons/him-exact-128.svg?v=20261123-3",
+            icon:"/icons/him-app-icon.webp?v=20261213-profile-chat-logo",
+            badge:"/icons/him-app-icon.webp?v=20261213-profile-chat-logo",
             tag:"him-admin-chat",
             data:{url:"/private-chat.html"}
           });
