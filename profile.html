@@ -247,8 +247,10 @@ if(requireApp()){
    }catch(err){console.error("Profile save:",err);profileSaveStatus.textContent="Could not save profile. Please try again.";toast("Profile update failed: "+(err.message||"Database or upload error"),"error")}
    finally{saveProfileBtn.disabled=false;saveProfileBtn.textContent="Save Profile"}
  };
- function stats(d){$("stTotal").textContent=d.length;$("stFav").textContent=getFavs().filter(id=>d.some(x=>x.id===id)).length}
- idle(()=>loadApks(stats).catch(()=>{}),1500);
+ // Keep Profile responsive: do not fetch the entire APK catalogue just to paint two counters.
+ // The favourite count is available locally; total catalogue count is intentionally non-blocking.
+ $("stTotal").textContent="—";
+ $("stFav").textContent=String(getFavs().length);
  const T=(href,ic,t,c)=>`<a class="pf-tile" href="${href}" style="--c:${c}"><span class="pf-ic">${icon(ic,22)}</span><b>${t}</b></a>`;
  $("pfTiles").innerHTML=T("apks.html","crown","FREE BATCHES","#8B6CFF")+T("favourites.html","heart","Favourite Batch","#FF4D79")+T("chat.html","chat","Support","#34B47C")+"";
  $("icTheme").innerHTML=icon("palette",20);$("icShare").innerHTML=icon("share",20);
