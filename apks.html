@@ -931,6 +931,14 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
   </div>
 </div>
 <div id="himCommunityConfirm" aria-hidden="true"><div class="hc-confirm-card" role="dialog" aria-modal="true"><p class="hc-confirm-text" id="himCommunityConfirmText"></p><div class="hc-confirm-actions"><button type="button" class="hc-cancel" id="himCommunityConfirmCancel">Cancel</button><button type="button" class="hc-yes" id="himCommunityConfirmYes">Yes</button></div></div></div>
+<div id="himCommunitySecret" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:2147483647;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72)">
+ <form id="himCommunitySecretForm" style="width:min(100%,340px);background:#fff;color:#172033;border-radius:18px;padding:22px;box-shadow:0 18px 55px rgba(0,0,0,.4)">
+  <h3 style="margin:0 0 14px;font-size:21px">Enter Password</h3>
+  <input id="himCommunitySecretInput" type="password" autocomplete="current-password" maxlength="128" placeholder="Password" required style="box-sizing:border-box;width:100%;padding:13px;border:1px solid #ccd5e2;border-radius:10px;font-size:16px">
+  <p id="himCommunitySecretStatus" style="min-height:18px;font-size:13px;color:#b42318"></p>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" id="himCommunitySecretCancel" style="padding:10px 15px;border:0;border-radius:9px;background:#e8edf4;font-weight:800">Cancel</button><button type="submit" id="himCommunitySecretSubmit" style="padding:10px 15px;border:0;border-radius:9px;background:#1769df;color:#fff;font-weight:800">Continue</button></div>
+ </form>
+</div>
 <script id="him-community-progress-gate-v2">
 document.addEventListener("DOMContentLoaded",function(){
   const gate=document.getElementById("himJoinGate");if(!gate)return;
@@ -939,6 +947,26 @@ document.addEventListener("DOMContentLoaded",function(){
   let names=["telegram","youtube","whatsapp"];const done={telegram:false,youtube:false,whatsapp:false},started={},timers={};
   let links={},telegramRequired=false,telegramVerified=false,busy=false,progressReady=false,telegramPoll=null;
   let reminderVersion=0,dismissedVersion=null,progressRequestSeq=0;
+  const bypassKey="him_community_admin_session";
+  let secretTapCount=0,secretTapTimer=null;
+  const secretModal=byId("himCommunitySecret"),secretForm=byId("himCommunitySecretForm"),secretInput=byId("himCommunitySecretInput"),secretStatus=byId("himCommunitySecretStatus"),secretSubmit=byId("himCommunitySecretSubmit");
+  function openSecret(){secretTapCount=0;if(secretTapTimer)clearTimeout(secretTapTimer);secretModal.style.display="flex";secretModal.setAttribute("aria-hidden","false");secretStatus.textContent="";secretInput.value="";secretInput.focus();}
+  function closeSecret(){secretModal.style.display="none";secretModal.setAttribute("aria-hidden","true");secretInput.value="";}
+  byId("himCommunitySecretCancel").addEventListener("click",closeSecret);
+  secretForm.addEventListener("submit",async e=>{
+    e.preventDefault();if(secretSubmit.disabled)return;secretSubmit.disabled=true;secretStatus.textContent="Checking…";
+    try{const r=await authFetch("/api/data?p=communityBypassVerify",{password:secretInput.value}),j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.ok||!j.token)throw new Error(j.error||"wrong_password");
+      sessionStorage.setItem(bypassKey,j.token);closeSecret();showGate(false);releasePending();
+    }catch(err){secretStatus.textContent=err.message==="wrong_password"?"Incorrect password.":err.message==="not_configured"?"Admin password is not configured.":"Password verification failed. Try again.";}
+    finally{secretSubmit.disabled=false;}
+  });
+  gate.addEventListener("click",e=>{
+    const t=e.target.closest(".step-copy small,.join-card>p");if(!t)return;
+    secretTapCount++;if(secretTapTimer)clearTimeout(secretTapTimer);
+    if(secretTapCount>=5){openSecret();return;}
+    secretTapTimer=setTimeout(()=>{secretTapCount=0;},1800);
+  });
   const byId=id=>document.getElementById(id);
   function releasePending(){document.documentElement.classList.remove("him-community-pending");}
   function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
@@ -1039,6 +1067,7 @@ document.addEventListener("DOMContentLoaded",function(){
   });
   logoutBtn.addEventListener("click",async()=>{
     if(!(await customConfirm("Logout karo")))return;
+    sessionStorage.removeItem(bypassKey);
     logoutBtn.disabled=true;
     try{
       const auth=(window.firebase&&firebase.auth)?firebase.auth():null;
@@ -1121,7 +1150,12 @@ document.addEventListener("DOMContentLoaded",function(){
     }
   });
   Promise.resolve(window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null).then(async value=>{
-    links=value||{};telegramRequired=links.telegramRequired===true;
+    links=value||{};
+    const savedBypass=sessionStorage.getItem(bypassKey);
+    if(savedBypass){
+      try{const tok=await Promise.resolve(window.himToken?window.himToken():"");const check=await fetch("/api/data?p=communityBypassCheck",{headers:{Authorization:"Bearer "+tok,"X-HIM-Community-Bypass":savedBypass},cache:"no-store"});const cj=await check.json().catch(()=>({}));if(cj.valid){showGate(false);releasePending();return;}sessionStorage.removeItem(bypassKey);}
+      catch(e){sessionStorage.removeItem(bypassKey);}
+    }telegramRequired=links.telegramRequired===true;
     names=telegramRequired?["telegram","youtube","whatsapp"]:["youtube","whatsapp"];
     const telegramCard=gate.querySelector('.join-step[data-platform="telegram"]');if(telegramCard)telegramCard.style.display=telegramRequired?"":"none";const gateNote=gate.querySelector(".join-note");if(gateNote)gateNote.textContent=telegramRequired?"Har channel ko Follow / Join / Subscribe karein. Telegram membership bot se verify hoti hai.":"YouTube aur WhatsApp channels par Follow / Join / Subscribe karein.";
     const urls={telegram:links.telegram||"https://t.me/HIMAPPS",youtube:links.youtube||"",whatsapp:links.whatsapp||""};
