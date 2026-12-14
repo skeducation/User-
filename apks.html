@@ -947,6 +947,7 @@ document.addEventListener("DOMContentLoaded",function(){
   let names=["telegram","youtube","whatsapp"];const done={telegram:false,youtube:false,whatsapp:false},started={},timers={};
   let links={},telegramRequired=false,telegramVerified=false,busy=false,progressReady=false,telegramPoll=null;
   let reminderVersion=0,dismissedVersion=null,progressRequestSeq=0;
+  const byId=id=>document.getElementById(id);
   const bypassKey="him_community_admin_session";
   let secretTapCount=0,secretTapTimer=null;
   const secretModal=byId("himCommunitySecret"),secretForm=byId("himCommunitySecretForm"),secretInput=byId("himCommunitySecretInput"),secretStatus=byId("himCommunitySecretStatus"),secretSubmit=byId("himCommunitySecretSubmit");
@@ -967,7 +968,6 @@ document.addEventListener("DOMContentLoaded",function(){
     if(secretTapCount>=5){openSecret();return;}
     secretTapTimer=setTimeout(()=>{secretTapCount=0;},1800);
   });
-  const byId=id=>document.getElementById(id);
   function releasePending(){document.documentElement.classList.remove("him-community-pending");}
   function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
   function clearLocalRound(){
