@@ -7,7 +7,7 @@
 //   GET /api/data?p=testQs&id=<testId>
 import { createHash, createHmac, timingSafeEqual, randomBytes, scryptSync } from 'node:crypto';
 import { guard } from './_lib/bot.js';
-import { verifyIdToken, allowedUid, dbGet, dbSet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
+import { verifyIdToken, allowedUid, dbGet, dbSet, dbDel, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
 
 const OK = { apks: 1, banners: 1, testMeta: 1, testSeries: 1, testQs: 1, socialLinks: 1 };
