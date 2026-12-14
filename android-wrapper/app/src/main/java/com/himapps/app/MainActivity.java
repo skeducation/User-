@@ -47,6 +47,14 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+                // Admin-generated short links (/app/<id>) must always leave the
+                // in-app WebView and open in Chrome, where the redirecting site runs normally.
+                if (("http".equals(scheme) || "https".equals(scheme))
+                        && "himapps000122.vercel.app".equalsIgnoreCase(uri.getHost())
+                        && uri.getPath() != null && uri.getPath().startsWith("/app/")) {
+                    openInChrome(uri);
+                    return true;
+                }
                 if ("http".equals(scheme) || "https".equals(scheme)) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
                 catch (Exception ignored) { Toast.makeText(MainActivity.this, "Cannot open this link", Toast.LENGTH_SHORT).show(); }
@@ -95,6 +103,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void openInChrome(Uri uri) {
+        try {
+            Intent chrome = new Intent(Intent.ACTION_VIEW, uri);
+            chrome.setPackage("com.android.chrome");
+            startActivity(chrome);
+        } catch (Exception noChrome) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+            catch (Exception ignored) {
+                Toast.makeText(MainActivity.this, "Cannot open this link", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
     private class NativeBridge {
         @JavascriptInterface public void onFirebaseIdToken(String token) {
             if (token == null || token.length() < 100 || token.length() > 5000) return;
@@ -106,14 +127,7 @@ public class MainActivity extends Activity {
             Uri uri = Uri.parse(rawUrl);
             String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
             if (!"https".equals(scheme) && !"http".equals(scheme) || uri.getHost() == null) return;
-            try {
-                Intent chrome = new Intent(Intent.ACTION_VIEW, uri);
-                chrome.setPackage("com.android.chrome");
-                startActivity(chrome);
-            } catch (Exception noChrome) {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
-                catch (Exception ignored) { Toast.makeText(MainActivity.this, "Cannot open this link", Toast.LENGTH_SHORT).show(); }
-            }
+            openInChrome(uri);
         }
     }
 
