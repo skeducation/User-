@@ -5,7 +5,7 @@
 //
 //   GET /api/data?p=apks|banners|testMeta|testSeries
 //   GET /api/data?p=testQs&id=<testId>
-import { createHash, createHmac, timingSafeEqual, randomBytes } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual, randomBytes, scryptSync } from 'node:crypto';
 import { guard } from './_lib/bot.js';
 import { verifyIdToken, allowedUid, dbGet, dbSet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
@@ -70,6 +70,8 @@ export default async function handler(req, res) {
   const isTelegramVerify = req.method === 'POST' && p === 'telegramVerify';
   const isTelegramStart = req.method === 'POST' && p === 'telegramStart';
   const isTelegramStatus = req.method === 'GET' && p === 'telegramStatus';
+  const isCommunityBypassVerify = req.method === 'POST' && p === 'communityBypassVerify';
+  const isCommunityBypassCheck = req.method === 'GET' && p === 'communityBypassCheck';
   const isJoinStart = req.method === 'POST' && isJoinReminder;
 
   // Network-level bot/VPN filtering is only an extra layer; authentication below
@@ -78,7 +80,7 @@ export default async function handler(req, res) {
   if (!isTelegramCallback && await isVpnIp(clientIp(req))) {
     return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   }
-  if (!(OK[p] || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isTelegramCallback || isShortLink || isSiteProxy)) return res.status(400).json({ ok: false, error: 'bad_path' });
+  if (!(OK[p] || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isCommunityBypassVerify || isCommunityBypassCheck || isTelegramCallback || isShortLink || isSiteProxy)) return res.status(400).json({ ok: false, error: 'bad_path' });
   let platform = '';
   if (isClick || isCount || isJoinStart) {
     let body = req.body;
@@ -250,6 +252,27 @@ export default async function handler(req, res) {
 
     res.setHeader('Cache-Control', 'private, no-store');
 
+    if (isCommunityBypassVerify) {
+      let body=req.body;
+      if(typeof body==='string'){try{body=JSON.parse(body)}catch{body={}}}
+      const given=String(body?.password||'');
+      if(!given||given.length>128)return res.status(400).json({ok:false,error:'invalid_password'});
+      const cfg=await dbGet('settings/communityBypass');
+      if(!cfg||cfg.enabled!==true||!cfg.salt||!cfg.hash)return res.status(403).json({ok:false,error:'not_configured'});
+      const expected=Buffer.from(String(cfg.hash),'hex'),actual=scryptSync(given,String(cfg.salt),64);
+      if(expected.length!==actual.length||!timingSafeEqual(expected,actual))return res.status(403).json({ok:false,error:'wrong_password'});
+      const token=randomBytes(32).toString('hex'),hash=createHash('sha256').update(token).digest('hex'),expiresAt=Date.now()+12*60*60*1000;
+      await dbSet('communityBypassSessions/'+hash,{uid:u.uid,expiresAt,createdAt:Date.now()});
+      return res.status(200).json({ok:true,token,expiresAt});
+    }
+    if (isCommunityBypassCheck) {
+      const token=String(req.headers?.['x-him-community-bypass']||'');
+      if(!/^[a-f0-9]{64}$/.test(token))return res.status(200).json({ok:true,valid:false});
+      const hash=createHash('sha256').update(token).digest('hex'),session=await dbGet('communityBypassSessions/'+hash);
+      const valid=!!session&&session.uid===u.uid&&Number(session.expiresAt)>Date.now();
+      if(!valid&&session)await dbDel('communityBypassSessions/'+hash);
+      return res.status(200).json({ok:true,valid});
+    }
     if (isTelegramStart) {
       const token = randomBytes(24).toString('hex');
       const hash = createHash('sha256').update(token).digest('hex');
