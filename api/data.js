@@ -128,14 +128,18 @@ export default async function handler(req, res) {
       firstName: String(body?.firstName || "").slice(0, 128), verifiedAt
     });
     const userRecord = await dbGet("users/" + pending.uid) || {};
+    const accountRecord = await dbGet("accounts/" + pending.uid) || {};
+    const appName = String(userRecord.name || accountRecord.name || userRecord.displayName || accountRecord.displayName || "").slice(0, 128);
     await dbSet("users/" + pending.uid, {
       ...userRecord,
       telegramId,
+      telegramUsername: String(body?.username || "").replace(/^@/, "").slice(0, 64),
+      telegramName: String(body?.firstName || "").slice(0, 128),
       telegramPhone: phoneNumber,
       telegramPhoneVerified: true,
       telegramPhoneVerifiedAt: verifiedAt
     });
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({ ok: true, appName });
   }
 
   if (isSiteProxy) {
