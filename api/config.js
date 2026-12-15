@@ -44,9 +44,9 @@ export default function handler(req, res) {
   // STRICT ALLOWLIST: only values that Firebase Web SDK legitimately needs.
   const c = Object.freeze({
     apiKey: pick('FIREBASE_API_KEY'),
-    // Keep Firebase Auth on this app origin; /__/auth/* is proxied to Firebase Hosting.
-    // This avoids third-party storage partitioning in Android Chrome.
-    authDomain: host,
+    // Use the Firebase project's canonical Auth domain. This avoids the custom-domain
+    // /__/auth reverse-proxy state mismatch seen during Google sign-in.
+    authDomain: 'himapp-75346.firebaseapp.com',
     databaseURL: pick('FIREBASE_DATABASE_URL'),
     projectId: pick('FIREBASE_PROJECT_ID'),
     storageBucket: pick('FIREBASE_STORAGE_BUCKET'),
