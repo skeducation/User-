@@ -50,7 +50,6 @@ async function afterGoogle(u){
   if(done){await himAuth.signOut();toast("✅ This Gmail is already registered. Please login.","ok");setTimeout(()=>location.replace("login.html"),1400);return}
   showForm(u);
 }
-const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
 $("gBtn").onclick=()=>{
   if(!himAuth){toast("⚠️ Authentication is still loading. Please wait a moment and tap again.","error");return}
   const b=$("gBtn");b.disabled=true;
@@ -77,8 +76,7 @@ $("gBtn").onclick=()=>{
     }
   }).finally(()=>{b.disabled=false});
 };
-// coming back from a redirect-style Google sign-in
-waitAuth().then(async ok=>{if(!ok)return;try{const r=await himAuth.getRedirectResult();if(r&&r.user)await afterGoogle(r.user)}catch(e){}});
+// Google signup now uses popup only; no redirect-result restoration path.
 
 $("otherAcc").onclick=async e=>{e.preventDefault();try{await himAuth.signOut()}catch(x){}showGoogle()};
 
