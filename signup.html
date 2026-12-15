@@ -28,7 +28,7 @@ Sign up with Gmail</button>
 <span class="switch-link"><a href="#" id="otherAcc">Use a different Gmail account</a></span>
 </form>
 <script src="nav.js" defer></script><script>
-document.addEventListener("DOMContentLoaded",async function(){
+document.addEventListener("DOMContentLoaded",function(){
 themeInit();
 const themeBtn=document.getElementById("themeBtn");
 function syncTheme(){themeBtn.textContent=document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}
@@ -50,32 +50,23 @@ async function afterGoogle(u){
   if(done){await himAuth.signOut();toast("✅ This Gmail is already registered. Please login.","ok");setTimeout(()=>location.replace("login.html"),1400);return}
   showForm(u);
 }
-
-// Redirect-based Google auth is intentionally disabled: partitioned browser storage can lose Firebase OAuth state.
-try{localStorage.removeItem("him_google_signup_redirect")}catch(e){}
 const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
 $("gBtn").onclick=async()=>{
   if(!await waitAuth()){toast("⚠️ Could not connect. Check internet and reload.","error");return}
   const b=$("gBtn");b.disabled=true;
   try{
-    // Keep Google OAuth in a popup. Redirect sign-in can lose Firebase's
-    // sessionStorage state inside Android Custom Tabs / partitioned browsers.
-    await himAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    const prov=new firebase.auth.GoogleAuthProvider();
-    prov.setCustomParameters({prompt:"select_account"});
+    const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});
     const r=await himAuth.signInWithPopup(prov);
     await afterGoogle(r.user);
   }catch(err){
-    const code=err&&err.code||"";
-    if(code==="auth/popup-blocked"||code==="auth/operation-not-supported-in-this-environment"){
-      toast("Google sign-in popup was blocked by this browser. Allow popups for HIM APP and try again in Chrome.", "error", 7000);
-    }else if(code!=="auth/popup-closed-by-user"&&code!=="auth/cancelled-popup-request"){
-      toast("❌ Google sign-in failed"+(code?" ("+code.replace("auth/","")+")":"")+". Try again.","error");
+    if(err&&(err.code==="auth/popup-blocked"||err.code==="auth/operation-not-supported-in-this-environment")){
+      try{const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});await himAuth.signInWithRedirect(prov);return}catch(e2){}
     }
+    if(!err||err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request")toast("❌ Google sign-in failed"+(err&&err.code?" ("+err.code.replace("auth/","")+")":"")+". Try again.","error");
   }finally{b.disabled=false}
 };
-// This page uses signInWithPopup only. Do not call getRedirectResult here:
-// stale redirect state from older attempts can trigger the missing-initial-state error.
+// coming back from a redirect-style Google sign-in
+waitAuth().then(async ok=>{if(!ok)return;try{const r=await himAuth.getRedirectResult();if(r&&r.user)await afterGoogle(r.user)}catch(e){}});
 
 $("otherAcc").onclick=async e=>{e.preventDefault();try{await himAuth.signOut()}catch(x){}showGoogle()};
 
