@@ -28,7 +28,7 @@ Sign up with Gmail</button>
 <span class="switch-link"><a href="#" id="otherAcc">Use a different Gmail account</a></span>
 </form>
 <script src="nav.js" defer></script><script>
-document.addEventListener("DOMContentLoaded",function(){
+document.addEventListener("DOMContentLoaded",async function(){
 themeInit();
 const themeBtn=document.getElementById("themeBtn");
 function syncTheme(){themeBtn.textContent=document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}
