@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sign Up - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
-<script src="/api/config"></script><script src="him.js?v=20261209-bootstrap-restored"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<title>Sign Up - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/him-apps-bear.svg?v=3"><link rel="apple-touch-icon" href="icons/him-apps-bear.svg?v=3"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
+<script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
 .login-theme{position:fixed;right:15px;top:15px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(127,127,127,.35);background:var(--surface,#111827);color:var(--text,#fff);font-size:18px}
 .switch-link{display:block;margin-top:14px;font-size:12.5px;color:var(--muted)}
@@ -9,13 +9,13 @@
 </style></head>
 <body><button class="login-theme" id="themeBtn" type="button">☀️</button>
 <div class="login-page"><div class="login-card">
-<img src="icons/him-app-icon.webp" width="96" height="96" alt="HIM APP">
+<img src="icons/him-apps-bear.svg?v=3" width="96" height="96" alt="HIM APP">
 <h1>HIM APP</h1><p class="by">BY HIMANSHU</p>
 
 <div id="stepGoogle">
 <button class="primary" type="button" id="gBtn" style="display:flex;align-items:center;justify-content:center;gap:10px">
 <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6-6C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>
-Sign up with Gmail</button>
+Sign up with Google</button>
 <span class="switch-link">Already have an account? <a href="login.html">Login here</a></span>
 </div>
 
@@ -24,9 +24,10 @@ Sign up with Gmail</button>
 <div class="field"><label>Name</label><input id="suName" required autocomplete="name" placeholder="Your name" maxlength="40"></div>
 <div class="field"><label>Create Password</label><div class="pw-wrap"><input id="suPassword" type="password" required autocomplete="new-password" maxlength="128" placeholder="At least 6 characters"><button type="button" class="pw-eye" id="pwEye" aria-label="Show password"></button></div><div class="pw-meter" id="pwMeter" data-s="0"><i></i><i></i><i></i><i></i></div></div>
 <div class="field"><label>Confirm Password</label><input id="suConfirm" type="password" required autocomplete="new-password" placeholder="Confirm password"></div>
-<button class="primary" type="submit" id="signupBtn">Continue</button>
-<span class="switch-link"><a href="#" id="otherAcc">Use a different Gmail account</a></span>
+<button class="primary" type="submit" id="signupBtn">Create Account</button>
+<span class="switch-link"><a href="#" id="otherAcc">Use a different Google account</a></span>
 </form>
+</div></div><div id="toast"></div>
 <script src="nav.js" defer></script><script>
 document.addEventListener("DOMContentLoaded",function(){
 themeInit();
@@ -51,6 +52,7 @@ async function afterGoogle(u){
   showForm(u);
 }
 const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
+
 $("gBtn").onclick=async()=>{
   if(!await waitAuth()){toast("⚠️ Could not connect. Check internet and reload.","error");return}
   const b=$("gBtn");b.disabled=true;
