@@ -2,7 +2,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sign Up - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
 <script src="/api/config"></script><script src="him.js?v=20261209-bootstrap-restored"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+
 <style>
 .login-theme{position:fixed;right:15px;top:15px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(127,127,127,.35);background:var(--surface,#111827);color:var(--text,#fff);font-size:18px}
 .switch-link{display:block;margin-top:14px;font-size:12.5px;color:var(--muted)}
@@ -14,7 +14,7 @@
 <h1>HIM APP</h1><p class="by">BY HIMANSHU</p>
 
 <div id="stepGoogle">
-<div id="gBtn" style="display:flex;justify-content:center;min-height:44px"></div>
+<button id="gBtn" class="primary" type="button" style="width:100%;min-height:48px">Continue with Google</button>
 <span class="switch-link">Already have an account? <a href="login.html">Login here</a></span>
 </div>
 
@@ -49,44 +49,37 @@ async function afterGoogle(u){
   if(done){await himAuth.signOut();toast("✅ This Gmail is already registered. Please login.","ok");setTimeout(()=>location.replace("login.html"),1400);return}
   showForm(u);
 }
-let googleButtonReady=false;
-async function handleGoogleCredential(response){
+async function startGoogleRedirect(){
+  const btn=$("gBtn");
+  btn.disabled=true;btn.textContent="Opening Google...";
   try{
-    if(!response||!response.credential)throw new Error("Google did not return an ID token");
-    if(!himAuth)throw new Error("Firebase authentication is still loading");
+    await window.himAuthReady;
+    if(!himAuth)throw new Error("Firebase authentication is not ready");
     await himAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    const credential=firebase.auth.GoogleAuthProvider.credential(response.credential);
-    const result=await himAuth.signInWithCredential(credential);
-    await afterGoogle(result.user);
+    const provider=new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:"select_account"});
+    await himAuth.signInWithRedirect(provider);
   }catch(err){
     const code=err&&err.code||"";
-    toast("❌ Google sign-in failed"+(code?" ("+code.replace("auth/","")+")":"")+". Please try again.","error");
+    toast("❌ Google sign-in could not start"+(code?" ("+code.replace("auth/","")+")":"")+": "+(err&&err.message||"Please try again"),"error");
+    btn.disabled=false;btn.textContent="Continue with Google";
   }
 }
-function initGoogleButton(){
-  if(googleButtonReady)return;
-  const cfg=window.__HIM_CONFIG||{};
-  const clientId=String(cfg.googleClientId||"").trim();
-  if(!clientId){toast("❌ Google login configuration is missing. Please contact admin.","error");return}
-  if(!window.google||!google.accounts||!google.accounts.id)return;
-  googleButtonReady=true;
-  google.accounts.id.initialize({
-    client_id:clientId,
-    callback:handleGoogleCredential,
-    auto_select:false,
-    cancel_on_tap_outside:true,
-    // Use Chrome Android native FedCM button flow instead of the legacy popup handoff.
-    use_fedcm_for_button:true,
-    ux_mode:"popup"
-  });
-  google.accounts.id.renderButton($("gBtn"),{
-    type:"standard",theme:"outline",size:"large",text:"continue_with",
-    shape:"rectangular",width:280,logo_alignment:"left"
-  });
-}
-const gisScript=document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
-if(window.google&&google.accounts&&google.accounts.id)initGoogleButton();
-else if(gisScript)gisScript.addEventListener("load",initGoogleButton,{once:true});
+$("gBtn").onclick=startGoogleRedirect;
+
+// Complete Google redirect after the browser returns to this page.
+(async function finishGoogleRedirect(){
+  try{
+    await window.himAuthReady;
+    if(!himAuth)return;
+    const result=await himAuth.getRedirectResult();
+    if(result&&result.user)await afterGoogle(result.user);
+  }catch(err){
+    const code=err&&err.code||"";
+    toast("❌ Google sign-in failed"+(code?" ("+code.replace("auth/","")+")":"")+": "+(err&&err.message||"Please try again"),"error");
+    try{if(himAuth)await himAuth.signOut()}catch(x){}
+  }
+})();
 $("otherAcc").onclick=async e=>{e.preventDefault();try{await himAuth.signOut()}catch(x){}showGoogle()};
 
 $("signupForm").addEventListener("submit",async e=>{
