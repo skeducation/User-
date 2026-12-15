@@ -49,37 +49,28 @@ async function afterGoogle(u){
   if(done){await himAuth.signOut();toast("✅ This Gmail is already registered. Please login.","ok");setTimeout(()=>location.replace("login.html"),1400);return}
   showForm(u);
 }
-async function startGoogleRedirect(){
+async function startGooglePopup(){
   const btn=$("gBtn");
-  btn.disabled=true;btn.textContent="Opening Google...";
+  btn.disabled=true;btn.textContent="Connecting to Google...";
   try{
     await window.himAuthReady;
     if(!himAuth)throw new Error("Firebase authentication is not ready");
     await himAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     const provider=new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:"select_account"});
-    await himAuth.signInWithRedirect(provider);
-  }catch(err){
-    const code=err&&err.code||"";
-    toast("❌ Google sign-in could not start"+(code?" ("+code.replace("auth/","")+")":"")+": "+(err&&err.message||"Please try again"),"error");
-    btn.disabled=false;btn.textContent="Continue with Google";
-  }
-}
-$("gBtn").onclick=startGoogleRedirect;
-
-// Complete Google redirect after the browser returns to this page.
-(async function finishGoogleRedirect(){
-  try{
-    await window.himAuthReady;
-    if(!himAuth)return;
-    const result=await himAuth.getRedirectResult();
-    if(result&&result.user)await afterGoogle(result.user);
+    // Popup avoids the redirect handler's sessionStorage state round-trip,
+    // which fails in storage-partitioned Android browser/custom-tab contexts.
+    const result=await himAuth.signInWithPopup(provider);
+    if(!result||!result.user)throw new Error("Google did not return an account");
+    await afterGoogle(result.user);
   }catch(err){
     const code=err&&err.code||"";
     toast("❌ Google sign-in failed"+(code?" ("+code.replace("auth/","")+")":"")+": "+(err&&err.message||"Please try again"),"error");
-    try{if(himAuth)await himAuth.signOut()}catch(x){}
+  }finally{
+    btn.disabled=false;btn.textContent="Continue with Google";
   }
-})();
+}
+$("gBtn").onclick=startGooglePopup;
 $("otherAcc").onclick=async e=>{e.preventDefault();try{await himAuth.signOut()}catch(x){}showGoogle()};
 
 $("signupForm").addEventListener("submit",async e=>{
