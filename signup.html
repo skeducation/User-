@@ -37,6 +37,7 @@ const $=id=>document.getElementById(id);
 const eye=$("pwEye"),pi=$("suPassword");
 eye.innerHTML=icon("eye",18);eye.onclick=()=>{const h=pi.type==="password";pi.type=h?"text":"password";eye.innerHTML=icon(h?"eyeoff":"eye",18)};
 pi.addEventListener("input",()=>$("pwMeter").dataset.s=passwordStrength(pi.value));
+  loadGoogleOneTap();
 
 let gUser=null;
 function showForm(u){gUser=u;$("suMail").value=u.email||"";if(u.displayName&&!$("suName").value)$("suName").value=u.displayName.slice(0,40);$("stepGoogle").style.display="none";$("signupForm").style.display="block"}
@@ -48,6 +49,44 @@ async function afterGoogle(u){
   try{done=(await withTimeout(testDb.ref("accounts/"+u.uid).once("value"),8000)).exists()}catch(e){}
   if(done){await himAuth.signOut();toast("✅ This Gmail is already registered. Please login.","ok");setTimeout(()=>location.replace("login.html"),1400);return}
   showForm(u);
+}
+async function handleGoogleOneTap(response){
+  const btn=$("gBtn");
+  try{
+    await window.himAuthReady;
+    if(!himAuth)throw new Error("Firebase authentication is not ready");
+    if(!response||!response.credential)throw new Error("Google did not return an ID token");
+    await himAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    const credential=firebase.auth.GoogleAuthProvider.credential(response.credential);
+    const result=await himAuth.signInWithCredential(credential);
+    if(!result||!result.user)throw new Error("Google did not return an account");
+    await afterGoogle(result.user);
+  }catch(err){
+    const code=err&&err.code||"";
+    toast("❌ Google sign-in failed"+(code?" ("+code.replace("auth/","")+")":"")+": "+(err&&err.message||"Please try again"),"error");
+  }finally{
+    btn.disabled=false;btn.textContent="Continue with Google";
+  }
+}
+function loadGoogleOneTap(){
+  const clientId=window.__HIM_CONFIG&&window.__HIM_CONFIG.googleClientId;
+  if(!clientId)return;
+  const script=document.createElement("script");
+  script.src="https://accounts.google.com/gsi/client";
+  script.async=true;script.defer=true;
+  script.onload=()=>{
+    if(!window.google||!google.accounts||!google.accounts.id)return;
+    google.accounts.id.initialize({
+      client_id:clientId,
+      callback:handleGoogleOneTap,
+      auto_select:false,
+      cancel_on_tap_outside:true,
+      use_fedcm_for_prompt:true
+    });
+    google.accounts.id.prompt();
+  };
+  script.onerror=()=>console.warn("Google One Tap library could not be loaded; use Continue with Google.");
+  document.head.appendChild(script);
 }
 async function startGooglePopup(){
   const btn=$("gBtn");
