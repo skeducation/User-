@@ -51,7 +51,8 @@ export default function handler(req, res) {
     projectId: pick('FIREBASE_PROJECT_ID'),
     storageBucket: pick('FIREBASE_STORAGE_BUCKET'),
     messagingSenderId: pick('FIREBASE_MESSAGING_SENDER_ID'),
-    appId: pick('FIREBASE_APP_ID')
+    appId: pick('FIREBASE_APP_ID'),
+    googleClientId: pick('GOOGLE_CLIENT_ID')
   });
 
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
