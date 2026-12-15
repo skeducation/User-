@@ -37,7 +37,7 @@ self.addEventListener("fetch", event => {
     event.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { c.put(req, r.clone()); return r; }))));
     return;
   }
-  if (url.origin !== self.location.origin || url.pathname.indexOf("/api/") === 0) return;
+  // Firebase reserves /__/ for OAuth handlers and helper iframes. Never let the PWA service worker intercept these requests; Firebase Auth must receive them directly.\n  if (url.pathname === "/__" || url.pathname.startsWith("/__/")) return;\n  if (url.origin !== self.location.origin || url.pathname.indexOf("/api/") === 0) return;
 
   // HTML + JS + CSS are network-first, so a new deploy is never mixed with old cached scripts
   const isHTML = req.mode === "navigate" || /\.(html?|js|css)$/.test(url.pathname) || url.pathname.endsWith("/") || url.pathname.endsWith("/manifest.json");
