@@ -58,7 +58,7 @@ $("gBtn").onclick=async()=>{
   // Chrome then loads this same dedicated signup page and executes the normal Firebase flow below.
   try{
     const ua=navigator.userAgent||"";
-    if(/HIMAPPWebView\\/1\\.0/i.test(ua)&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
+    if(ua.indexOf("HIMAPPWebView/1.0")!==-1&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
       $("gBtn").disabled=true;
       window.HIMNative.openExternalUrl("https://himapps000122.vercel.app/signup.html?googleSignup=1");
       return;
