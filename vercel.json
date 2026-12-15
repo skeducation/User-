@@ -126,10 +126,6 @@
   ],
   "rewrites": [
     {
-      "source": "/__/auth/:path*",
-      "destination": "https://himapp-75346.firebaseapp.com/__/auth/:path*"
-    },
-    {
       "source": "/go/:id",
       "destination": "/api/data?p=siteProxy&id=:id"
     },
