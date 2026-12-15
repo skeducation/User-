@@ -81,6 +81,21 @@ export default async function handler(req, res) {
     return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   }
   if (!(OK[p] || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isCommunityBypassVerify || isCommunityBypassCheck || isTelegramCallback || isShortLink || isSiteProxy)) return res.status(400).json({ ok: false, error: 'bad_path' });
+
+  // Public Free Batches banners are display-only content. Allow anonymous GET
+  // so logged-out visitors can see the Admin-managed banner; writes remain
+  // behind the authenticated Admin API and all returned records are scrubbed.
+  if (req.method === 'GET' && p === 'banners') {
+    try {
+      const banners = await dbGet('banners');
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      return res.status(200).json(scrub(banners || {}));
+    } catch (e) {
+      console.error('Public banners lookup failed:', e && e.message || e);
+      return res.status(502).json({ ok: false, error: 'db' });
+    }
+  }
+
   let platform = '';
   if (isClick || isCount || isJoinStart) {
     let body = req.body;
