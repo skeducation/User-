@@ -75,6 +75,8 @@ function initGoogleButton(){
     callback:handleGoogleCredential,
     auto_select:false,
     cancel_on_tap_outside:true,
+    // Use Chrome Android native FedCM button flow instead of the legacy popup handoff.
+    use_fedcm_for_button:true,
     ux_mode:"popup"
   });
   google.accounts.id.renderButton($("gBtn"),{
