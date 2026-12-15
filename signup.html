@@ -2,7 +2,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sign Up - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
 <script src="/api/config"></script><script src="him.js?v=20261209-bootstrap-restored"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-
 <style>
 .login-theme{position:fixed;right:15px;top:15px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(127,127,127,.35);background:var(--surface,#111827);color:var(--text,#fff);font-size:18px}
 .switch-link{display:block;margin-top:14px;font-size:12.5px;color:var(--muted)}
@@ -14,7 +13,9 @@
 <h1>HIM APP</h1><p class="by">BY HIMANSHU</p>
 
 <div id="stepGoogle">
-<button id="gBtn" class="primary" type="button" style="width:100%;min-height:48px">Continue with Google</button>
+<button class="primary" type="button" id="gBtn" style="display:flex;align-items:center;justify-content:center;gap:10px">
+<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6-6C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>
+Sign up with Gmail</button>
 <span class="switch-link">Already have an account? <a href="login.html">Login here</a></span>
 </div>
 
@@ -37,7 +38,6 @@ const $=id=>document.getElementById(id);
 const eye=$("pwEye"),pi=$("suPassword");
 eye.innerHTML=icon("eye",18);eye.onclick=()=>{const h=pi.type==="password";pi.type=h?"text":"password";eye.innerHTML=icon(h?"eyeoff":"eye",18)};
 pi.addEventListener("input",()=>$("pwMeter").dataset.s=passwordStrength(pi.value));
-  loadGoogleOneTap();
 
 let gUser=null;
 function showForm(u){gUser=u;$("suMail").value=u.email||"";if(u.displayName&&!$("suName").value)$("suName").value=u.displayName.slice(0,40);$("stepGoogle").style.display="none";$("signupForm").style.display="block"}
@@ -50,66 +50,24 @@ async function afterGoogle(u){
   if(done){await himAuth.signOut();toast("✅ This Gmail is already registered. Please login.","ok");setTimeout(()=>location.replace("login.html"),1400);return}
   showForm(u);
 }
-async function handleGoogleOneTap(response){
-  const btn=$("gBtn");
+const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
+$("gBtn").onclick=async()=>{
+  if(!await waitAuth()){toast("⚠️ Could not connect. Check internet and reload.","error");return}
+  const b=$("gBtn");b.disabled=true;
   try{
-    await window.himAuthReady;
-    if(!himAuth)throw new Error("Firebase authentication is not ready");
-    if(!response||!response.credential)throw new Error("Google did not return an ID token");
-    await himAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    const credential=firebase.auth.GoogleAuthProvider.credential(response.credential);
-    const result=await himAuth.signInWithCredential(credential);
-    if(!result||!result.user)throw new Error("Google did not return an account");
-    await afterGoogle(result.user);
+    const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});
+    const r=await himAuth.signInWithPopup(prov);
+    await afterGoogle(r.user);
   }catch(err){
-    const code=err&&err.code||"";
-    toast("❌ Google sign-in failed"+(code?" ("+code.replace("auth/","")+")":"")+": "+(err&&err.message||"Please try again"),"error");
-  }finally{
-    btn.disabled=false;btn.textContent="Continue with Google";
-  }
-}
-function loadGoogleOneTap(){
-  const clientId=window.__HIM_CONFIG&&window.__HIM_CONFIG.googleClientId;
-  if(!clientId)return;
-  const script=document.createElement("script");
-  script.src="https://accounts.google.com/gsi/client";
-  script.async=true;script.defer=true;
-  script.onload=()=>{
-    if(!window.google||!google.accounts||!google.accounts.id)return;
-    google.accounts.id.initialize({
-      client_id:clientId,
-      callback:handleGoogleOneTap,
-      auto_select:false,
-      cancel_on_tap_outside:true,
-      use_fedcm_for_prompt:true
-    });
-    google.accounts.id.prompt();
-  };
-  script.onerror=()=>console.warn("Google One Tap library could not be loaded; use Continue with Google.");
-  document.head.appendChild(script);
-}
-async function startGooglePopup(){
-  const btn=$("gBtn");
-  btn.disabled=true;btn.textContent="Connecting to Google...";
-  try{
-    await window.himAuthReady;
-    if(!himAuth)throw new Error("Firebase authentication is not ready");
-    await himAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    const provider=new firebase.auth.GoogleAuthProvider();
-    provider.setCustomParameters({prompt:"select_account"});
-    // Popup avoids the redirect handler's sessionStorage state round-trip,
-    // which fails in storage-partitioned Android browser/custom-tab contexts.
-    const result=await himAuth.signInWithPopup(provider);
-    if(!result||!result.user)throw new Error("Google did not return an account");
-    await afterGoogle(result.user);
-  }catch(err){
-    const code=err&&err.code||"";
-    toast("❌ Google sign-in failed"+(code?" ("+code.replace("auth/","")+")":"")+": "+(err&&err.message||"Please try again"),"error");
-  }finally{
-    btn.disabled=false;btn.textContent="Continue with Google";
-  }
-}
-$("gBtn").onclick=startGooglePopup;
+    if(err&&(err.code==="auth/popup-blocked"||err.code==="auth/operation-not-supported-in-this-environment")){
+      try{const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});await himAuth.signInWithRedirect(prov);return}catch(e2){}
+    }
+    if(!err||err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request")toast("❌ Google sign-in failed"+(err&&err.code?" ("+err.code.replace("auth/","")+")":"")+". Try again.","error");
+  }finally{b.disabled=false}
+};
+// coming back from a redirect-style Google sign-in
+waitAuth().then(async ok=>{if(!ok)return;try{const r=await himAuth.getRedirectResult();if(r&&r.user)await afterGoogle(r.user)}catch(e){}});
+
 $("otherAcc").onclick=async e=>{e.preventDefault();try{await himAuth.signOut()}catch(x){}showGoogle()};
 
 $("signupForm").addEventListener("submit",async e=>{
