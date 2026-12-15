@@ -50,7 +50,26 @@ async function afterGoogle(u){
   if(done){await himAuth.signOut();toast("✅ This Gmail is already registered. Please login.","ok");setTimeout(()=>location.replace("login.html"),1400);return}
   showForm(u);
 }
+
+// Only consume a redirect result when this page explicitly started that redirect.
+// This avoids stale getRedirectResult() state breaking ordinary Chrome popup signup.
+async function finishGoogleRedirect(){
+  let pending=false;
+  try{pending=localStorage.getItem("him_google_signup_redirect")==="1"}catch(e){}
+  if(!pending)return;
+  try{
+    const result=await himAuth.getRedirectResult();
+    localStorage.removeItem("him_google_signup_redirect");
+    if(result&&result.user)await afterGoogle(result.user);
+  }catch(err){
+    try{localStorage.removeItem("him_google_signup_redirect")}catch(e){}
+    const code=err&&err.code||"";
+    toast("❌ Google sign-in failed"+(code?" ("+code.replace("auth/","")+")":"")+". Please try again in Chrome.","error",7000);
+  }
+}
 const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
+// Restore an explicitly initiated Google redirect after the browser returns to this page.
+if(await waitAuth()) await finishGoogleRedirect();
 $("gBtn").onclick=async()=>{
   if(!await waitAuth()){toast("⚠️ Could not connect. Check internet and reload.","error");return}
   const b=$("gBtn");b.disabled=true;
@@ -65,7 +84,17 @@ $("gBtn").onclick=async()=>{
   }catch(err){
     const code=err&&err.code||"";
     if(code==="auth/popup-blocked"||code==="auth/operation-not-supported-in-this-environment"){
-      toast("Google sign-in popup is blocked in this browser. Open HIM APP in Chrome and try again.","error",7000);
+      // Use Firebase's redirect flow only when popup auth is unavailable.
+      // The pending marker ensures getRedirectResult is never called for normal popup sessions.
+      try{
+        localStorage.setItem("him_google_signup_redirect","1");
+        await himAuth.signInWithRedirect(prov);
+        return;
+      }catch(redirectError){
+        try{localStorage.removeItem("him_google_signup_redirect")}catch(x){}
+        const redirectCode=redirectError&&redirectError.code||"";
+        toast("Google sign-in could not open"+(redirectCode?" ("+redirectCode.replace("auth/","")+")":"")+". Please open the website directly in Chrome and try again.","error",7000);
+      }
     }else if(code!=="auth/popup-closed-by-user"&&code!=="auth/cancelled-popup-request"){
       toast("❌ Google sign-in failed"+(code?" ("+code.replace("auth/","")+")":"")+". Try again.","error");
     }
