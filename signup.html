@@ -71,8 +71,8 @@ $("gBtn").onclick=async()=>{
     }
   }finally{b.disabled=false}
 };
-// coming back from a redirect-style Google sign-in
-waitAuth().then(async ok=>{if(!ok)return;try{const r=await himAuth.getRedirectResult();if(r&&r.user)await afterGoogle(r.user)}catch(e){}});
+// This page uses signInWithPopup only. Do not call getRedirectResult here:
+// stale redirect state from older attempts can trigger the missing-initial-state error.
 
 $("otherAcc").onclick=async e=>{e.preventDefault();try{await himAuth.signOut()}catch(x){}showGoogle()};
 
