@@ -2,6 +2,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sign Up - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
 <script src="/api/config"></script><script src="him.js?v=20261209-bootstrap-restored"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 .login-theme{position:fixed;right:15px;top:15px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(127,127,127,.35);background:var(--surface,#111827);color:var(--text,#fff);font-size:18px}
 .switch-link{display:block;margin-top:14px;font-size:12.5px;color:var(--muted)}
@@ -52,31 +53,38 @@ async function afterGoogle(u){
 }
 $("gBtn").onclick=()=>{
   if(!himAuth){toast("⚠️ Authentication is still loading. Please wait a moment and tap again.","error");return}
+  const cfg=window.__HIM_CONFIG||{};
+  const clientId=String(cfg.googleClientId||"").trim();
+  if(!clientId){toast("❌ Google login configuration is missing. Please contact admin.","error");return}
+  if(!window.google||!google.accounts||!google.accounts.oauth2){toast("⚠️ Google sign-in is still loading. Wait a moment and tap again.","error");return}
   const b=$("gBtn");b.disabled=true;
-  let authPromise;
   try{
-    const prov=new firebase.auth.GoogleAuthProvider();
-    prov.setCustomParameters({prompt:"select_account"});
-    // Start the popup synchronously inside the user's click gesture.
-    authPromise=himAuth.signInWithPopup(prov);
+    const tokenClient=google.accounts.oauth2.initTokenClient({
+      client_id:clientId,
+      scope:"openid email profile",
+      callback:async tokenResponse=>{
+        try{
+          if(tokenResponse.error||!tokenResponse.access_token)throw new Error(tokenResponse.error||"Google did not return an access token");
+          const credential=firebase.auth.GoogleAuthProvider.credential(null,tokenResponse.access_token);
+          const result=await himAuth.signInWithCredential(credential);
+          await afterGoogle(result.user);
+        }catch(err){
+          const code=err&&err.code||"";
+          toast("❌ Google sign-in failed"+(code?" ("+code.replace("auth/","")+")":"")+". Please try again.","error");
+        }finally{b.disabled=false}
+      },
+      error_callback:err=>{
+        b.disabled=false;
+        toast("⚠️ Google sign-in window could not open. Please try again in Chrome.","error");
+      }
+    });
+    tokenClient.requestAccessToken({prompt:"select_account"});
   }catch(err){
     b.disabled=false;
-    toast("❌ Could not open Google sign-in. Please try again.","error");
-    return;
+    toast("❌ Could not start Google sign-in. Please try again.","error");
   }
-  authPromise.then(async r=>{
-    await afterGoogle(r.user);
-  }).catch(err=>{
-    if(err&&err.code==="auth/popup-blocked"){
-      toast("⚠️ Chrome blocked the Google popup. Allow popups for this site and tap again.","error");
-    }else if(err&&err.code==="auth/operation-not-supported-in-this-environment"){
-      toast("⚠️ Google popup is not supported in this browser. Open HIM APP in Chrome and try again.","error");
-    }else if(!err||err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request"){
-      toast("❌ Google sign-in failed"+(err&&err.code?" ("+err.code.replace("auth/","")+")":"")+". Try again.","error");
-    }
-  }).finally(()=>{b.disabled=false});
 };
-// Google signup now uses popup only; no redirect-result restoration path.
+// Google Identity Services obtains the Google token; Firebase signs in with that credential.
 
 $("otherAcc").onclick=async e=>{e.preventDefault();try{await himAuth.signOut()}catch(x){}showGoogle()};
 
