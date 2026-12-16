@@ -1,4 +1,4 @@
-import { next, redirect } from '@vercel/functions';
+import { next } from '@vercel/functions';
 
 export const config = { runtime: 'nodejs' };
 
@@ -26,7 +26,7 @@ export default async function proxy(request) {
           headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
         });
       }
-      return redirect(new URL('/maintenance.html', url));
+      return Response.redirect(new URL('/maintenance.html', url), 307);
     }
     return next();
   } catch (error) {
@@ -37,6 +37,6 @@ export default async function proxy(request) {
         headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
       });
     }
-    return redirect(new URL('/maintenance.html?status=unavailable', url));
+    return Response.redirect(new URL('/maintenance.html?status=unavailable', url), 307);
   }
 }
