@@ -130,6 +130,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/config1",
+      "destination": "/api/config"
+    },
+    {
       "source": "/api/maintenance",
       "destination": "/api/data?p=maintenance"
     },
