@@ -110,7 +110,15 @@ $("signupForm").addEventListener("submit",async e=>{
     localStorage.setItem("him_user_id",u.uid);
     stage="block-check";
     try{if(await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(x){if(x.message==="BLOCKED")throw x}
-    location.replace("index.html");
+    // Android Google signup is completed in Chrome so Google OAuth uses a full browser.
+    // Return to the installed HIM APP after the account is saved; keep normal web signup unchanged.
+    if(new URLSearchParams(location.search).get("googleSignup")==="1"){
+      const target="https://himapps000122.vercel.app/index.html";
+      const intent="intent://himapps000122.vercel.app/index.html#Intent;scheme=https;package=com.himapp;S.browser_fallback_url="+encodeURIComponent(target)+";end";
+      location.href=intent;
+    }else{
+      location.replace("index.html");
+    }
   }catch(err){
     const c=err&&err.code||"";
     if(err.message!=="BLOCKED"&&!/weak-password|requires-recent-login|credential-already-in-use|email-already-in-use/.test(c)){
