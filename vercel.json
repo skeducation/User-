@@ -130,6 +130,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/maintenance",
+      "destination": "/api/data?p=maintenance"
+    },
+    {
       "source": "/go/:id",
       "destination": "/api/data?p=siteProxy&id=:id"
     },
