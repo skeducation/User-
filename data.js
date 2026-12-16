@@ -8,6 +8,7 @@
   var TTL = { banners: 10 * 60e3, apks: 45 * 1e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
   var inflight = {};
   var sigCache = {};
+  var socialLinksFlight = null;
 
   function cget(k) { try { return JSON.parse(localStorage.getItem("himc" + VER + ":" + k)); } catch (e) { return null; } }
   function cset(k, d) {
@@ -120,10 +121,17 @@
     /* APKs / mod sites added from the admin panel (him.html): apks/<id> */
     apks: function (cb) { return swr("apks", "apks", apkMap, cb); },
     socialLinks: function () {
-      return (window.himToken ? window.himToken() : Promise.resolve("")).then(function (tok) {
+      // Several page modules request the same links during startup. Share one in-flight
+      // authenticated request so startup does not wait for duplicate token/API round trips.
+      if (socialLinksFlight) return socialLinksFlight;
+      var request = (window.himToken ? window.himToken() : Promise.resolve("")).then(function (tok) {
         if (!tok) throw new Error("login_required");
         return fetch("/api/data?p=socialLinks", { headers: { Authorization: "Bearer " + tok }, cache: "no-store" });
       }).then(function (r) { if (!r.ok) throw new Error("social_links_http_" + r.status); return r.json(); });
+      socialLinksFlight = request;
+      request.then(function () { if (socialLinksFlight === request) socialLinksFlight = null; },
+        function () { if (socialLinksFlight === request) socialLinksFlight = null; });
+      return request;
     },
     joinPopup: function (cb) { return swr("joinPopup", "settings/joinPopup", function (r) { return r.main || {}; }, cb); },
     VER: VER,
