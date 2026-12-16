@@ -6,7 +6,7 @@ export const config = { runtime: 'nodejs' };
 
 function maintenanceCookie(request) {
   const raw = String(request.headers.get('cookie') || '');
-  for (const part of raw.split(/;\\s*/)) {
+  for (const part of raw.split(/;\s*/)) {
     const i = part.indexOf('=');
     if (i > 0 && part.slice(0, i) === 'him_maint') return part.slice(i + 1);
   }
@@ -39,7 +39,7 @@ export default async function proxy(request) {
     ]);
     const enabled = maintenance?.enabled === true || maintenance?.enabled === 'true';
 
-    if (enabled && !admin) {
+    if (!enabled && !admin) {
       if (path.startsWith('/api/')) {
         return new Response(JSON.stringify({ ok: false, error: 'maintenance' }), {
           status: 503,
