@@ -3,9 +3,9 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v64-static-swr";
+const CACHE = "him-app-v65-static-swr";
 const CORE = [
-  "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "access-choice.html", "vip-access.html", "ts.js", "quiz-parser.js",
+  "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "maintenance.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "access-choice.html", "vip-access.html", "ts.js", "quiz-parser.js",
   "style.css", "silky-theme.css", "data.js", "him.js", "nav.js", "theme-picker.js", "manifest.json",
   "icons/him-app-icon.webp", "icons/him-app-icon-192.svg", "icons/him-app-icon-512.svg"
 ];
@@ -44,7 +44,7 @@ self.addEventListener("fetch", event => {
   // HTML + JS + CSS are network-first, so a new deploy is never mixed with old cached scripts
   const isHTML = req.mode === "navigate" || /\.html?$/.test(url.pathname) || url.pathname.endsWith("/") || url.pathname.endsWith("/manifest.json");
   // The community gate must always load the latest production HTML, never an old offline cache.
-  if (url.pathname === "/apks.html") {
+  if (url.pathname === "/apks.html" || url.pathname === "/maintenance.html") {
     event.respondWith(fetch(req, { cache: "no-store" }).catch(() => offlinePage()));
     return;
   }
