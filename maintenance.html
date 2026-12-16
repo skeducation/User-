@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8fbff">
+<meta name="robots" content="noindex,nofollow">
+<title>HIM APP · Maintenance</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 15% 10%,#fff 0,#f5f9ff 48%,#edf3ff 100%);color:#17243b}
+.panel{width:min(100%,390px);padding:30px 24px 25px;border:1px solid rgba(255,255,255,.95);border-radius:28px;background:rgba(255,255,255,.78);box-shadow:0 22px 70px rgba(55,88,140,.13),inset 0 1px 0 #fff;text-align:center;backdrop-filter:blur(18px)}
+.logo{width:88px;height:88px;object-fit:cover;border-radius:23px;box-shadow:0 9px 24px rgba(52,93,160,.17)}
+.kicker{margin:18px 0 7px;color:#5575a7;font-size:10px;font-weight:900;letter-spacing:2.2px}
+h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
+.reason{margin:12px 0 0;color:#5e6f89;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.status{margin:17px auto 0;color:#71819a;font-size:11px;min-height:16px}
+.help{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;padding:11px 17px;border-radius:14px;text-decoration:none;color:#fff;font-size:13px;font-weight:800;background:linear-gradient(120deg,#2789dc,#5268d9);box-shadow:0 8px 18px rgba(57,111,202,.22)}
+.entry{position:fixed;right:13px;bottom:13px;width:24px;height:24px;border:1px solid rgba(91,117,158,.12);border-radius:50%;background:rgba(255,255,255,.45);color:rgba(79,103,142,.23);font-size:10px;cursor:pointer}
+.entry:focus-visible{outline:2px solid #4b83d4;outline-offset:3px}
+.login{display:none;margin-top:18px;text-align:left}.login.open{display:block}
+.login label{display:block;margin-bottom:7px;font-size:12px;font-weight:800;color:#526581}
+.login input{width:100%;height:46px;border:1px solid #d9e3f1;border-radius:13px;padding:0 13px;background:#fff;font:inherit;font-size:14px;outline:none}
+.login input:focus{border-color:#6998dd;box-shadow:0 0 0 3px rgba(105,152,221,.14)}
+.login button{width:100%;height:45px;margin-top:10px;border:0;border-radius:13px;background:#243e69;color:white;font-size:13px;font-weight:800}
+.err{min-height:16px;margin:8px 0 0;color:#c04455;font-size:11px}
+@media(max-width:360px){.panel{padding:25px 18px}.logo{width:78px;height:78px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<main class="panel">
+<img class="logo" src="/icons/him-app-icon.webp" alt="HIM APP">
+<div class="kicker">HIM APPS · SERVICE UPDATE</div>
+<h1>We’ll be back soon</h1>
+<p class="reason" id="reason">HIM APP is temporarily under maintenance. Please check back shortly.</p>
+<div class="status" id="status" aria-live="polite">Maintenance mode is active.</div>
+<a class="help" href="https://whatsapp.com/channel/0029VbERC92KgsNq8OPlZJ1w" target="_blank" rel="noopener noreferrer">HELP · WhatsApp</a>
+<form class="login" id="adminLogin">
+<label for="adminPassword">Admin access</label>
+<input id="adminPassword" type="password" maxlength="128" autocomplete="current-password" placeholder="Maintenance access password" required>
+<button type="submit" id="loginButton">Enter app</button>
+<p class="err" id="loginError" role="alert"></p>
+</form>
+</main>
+<button class="entry" id="adminEntry" type="button" aria-label="Admin access"></button>
+<script>
+(function(){
+ const $=id=>document.getElementById(id), form=$('adminLogin');
+ const status=$('status'), error=$('loginError'), button=$('loginButton');
+ async function check(){
+  try{
+   const r=await fetch('/api/maintenance?mode=guard',{cache:'no-store',credentials:'same-origin'});
+   if(!r.ok)throw new Error('check');
+   const d=await r.json();
+   if(!d.enabled||d.admin){location.replace('/apks.html');return}
+   $('reason').textContent=d.reason||'HIM APP is temporarily under maintenance. Please check back shortly.';
+   status.textContent='Maintenance mode is active.';
+  }catch(e){status.textContent='Unable to verify service status. Please retry in a moment.'}
+ }
+ $('adminEntry').addEventListener('click',()=>{
+  form.classList.toggle('open');
+  if(form.classList.contains('open'))$('adminPassword').focus();
+ });
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();error.textContent='';button.disabled=true;button.textContent='Verifying…';
+  try{
+   const r=await fetch('/api/maintenance',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-maintenance'},body:JSON.stringify({action:'login',password:$('adminPassword').value})});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok||!d.ok)throw new Error(d.error==='wrong_password'?'Password is incorrect.':d.error==='locked'?'Too many attempts. Please wait before trying again.':d.error==='maintenance_off'?'Maintenance is already OFF.': 'Admin access could not be verified.');
+   status.textContent='Admin session active for 4 hours.';
+   location.replace('/apks.html');
+  }catch(err){error.textContent=err.message||'Could not verify access.'}
+  finally{button.disabled=false;button.textContent='Enter app'}
+ });
+ check();
+})();
+</script>
+</body>
+</html>
