@@ -5,7 +5,7 @@
 //
 //   GET /api/data?p=apks|banners|testMeta|testSeries
 //   GET /api/data?p=testQs&id=<testId>
-import { createHash, createHmac, timingSafeEqual, randomBytes, scryptSync } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual, randomBytes, scryptSync, pbkdf2Sync } from 'node:crypto';
 import { guard } from './_lib/bot.js';
 import { verifyIdToken, allowedUid, dbGet, dbSet, dbDel, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
 import { clientIp, isVpnIp } from './_lib/core.js';
@@ -49,19 +49,149 @@ function requestPlatform(req) {
     : 'web';
 }
 
+
+const MAINT_COOKIE = 'him_maint';
+const MAINT_SESSION_MS = 4 * 60 * 60 * 1000;
+const MAINT_WINDOW_MS = 15 * 60 * 1000;
+const MAINT_MAX_ATTEMPTS = 5;
+const maintSha = value => createHash('sha256').update(String(value)).digest('hex');
+function maintCookie(req) {
+  const raw = String(req.headers?.cookie || '');
+  for (const part of raw.split(/;\\s*/)) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i) === MAINT_COOKIE) return part.slice(i + 1);
+  }
+  return '';
+}
+function maintEqual(a, b, encoding='utf8') {
+  const x = Buffer.from(String(a || ''), encoding), y = Buffer.from(String(b || ''), encoding);
+  return x.length > 0 && x.length === y.length && timingSafeEqual(x, y);
+}
+function maintPasswordOk(given, record) {
+  if (!record || !given || given.length > 128) return false;
+  if (record.algo === 'pbkdf2-sha256' && record.salt && record.passwordHash) {
+    const iter = Math.max(10000, Math.min(500000, Number(record.iter) || 120000));
+    const actual = pbkdf2Sync(given, Buffer.from(record.salt, 'base64'), iter, 32, 'sha256').toString('base64');
+    return maintEqual(actual, record.passwordHash);
+  }
+  return maintEqual(maintSha(given), record.passwordHash || '');
+}
+function maintOriginOk(req) {
+  if (req.headers?.['x-requested-with'] !== 'him-maintenance') return false;
+  const origin = req.headers?.origin;
+  if (!origin) return false;
+  try { return new URL(origin).host === String(req.headers?.host || ''); } catch { return false; }
+}
+function maintSetCookie(res, token, age) {
+  res.setHeader('Set-Cookie', MAINT_COOKIE + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + age);
+}
+async function maintSession(req) {
+  const token = maintCookie(req);
+  if (!/^[a-f0-9]{64}$/.test(token)) return null;
+  const hash = maintSha(token);
+  const session = await dbGet('private/maintenanceSessions/' + hash);
+  if (!session || Number(session.expiresAt) <= Date.now()) {
+    if (session) await dbDel('private/maintenanceSessions/' + hash).catch(() => {});
+    return null;
+  }
+  return { hash, session };
+}
+async function maintLog(req, result, deviceHash) {
+  const at = Date.now(), id = at + '-' + randomBytes(5).toString('hex');
+  await dbSet('private/maintenanceAccessLogs/' + id, {
+    at, result, deviceHash, ip: clientIp(req),
+    userAgent: String(req.headers?.['user-agent'] || '').slice(0, 200)
+  }).catch(e => console.error('Maintenance log write failed:', e?.message));
+}
+async function maintenanceEndpoint(req, res) {
+  const send = (status, data) => {
+    res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0');
+    return res.status(status).json(data);
+  };
+  if (req.method === 'GET' && String(req.query?.mode || '') === 'guard') {
+    const [maintenance, session] = await Promise.all([
+      dbGet('settings/maintenance'), maintSession(req)
+    ]);
+    return send(200, {
+      enabled: maintenance?.enabled === true || maintenance?.enabled === 'true',
+      reason: String(maintenance?.reason || '').slice(0, 300),
+      admin: !!session
+    });
+  }
+  if (req.method !== 'POST') return send(405, { ok: false, error: 'method_not_allowed' });
+  if (!maintOriginOk(req)) return send(403, { ok: false, error: 'bad_origin' });
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
+  if (!body || typeof body !== 'object') body = {};
+  if (body.action === 'logout') {
+    const session = await maintSession(req);
+    if (session) await dbDel('private/maintenanceSessions/' + session.hash).catch(() => {});
+    maintSetCookie(res, '', 0);
+    return send(200, { ok: true });
+  }
+  if (body.action !== 'login') return send(400, { ok: false, error: 'bad_action' });
+  const maintenance = await dbGet('settings/maintenance');
+  if (!(maintenance?.enabled === true || maintenance?.enabled === 'true')) {
+    maintSetCookie(res, '', 0);
+    return send(409, { ok: false, error: 'maintenance_off' });
+  }
+  const password = String(body.password || '');
+  if (!password || password.length > 128) return send(400, { ok: false, error: 'invalid_password' });
+  const ip = clientIp(req), ipHash = maintSha(ip);
+  const deviceHash = maintSha(ip + '|' + String(req.headers?.['user-agent'] || '').slice(0, 200));
+  const attemptPath = 'private/maintenanceLoginAttempts/' + ipHash;
+  const previous = await dbGet(attemptPath).catch(() => null) || {};
+  const now = Date.now();
+  if (Number(previous.lockUntil) > now) {
+    await maintLog(req, 'locked', deviceHash);
+    return send(429, { ok: false, error: 'locked', retryAfter: Math.ceil((previous.lockUntil - now) / 1000) });
+  }
+  const record = await dbGet('private/maintenanceAdmin');
+  if (!maintPasswordOk(password, record)) {
+    const sameWindow = Number(previous.windowStart) > now - MAINT_WINDOW_MS;
+    const windowStart = sameWindow ? Number(previous.windowStart) : now;
+    const failures = (sameWindow ? Number(previous.failures) : 0) + 1;
+    const lockUntil = failures >= MAINT_MAX_ATTEMPTS ? now + MAINT_WINDOW_MS : 0;
+    await dbSet(attemptPath, { windowStart, failures, lockUntil, updatedAt: now });
+    const devicePath = 'private/maintenanceDeviceSecurity/' + deviceHash;
+    const device = await dbGet(devicePath).catch(() => null) || {};
+    await dbSet(devicePath, {
+      deviceHash, wrongRounds: (Number(device.wrongRounds) || 0) + 1,
+      lockUntil, permanentBan: false, ip,
+      userAgent: String(req.headers?.['user-agent'] || '').slice(0, 200), lastAttempt: now
+    }).catch(() => {});
+    await maintLog(req, lockUntil ? 'locked' : 'wrong_password', deviceHash);
+    return send(lockUntil ? 429 : 403, { ok: false, error: lockUntil ? 'locked' : 'wrong_password' });
+  }
+  await dbDel(attemptPath).catch(() => {});
+  await dbSet('private/maintenanceDeviceSecurity/' + deviceHash, {
+    deviceHash, wrongRounds: 0, lockUntil: 0, permanentBan: false, ip,
+    userAgent: String(req.headers?.['user-agent'] || '').slice(0, 200), lastAttempt: now
+  }).catch(() => {});
+  const token = randomBytes(32).toString('hex'), hash = maintSha(token), expiresAt = now + MAINT_SESSION_MS;
+  await dbSet('private/maintenanceSessions/' + hash, {
+    createdAt: now, expiresAt, ip,
+    userAgent: String(req.headers?.['user-agent'] || '').slice(0, 200)
+  });
+  maintSetCookie(res, token, Math.floor(MAINT_SESSION_MS / 1000));
+  await maintLog(req, 'success', deviceHash);
+  return send(200, { ok: true, expiresAt });
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (!['GET', 'HEAD', 'POST'].includes(req.method)) return res.status(405).json({ ok: false });
 
   const p = String((req.query && req.query.p) || '');
+  const isMaintenance = p === 'maintenance';
   // This endpoint is called only by the authenticated Telegram bot server.
   // Its shared-secret check below is the authorization boundary; browser bot
   // detection must not reject the server-to-server request before that check.
   const isTelegramCallback = req.method === 'POST' && p === 'telegramBotCallback';
   const isShortLink = req.method === 'GET' && p === 'shortLink';
   const isSiteProxy = ['GET','HEAD','POST'].includes(req.method) && p === 'siteProxy';
-  if (!isTelegramCallback && !guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
+  if (!isTelegramCallback && !isMaintenance && !guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
   const isClick = req.method === 'POST' && p === 'communityClick';
   const isCount = req.method === 'GET' && p === 'communityCount';
   const isJoinReminder = p === 'joinReminder';
@@ -77,10 +207,15 @@ export default async function handler(req, res) {
   // Network-level bot/VPN filtering is only an extra layer; authentication below
   // remains mandatory and is the real authorization check. The authenticated
   // server-to-server Telegram callback is exempt from the browser IP filter.
-  if (!isTelegramCallback && await isVpnIp(clientIp(req))) {
+  if (!isTelegramCallback && !isMaintenance && await isVpnIp(clientIp(req))) {
     return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   }
-  if (!(OK[p] || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isCommunityBypassVerify || isCommunityBypassCheck || isTelegramCallback || isShortLink || isSiteProxy)) return res.status(400).json({ ok: false, error: 'bad_path' });
+  if (!(OK[p] || isMaintenance || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isCommunityBypassVerify || isCommunityBypassCheck || isTelegramCallback || isShortLink || isSiteProxy)) return res.status(400).json({ ok: false, error: 'bad_path' });
+
+  if (isMaintenance) {
+    try { return await maintenanceEndpoint(req, res); }
+    catch (e) { console.error('Maintenance endpoint failed:', e?.message || e); return res.status(503).json({ ok: false, error: 'maintenance_check_unavailable' }); }
+  }
 
   // Public Free Batches banners are display-only content. Allow anonymous GET
   // so logged-out visitors can see the Admin-managed banner; writes remain
