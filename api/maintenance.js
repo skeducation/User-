@@ -9,9 +9,9 @@ const MAX_ATTEMPTS = 5;
 const sha = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 const cookieValue = req => {
   const raw = String(req.headers?.cookie || '');
-  for (const part of raw.split(/;\\s*/)) {
+  for (const part of raw.split(/;\s*/)) {
     const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i) === COOKIE) return decodeURIComponent(part.slice(i + 1));
+    if (i > 0 && part.slice(0, i) === COOKIE) return part.slice(i + 1);
   }
   return '';
 };
