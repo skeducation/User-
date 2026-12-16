@@ -23,7 +23,19 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="himapps000122.vercel.app" />
+                                <data android:scheme="https" android:host="himapps000122.vercel.app" android:path="/" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:path="/index.html" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:path="/signup.html" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:path="/login.html" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:path="/apks.html" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:path="/profile.html" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:path="/chat.html" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:path="/private-chat.html" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:path="/group-discuss.html" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:path="/vip.html" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:path="/vip-access.html" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:pathPrefix="/app/" />
+                <data android:scheme="https" android:host="himapps000122.vercel.app" android:pathPrefix="/go/" />
             </intent-filter>
         </activity>
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/him_app_icon" />
