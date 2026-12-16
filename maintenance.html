@@ -47,13 +47,36 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
 (function(){
  const $=id=>document.getElementById(id), form=$('adminLogin');
  const status=$('status'), error=$('loginError'), button=$('loginButton');
+ function renderReason(value){
+  const node=$('reason');
+  node.replaceChildren();
+  const text=String(value||'HIM APP access is paused.');
+  const urlPattern=/https?:\/\/[^\s<>"']+/gi;
+  let last=0,match;
+  while((match=urlPattern.exec(text))){
+   const raw=match[0],clean=raw.replace(/[),.!?;:]+$/,''),trailing=raw.slice(clean.length);
+   if(match.index>last)node.append(document.createTextNode(text.slice(last,match.index)));
+   try{
+    const url=new URL(clean);
+    if(url.protocol==='http:'||url.protocol==='https:'){
+     const link=document.createElement('a');
+     link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent=clean;
+     link.style.cssText='color:#286fce;text-decoration:underline;font-weight:800;overflow-wrap:anywhere';
+     node.append(link);
+    }else node.append(document.createTextNode(clean));
+   }catch(_){node.append(document.createTextNode(clean))}
+   if(trailing)node.append(document.createTextNode(trailing));
+   last=match.index+raw.length;
+  }
+  if(last<text.length)node.append(document.createTextNode(text.slice(last)));
+ }
  async function check(){
   try{
    const r=await fetch('/api/maintenance?mode=guard',{cache:'no-store',credentials:'same-origin'});
    if(!r.ok)throw new Error('check');
    const d=await r.json();
    if(d.enabled||d.admin){location.replace('/apks.html');return}
-   $('reason').textContent=d.reason||'HIM APP is temporarily under maintenance. Please check back shortly.';
+   renderReason(d.reason||'HIM APP is temporarily under maintenance. Please check back shortly.');
    status.textContent='User access is paused. Admin can sign in.';
   }catch(e){status.textContent='Unable to verify service status. Please retry in a moment.'}
  }
