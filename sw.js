@@ -65,7 +65,7 @@ self.addEventListener("fetch", event => {
           caches.open(CACHE).then(c => c.put(req, cp));
         }
         return r;
-      }).catch(() => caches.match(req).then(hit => hit || offlinePage()))
+      }).catch(() => offlinePage())
     );
     return;
   }
