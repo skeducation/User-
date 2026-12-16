@@ -57,7 +57,7 @@ const MAINT_MAX_ATTEMPTS = 5;
 const maintSha = value => createHash('sha256').update(String(value)).digest('hex');
 function maintCookie(req) {
   const raw = String(req.headers?.cookie || '');
-  for (const part of raw.split(/;\\s*/)) {
+  for (const part of raw.split(/;\s*/)) {
     const i = part.indexOf('=');
     if (i > 0 && part.slice(0, i) === MAINT_COOKIE) return part.slice(i + 1);
   }
@@ -131,9 +131,9 @@ async function maintenanceEndpoint(req, res) {
   }
   if (body.action !== 'login') return send(400, { ok: false, error: 'bad_action' });
   const maintenance = await dbGet('settings/maintenance');
-  if (!(maintenance?.enabled === true || maintenance?.enabled === 'true')) {
+  if (maintenance?.enabled === true || maintenance?.enabled === 'true') {
     maintSetCookie(res, '', 0);
-    return send(409, { ok: false, error: 'maintenance_off' });
+    return send(409, { ok: false, error: 'maintenance_on' });
   }
   const password = String(body.password || '');
   if (!password || password.length > 128) return send(400, { ok: false, error: 'invalid_password' });
