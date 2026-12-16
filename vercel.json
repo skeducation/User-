@@ -145,5 +145,11 @@
       "source": "/download/HIM_APP.apk",
       "destination": "https://github.com/skeducation/User-/releases/download/him-app-latest/app-debug.apk"
     }
-  ]
+  ],
+  "proxy": {
+    "entrypoint": "proxy.js",
+    "matcher": [
+      "/((?!api/maintenance|.*\\.(?:css|js|png|jpg|jpeg|webp|svg|ico|json|woff2?|ttf|apk)$).*)"
+    ]
+  }
 }
