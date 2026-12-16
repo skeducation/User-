@@ -31,9 +31,9 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
 <main class="panel">
 <img class="logo" src="/icons/him-app-icon.webp" alt="HIM APP">
 <div class="kicker">HIM APPS · SERVICE UPDATE</div>
-<h1>We’ll be back soon</h1>
-<p class="reason" id="reason">HIM APP is temporarily under maintenance. Please check back shortly.</p>
-<div class="status" id="status" aria-live="polite">Maintenance mode is active.</div>
+<h1>User access is paused</h1>
+<p class="reason" id="reason">User access is currently paused. Admin access is available.</p>
+<div class="status" id="status" aria-live="polite">User access is paused. Admin can sign in.</div>
 <a class="help" href="https://whatsapp.com/channel/0029VbERC92KgsNq8OPlZJ1w" target="_blank" rel="noopener noreferrer">HELP · WhatsApp</a>
 <form class="login" id="adminLogin">
 <label for="adminPassword">Admin access</label>
@@ -52,9 +52,9 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
    const r=await fetch('/api/maintenance?mode=guard',{cache:'no-store',credentials:'same-origin'});
    if(!r.ok)throw new Error('check');
    const d=await r.json();
-   if(!d.enabled||d.admin){location.replace('/apks.html');return}
+   if(d.enabled||d.admin){location.replace('/apks.html');return}
    $('reason').textContent=d.reason||'HIM APP is temporarily under maintenance. Please check back shortly.';
-   status.textContent='Maintenance mode is active.';
+   status.textContent='User access is paused. Admin can sign in.';
   }catch(e){status.textContent='Unable to verify service status. Please retry in a moment.'}
  }
  $('adminEntry').addEventListener('click',()=>{
@@ -66,7 +66,7 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
   try{
    const r=await fetch('/api/maintenance',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-maintenance'},body:JSON.stringify({action:'login',password:$('adminPassword').value})});
    const d=await r.json().catch(()=>({}));
-   if(!r.ok||!d.ok)throw new Error(d.error==='wrong_password'?'Password is incorrect.':d.error==='locked'?'Too many attempts. Please wait before trying again.':d.error==='maintenance_off'?'Maintenance is already OFF.': 'Admin access could not be verified.');
+   if(!r.ok||!d.ok)throw new Error(d.error==='wrong_password'?'Password is incorrect.':d.error==='locked'?'Too many attempts. Please wait before trying again.':d.error==='maintenance_on'?'Maintenance is ON. Everyone can open the app directly.': 'Admin access could not be verified.');
    status.textContent='Admin session active for 4 hours.';
    location.replace('/apks.html');
   }catch(err){error.textContent=err.message||'Could not verify access.'}
