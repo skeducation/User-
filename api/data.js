@@ -51,7 +51,7 @@ function requestPlatform(req) {
 
 
 const MAINT_COOKIE = 'him_maint';
-const MAINT_SESSION_MS = 4 * 60 * 60 * 1000;
+const MAINT_SESSION_MS = 2 * 60 * 1000;
 const MAINT_WINDOW_MS = 15 * 60 * 1000;
 const MAINT_MAX_ATTEMPTS = 5;
 const maintSha = value => createHash('sha256').update(String(value)).digest('hex');
