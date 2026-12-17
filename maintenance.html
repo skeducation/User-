@@ -16,8 +16,7 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
 .reason{margin:12px 0 0;color:#5e6f89;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
 .status{display:none}
 .help{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;padding:11px 17px;border-radius:14px;text-decoration:none;color:#fff;font-size:13px;font-weight:800;background:linear-gradient(120deg,#2789dc,#5268d9);box-shadow:0 8px 18px rgba(57,111,202,.22)}
-.entry{position:fixed;right:13px;bottom:13px;width:24px;height:24px;border:1px solid rgba(91,117,158,.12);border-radius:50%;background:rgba(255,255,255,.45);color:rgba(79,103,142,.23);font-size:10px;cursor:pointer}
-.entry:focus-visible{outline:2px solid #4b83d4;outline-offset:3px}
+.logo{cursor:default;-webkit-tap-highlight-color:transparent}
 .login{display:none;margin-top:18px;text-align:left}.login.open{display:block}
 .login label{display:block;margin-bottom:7px;font-size:12px;font-weight:800;color:#526581}
 .password-row{display:flex;gap:7px;align-items:stretch}.password-row input{min-width:0;flex:1}.password-tools{display:flex;gap:5px;margin-top:7px}.password-tools button{flex:1;height:34px;border:1px solid #d9e3f1;border-radius:10px;background:#f4f7fb;color:#34445d;font-size:11px;font-weight:800;cursor:pointer}
@@ -31,11 +30,10 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
 <body>
 <main class="panel">
 <img class="logo" id="appLogo" src="/icons/him-app-icon.webp" alt="HIM APP">
-<div class="kicker">HIM APPS · SERVICE UPDATE</div>
-<h1>User access is paused</h1>
-<p class="reason" id="reason">User access is currently paused. Admin access is available.</p>
-<div class="status" id="status" aria-live="polite">User access is paused. Admin can sign in.</div>
-<a class="help" href="https://whatsapp.com/channel/0029VbERC92KgsNq8OPlZJ1w" target="_blank" rel="noopener noreferrer">HELP · WhatsApp</a>
+<div class="kicker">HIM APP</div>
+<h1>HIM APP IS ON UNDER MAINTENANCE</h1>
+<p class="reason" id="reason">Please check back shortly.</p>
+<div class="status" id="status" aria-live="polite"></div>
 <form class="login" id="adminLogin">
 <label for="adminPassword">Admin access</label>
 <input id="adminPassword" type="password" maxlength="128" autocomplete="current-password" placeholder="Maintenance access password" required>
@@ -44,10 +42,11 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
 <p class="err" id="loginError" role="alert"></p>
 </form>
 </main>
-<button class="entry" id="adminEntry" type="button" aria-label="Admin access"></button>
 <script>
 (function(){
- const $=id=>document.getElementById(id), form=$('adminLogin');\n let logoTaps=0,logoTapTimer;\n $('appLogo').addEventListener('click',()=>{logoTaps++;clearTimeout(logoTapTimer);logoTapTimer=setTimeout(()=>logoTaps=0,1800);if(logoTaps>=8){logoTaps=0;form.classList.toggle('open');if(form.classList.contains('open'))$('adminPassword').focus();}});
+ const $=id=>document.getElementById(id), form=$('adminLogin');
+ let logoTaps=0,logoTapTimer;
+ $('appLogo').addEventListener('click',()=>{logoTaps++;clearTimeout(logoTapTimer);logoTapTimer=setTimeout(()=>logoTaps=0,1800);if(logoTaps>=8){logoTaps=0;form.classList.toggle('open');if(form.classList.contains('open'))$('adminPassword').focus();}});
  const status=$('status'), error=$('loginError'), button=$('loginButton');
  function renderReason(value){
   const node=$('reason');
@@ -82,10 +81,6 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
    status.textContent='';
   }catch(e){status.textContent='Unable to verify service status. Please retry in a moment.'}
  }
- $('adminEntry').addEventListener('click',()=>{
-  form.classList.toggle('open');
-  if(form.classList.contains('open'))$('adminPassword').focus();
- });
  $('toggleAdminPassword').addEventListener('click',()=>{
   const input=$('adminPassword'),show=input.type==='password';
   input.type=show?'text':'password';
