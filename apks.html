@@ -935,6 +935,7 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
  <form id="himCommunitySecretForm" style="width:min(100%,340px);background:#fff;color:#172033;border-radius:18px;padding:22px;box-shadow:0 18px 55px rgba(0,0,0,.4)">
   <h3 style="margin:0 0 14px;font-size:21px">Enter Password</h3>
   <input id="himCommunitySecretInput" type="password" autocomplete="current-password" maxlength="128" placeholder="Password" required style="box-sizing:border-box;width:100%;padding:13px;border:1px solid #ccd5e2;border-radius:10px;font-size:16px">
+  <div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="himCommunitySecretToggle" style="flex:1;padding:9px;border:1px solid #ccd5e2;border-radius:9px;background:#f4f7fb;color:#263247;font-weight:800">Show password</button><button type="button" id="himCommunitySecretPaste" style="flex:1;padding:9px;border:1px solid #ccd5e2;border-radius:9px;background:#f4f7fb;color:#263247;font-weight:800">Paste password</button></div>
   <p id="himCommunitySecretStatus" style="min-height:18px;font-size:13px;color:#b42318"></p>
   <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" id="himCommunitySecretCancel" style="padding:10px 15px;border:0;border-radius:9px;background:#e8edf4;font-weight:800">Cancel</button><button type="submit" id="himCommunitySecretSubmit" style="padding:10px 15px;border:0;border-radius:9px;background:#1769df;color:#fff;font-weight:800">Continue</button></div>
  </form>
@@ -954,6 +955,19 @@ document.addEventListener("DOMContentLoaded",function(){
   function openSecret(){secretTapCount=0;if(secretTapTimer)clearTimeout(secretTapTimer);secretModal.style.display="flex";secretModal.setAttribute("aria-hidden","false");secretStatus.textContent="";secretInput.value="";secretInput.focus();}
   function closeSecret(){secretModal.style.display="none";secretModal.setAttribute("aria-hidden","true");secretInput.value="";}
   byId("himCommunitySecretCancel").addEventListener("click",closeSecret);
+  byId("himCommunitySecretToggle").addEventListener("click",()=>{
+    const show=secretInput.type==="password";
+    secretInput.type=show?"text":"password";
+    byId("himCommunitySecretToggle").textContent=show?"Hide password":"Show password";
+  });
+  byId("himCommunitySecretPaste").addEventListener("click",async()=>{
+    try{
+      if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error("clipboard_unavailable");
+      const value=await navigator.clipboard.readText();
+      if(!value)throw new Error("clipboard_empty");
+      secretInput.value=value;secretInput.focus();secretStatus.textContent="Password pasted.";
+    }catch(_){secretStatus.textContent="Clipboard access unavailable. Long-press the field and choose Paste.";}
+  });
   secretForm.addEventListener("submit",async e=>{
     e.preventDefault();if(secretSubmit.disabled)return;secretSubmit.disabled=true;secretStatus.textContent="Checking…";
     try{const r=await authFetch("/api/data?p=communityBypassVerify",{password:secretInput.value}),j=await r.json().catch(()=>({}));
