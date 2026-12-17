@@ -185,13 +185,14 @@ export default async function handler(req, res) {
 
   const p = String((req.query && req.query.p) || '');
   const isMaintenance = p === 'maintenance';
+  const isPublicBanners = req.method === 'GET' && p === 'banners';
   // This endpoint is called only by the authenticated Telegram bot server.
   // Its shared-secret check below is the authorization boundary; browser bot
   // detection must not reject the server-to-server request before that check.
   const isTelegramCallback = req.method === 'POST' && p === 'telegramBotCallback';
   const isShortLink = req.method === 'GET' && p === 'shortLink';
   const isSiteProxy = ['GET','HEAD','POST'].includes(req.method) && p === 'siteProxy';
-  if (!isTelegramCallback && !isMaintenance && !guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
+  if (!isTelegramCallback && !isMaintenance && !isPublicBanners && !guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
   const isClick = req.method === 'POST' && p === 'communityClick';
   const isCount = req.method === 'GET' && p === 'communityCount';
   const isJoinReminder = p === 'joinReminder';
@@ -207,7 +208,7 @@ export default async function handler(req, res) {
   // Network-level bot/VPN filtering is only an extra layer; authentication below
   // remains mandatory and is the real authorization check. The authenticated
   // server-to-server Telegram callback is exempt from the browser IP filter.
-  if (!isTelegramCallback && !isMaintenance && await isVpnIp(clientIp(req))) {
+  if (!isTelegramCallback && !isMaintenance && !isPublicBanners && await isVpnIp(clientIp(req))) {
     return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   }
   if (!(OK[p] || isMaintenance || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isCommunityBypassVerify || isCommunityBypassCheck || isTelegramCallback || isShortLink || isSiteProxy)) return res.status(400).json({ ok: false, error: 'bad_path' });
