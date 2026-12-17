@@ -14,7 +14,7 @@ body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:
 .kicker{margin:18px 0 7px;color:#5575a7;font-size:10px;font-weight:900;letter-spacing:2.2px}
 h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
 .reason{margin:12px 0 0;color:#5e6f89;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
-.status{margin:17px auto 0;color:#71819a;font-size:11px;min-height:16px}
+.status{display:none}
 .help{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;padding:11px 17px;border-radius:14px;text-decoration:none;color:#fff;font-size:13px;font-weight:800;background:linear-gradient(120deg,#2789dc,#5268d9);box-shadow:0 8px 18px rgba(57,111,202,.22)}
 .entry{position:fixed;right:13px;bottom:13px;width:24px;height:24px;border:1px solid rgba(91,117,158,.12);border-radius:50%;background:rgba(255,255,255,.45);color:rgba(79,103,142,.23);font-size:10px;cursor:pointer}
 .entry:focus-visible{outline:2px solid #4b83d4;outline-offset:3px}
@@ -30,7 +30,7 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
 </head>
 <body>
 <main class="panel">
-<img class="logo" src="/icons/him-app-icon.webp" alt="HIM APP">
+<img class="logo" id="appLogo" src="/icons/him-app-icon.webp" alt="HIM APP">
 <div class="kicker">HIM APPS · SERVICE UPDATE</div>
 <h1>User access is paused</h1>
 <p class="reason" id="reason">User access is currently paused. Admin access is available.</p>
@@ -47,7 +47,7 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
 <button class="entry" id="adminEntry" type="button" aria-label="Admin access"></button>
 <script>
 (function(){
- const $=id=>document.getElementById(id), form=$('adminLogin');
+ const $=id=>document.getElementById(id), form=$('adminLogin');\n let logoTaps=0,logoTapTimer;\n $('appLogo').addEventListener('click',()=>{logoTaps++;clearTimeout(logoTapTimer);logoTapTimer=setTimeout(()=>logoTaps=0,1800);if(logoTaps>=8){logoTaps=0;form.classList.toggle('open');if(form.classList.contains('open'))$('adminPassword').focus();}});
  const status=$('status'), error=$('loginError'), button=$('loginButton');
  function renderReason(value){
   const node=$('reason');
@@ -79,7 +79,7 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
    const d=await r.json();
    if(d.enabled||d.admin){location.replace('/apks.html');return}
    renderReason(d.reason||'HIM APP is temporarily under maintenance. Please check back shortly.');
-   status.textContent='User access is paused. Admin can sign in.';
+   status.textContent='';
   }catch(e){status.textContent='Unable to verify service status. Please retry in a moment.'}
  }
  $('adminEntry').addEventListener('click',()=>{
@@ -97,7 +97,7 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
    const value=await navigator.clipboard.readText();
    if(!value)throw new Error('clipboard_empty');
    $('adminPassword').value=value;$('adminPassword').focus();
-   status.textContent='Password pasted. Tap Enter app to continue.';
+   status.textContent='';
   }catch(_){error.textContent='Clipboard access unavailable. Long-press the password field and choose Paste.';}
  });
  form.addEventListener('submit',async e=>{
