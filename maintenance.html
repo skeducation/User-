@@ -20,9 +20,10 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
 .entry:focus-visible{outline:2px solid #4b83d4;outline-offset:3px}
 .login{display:none;margin-top:18px;text-align:left}.login.open{display:block}
 .login label{display:block;margin-bottom:7px;font-size:12px;font-weight:800;color:#526581}
+.password-row{display:flex;gap:7px;align-items:stretch}.password-row input{min-width:0;flex:1}.password-tools{display:flex;gap:5px;margin-top:7px}.password-tools button{flex:1;height:34px;border:1px solid #d9e3f1;border-radius:10px;background:#f4f7fb;color:#34445d;font-size:11px;font-weight:800;cursor:pointer}
 .login input{width:100%;height:46px;border:1px solid #d9e3f1;border-radius:13px;padding:0 13px;background:#fff;font:inherit;font-size:14px;outline:none}
 .login input:focus{border-color:#6998dd;box-shadow:0 0 0 3px rgba(105,152,221,.14)}
-.login button{width:100%;height:45px;margin-top:10px;border:0;border-radius:13px;background:#243e69;color:white;font-size:13px;font-weight:800}
+.login button[type="submit"]{width:100%;height:45px;margin-top:10px;border:0;border-radius:13px;background:#243e69;color:white;font-size:13px;font-weight:800}
 .err{min-height:16px;margin:8px 0 0;color:#c04455;font-size:11px}
 @media(max-width:360px){.panel{padding:25px 18px}.logo{width:78px;height:78px}h1{font-size:21px}}
 </style>
@@ -38,6 +39,7 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
 <form class="login" id="adminLogin">
 <label for="adminPassword">Admin access</label>
 <input id="adminPassword" type="password" maxlength="128" autocomplete="current-password" placeholder="Maintenance access password" required>
+<div class="password-tools"><button type="button" id="toggleAdminPassword">Show password</button><button type="button" id="pasteAdminPassword">Paste password</button></div>
 <button type="submit" id="loginButton">Enter app</button>
 <p class="err" id="loginError" role="alert"></p>
 </form>
@@ -83,6 +85,20 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
  $('adminEntry').addEventListener('click',()=>{
   form.classList.toggle('open');
   if(form.classList.contains('open'))$('adminPassword').focus();
+ });
+ $('toggleAdminPassword').addEventListener('click',()=>{
+  const input=$('adminPassword'),show=input.type==='password';
+  input.type=show?'text':'password';
+  $('toggleAdminPassword').textContent=show?'Hide password':'Show password';
+ });
+ $('pasteAdminPassword').addEventListener('click',async()=>{
+  try{
+   if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('clipboard_unavailable');
+   const value=await navigator.clipboard.readText();
+   if(!value)throw new Error('clipboard_empty');
+   $('adminPassword').value=value;$('adminPassword').focus();
+   status.textContent='Password pasted. Tap Enter app to continue.';
+  }catch(_){error.textContent='Clipboard access unavailable. Long-press the password field and choose Paste.';}
  });
  form.addEventListener('submit',async e=>{
   e.preventDefault();error.textContent='';button.disabled=true;button.textContent='Verifying…';
