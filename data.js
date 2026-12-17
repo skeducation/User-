@@ -5,7 +5,7 @@
 (function () {
   function dbUrl() { try { return String(firebaseConfig.databaseURL || "").replace(/\/$/, ""); } catch (e) { return ""; } }
   var VER = "4"; // bump to invalidate every user's cache
-  var TTL = { banners: 10 * 60e3, apks: 45 * 1e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
+  var TTL = { banners: 30 * 1e3, apks: 45 * 1e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
   var inflight = {};
   var sigCache = {};
   var socialLinksFlight = null;
@@ -63,7 +63,7 @@
         if (onData) { try { onData(d, fromCache); } catch (e) { console.error(e); } }
       }
       if (c && c.d != null) give(c.d, true);
-      if (c && Date.now() - c.t < TTL[name]) return; // protected APK data is always revalidated server-side
+      if (c && Date.now() - c.t < TTL[name] && !(name === "banners" && Array.isArray(c.d) && c.d.length === 0)) return; // Empty banner caches must recheck so a newly uploaded Admin banner appears immediately.
       rest(path, 7000).catch(function (e1) {
         HIMData.lastError = "REST " + path + ": " + (e1 && e1.message || e1);
         // Protected content is intentionally served only by /api/data. A direct SDK fallback
