@@ -206,7 +206,7 @@ try {
     box.innerHTML=arr.length?html:'<div class="empty">Start a chat with the admin 👋</div>';
     const olderBtn=$("loadOlderMessages");
     if(olderBtn)olderBtn.onclick=loadOlderMessages;
-    const stick=()=>{box.scrollTop=box.scrollHeight;};requestAnimationFrame(()=>{stick();requestAnimationFrame(stick);});
+    if(wasAtBottom){const stick=()=>{box.scrollTop=box.scrollHeight;};requestAnimationFrame(()=>{stick();requestAnimationFrame(stick);});}
   }
   async function loadOlderMessages(){
     if(loadingOlderMessages||!hasOlderMessages)return;
