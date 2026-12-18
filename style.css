@@ -1942,3 +1942,35 @@ html[data-theme] .him-theme-option.selected{
 :root[data-theme="theme-silky-white"] .topbar,:root[data-theme="theme-silky-white"] .bottom-nav,:root[data-theme="theme-silky-white"] .page-card,:root[data-theme="theme-silky-white"] .pf-card,:root[data-theme="theme-silky-white"] .chat-window,:root[data-theme="theme-silky-white"] .messages{background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(235,244,255,.86))!important;color:#20334d!important;border-color:#c7d7ea!important;box-shadow:0 10px 30px rgba(80,125,180,.15),inset 0 1px 0 #fff!important}
 :root[data-theme="theme-silky-white"] input,:root[data-theme="theme-silky-white"] textarea,:root[data-theme="theme-silky-white"] select,:root[data-theme="theme-silky-white"] .search{background:#fff!important;color:#20334d!important;border-color:#c7d7ea!important}
 :root[data-theme="theme-night-mode"] body,:root[data-theme="theme-night-mode"] .app{background:radial-gradient(ellipse at 15% 0%,rgba(39,215,232,.16),transparent 42%),linear-gradient(145deg,#070b14,#101b2b)!important;color:#f1f6ff!important}
+
+
+/* HIM APP — responsive performance pass (Dec 2026)
+   Keep the existing visual design while removing expensive mobile paint work. */
+html,body{scroll-behavior:auto!important}
+@media (max-width:800px), (pointer:coarse){
+  *,*::before,*::after{
+    scroll-behavior:auto!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  .app,.content,.alist,.messages,.profile-content,.chat-page{
+    -webkit-overflow-scrolling:touch;
+  }
+  .topbar,.bottom-nav{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  .acard,.feature,.pf-tile,.pf-card,.urow,.admin-row,.chat-card{
+    transform:none!important;
+    transition-property:background-color,color,border-color,opacity!important;
+    transition-duration:120ms!important;
+    box-shadow:0 2px 8px rgba(0,0,0,.10)!important;
+  }
+  .acard,.feature,.pf-tile,.pf-card,.urow,.admin-row,.chat-card{
+    content-visibility:visible!important;
+  }
+  img{filter:none!important}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
