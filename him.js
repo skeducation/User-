@@ -434,7 +434,7 @@ async function uploadImageFile(file){
       const dataUrl=await new Promise((resolve,reject)=>{
         const fr=new FileReader();fr.onload=()=>resolve(String(fr.result||""));fr.onerror=()=>reject(new Error("read_failed"));fr.readAsDataURL(blob);
       });
-      if(dataUrl&&dataUrl.length<=80000)return dataUrl;
+      if(dataUrl&&dataUrl.length<=350000)return dataUrl;
     }catch(fallbackError){console.warn("Local profile photo fallback failed:",fallbackError)}
     throw e;
   }finally{clearTimeout(t)}
