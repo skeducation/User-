@@ -44,7 +44,8 @@ html.embed-mode .date-sep{background:#f5f7fb}
 /* Chat screen: hide the global bottom navigation and use the full available height. */
 .bottom-nav{display:none!important}.chat-page{height:calc(100dvh - 56px)!important;min-height:0;padding-bottom:0!important;flex:1}
 </style>
-<script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embed-mode");</script>
+<script>
+ window.jumpToChatComposer=function(id){const input=document.getElementById(id);if(!input)return;input.scrollIntoView({behavior:"smooth",block:"center"});try{input.focus({preventScroll:true})}catch(e){input.focus()} };if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embed-mode");</script>
 </head>
 <body>
 <div class="app">
@@ -149,7 +150,7 @@ try {
   if($("send") && typeof icon === "function") $("send").innerHTML = icon("send", 17);
 
   const jumpBtn=$("jumpBottom");
-  if(jumpBtn)jumpBtn.addEventListener("click",()=>window.jumpChatToBottom("messages"));
+  if(jumpBtn)jumpBtn.addEventListener("click",()=>window.jumpToChatComposer("text"));
   const btnReply = document.querySelector('[data-a=reply]');
   const btnCopy = document.querySelector('[data-a=copy]');
   const btnDel = document.querySelector('[data-a=del]');
