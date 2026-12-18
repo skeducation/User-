@@ -77,19 +77,29 @@ export default async function handler(req, res) {
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     const type = String(b.type || 'login');
     if (type === "ai-fast-history") {
-      const messages = await dbGet("ai_fast_solution/" + user.uid + "/messages");
-      return res.status(200).json({ ok: true, messages: messages || {} });
+      try {
+        const messages = await dbGet("ai_fast_solution/" + user.uid + "/messages");
+        return res.status(200).json({ ok: true, messages: messages || {} });
+      } catch (error) {
+        console.error("AI Fast Solution history failed:", error && error.message);
+        return res.status(502).json({ ok: false, error: "history_unavailable" });
+      }
     }
     if (type === "ai-fast") {
       const message = String(b.message || "").trim().slice(0, 2000);
       if (!message) return res.status(400).json({ ok: false, error: "empty_message" });
-      const messageId = Date.now() + "_" + randomBytes(5).toString("hex");
-      const path = "ai_fast_solution/" + user.uid + "/messages";
-      const userMessage = { sender: "user", text: message, timestamp: new Date().toISOString() };
-      await dbSet(path + "/" + messageId, userMessage);
-      const ai = await generateAiReply(user, { room: "fast", messageId });
-      const aiMessage = ai.disabled ? null : await dbGet(path + "/ai_" + messageId);
-      return res.status(200).json({ ok: true, userMessage: { ...userMessage, id: messageId }, aiMessage: aiMessage ? { ...aiMessage, id: "ai_" + messageId } : null, disabled: !!ai.disabled });
+      try {
+        const messageId = Date.now() + "_" + randomBytes(5).toString("hex");
+        const path = "ai_fast_solution/" + user.uid + "/messages";
+        const userMessage = { sender: "user", text: message, timestamp: new Date().toISOString() };
+        await dbSet(path + "/" + messageId, userMessage);
+        const ai = await generateAiReply(user, { room: "fast", messageId });
+        const aiMessage = ai.disabled ? null : await dbGet(path + "/ai_" + messageId);
+        return res.status(200).json({ ok: true, userMessage: { ...userMessage, id: messageId }, aiMessage: aiMessage ? { ...aiMessage, id: "ai_" + messageId } : null, disabled: !!ai.disabled });
+      } catch (error) {
+        console.error("AI Fast Solution failed:", error && error.message);
+        return res.status(502).json({ ok: false, error: String(error && error.message || "ai_generation_failed").slice(0, 180) });
+      }
     }
     if (type === 'ai-chat') {
       try {
