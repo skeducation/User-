@@ -109,22 +109,44 @@ export default async function handler(req, res) {
     if (type === "ai-fast-image") {
       const prompt=String(b.message||"").trim().slice(0,1200);
       if(!prompt)return res.status(400).json({ok:false,error:"empty_prompt"});
-      if(!process.env.OPENAI_API_KEY)return res.status(503).json({ok:false,error:"Image generation needs OPENAI_API_KEY in Vercel"});
-      if(!process.env.IMGBB_API_KEY)return res.status(503).json({ok:false,error:"Image storage needs IMGBB_API_KEY in Vercel"});
+      const accountId=String(process.env.CLOUDFLARE_ACCOUNT_ID||"").trim();
+      const cfToken=String(process.env.CLOUDFLARE_API_TOKEN||"").trim();
+      if(!accountId||!cfToken)return res.status(503).json({ok:false,error:"Cloudflare Workers AI settings are missing in Vercel"});
+      if(!process.env.IMGBB_API_KEY)return res.status(503).json({ok:false,error:"Image storage is not configured"});
       try{
-        const response=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{Authorization:"Bearer "+process.env.OPENAI_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:process.env.AI_IMAGE_MODEL||"gpt-image-1",prompt:"Create a safe, age-appropriate image. No sexual content, nudity, graphic violence, or dangerous activity. Image request: "+prompt,size:"1024x1024",n:1})});
-        const result=await response.json().catch(()=>({}));
-        if(!response.ok)throw new Error(String(result.error&&result.error.message||"Image provider failed ("+response.status+")").slice(0,200));
-        const b64=result.data&&result.data[0]&&result.data[0].b64_json;
-        if(!b64)throw new Error("Image provider returned no image data");
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
+        let response;
+        try{
+          response=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId)+"/ai/run/@cf/black-forest-labs/flux-1-schnell",{
+            method:"POST",signal:controller.signal,
+            headers:{Authorization:"Bearer "+cfToken,"Content-Type":"application/json"},
+            body:JSON.stringify({prompt:"Create a safe, age-appropriate image. No sexual content, nudity, graphic violence, or dangerous activity. Image request: "+prompt,steps:8})
+          });
+        }finally{clearTimeout(timer);}
+        const contentType=String(response.headers.get("content-type")||"").toLowerCase();
+        let b64="";
+        if(!response.ok){
+          const failure=await response.json().catch(()=>({}));
+          const message=String((failure.errors&&failure.errors[0]&&failure.errors[0].message)|| (failure.error&&failure.error.message)||failure.message||"Cloudflare image service unavailable ("+response.status+")");
+          if(response.status===429||message.toLowerCase().includes("daily free allocation"))throw new Error("Cloudflare ka free daily limit poora ho gaya hai. Kal limit reset hone par phir try karein.");
+          if(response.status===403)throw new Error("Cloudflare ne is model ke liye access deny kiya. Workers AI Free plan/model access check karein.");
+          throw new Error(message.slice(0,200));
+        }
+        if(contentType.startsWith("image/")){
+          b64=Buffer.from(await response.arrayBuffer()).toString("base64");
+        }else{
+          const result=await response.json().catch(()=>({}));
+          b64=String((result.result&&result.result.image)||result.image||"");
+        }
+        if(!b64)throw new Error("Cloudflare ne image data return nahi kiya");
         const form=new URLSearchParams({image:b64});
         const stored=await fetch("https://api.imgbb.com/1/upload?key="+encodeURIComponent(process.env.IMGBB_API_KEY),{method:"POST",body:form});
         const storedJson=await stored.json().catch(()=>({}));
         const imageUrl=storedJson&&storedJson.data&&(storedJson.data.display_url||storedJson.data.url);
-        if(!stored.ok||!imageUrl)throw new Error("Generated image could not be saved");
+        if(!stored.ok||!imageUrl)throw new Error("Generated image save nahi ho payi");
         const path="ai_fast_solution/"+user.uid+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
         const userMessage={sender:"user",text:"Generate image: "+prompt,timestamp};
-        const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,text:"Your generated image is ready.",imageUrl,timestamp};
+        const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:"Your generated image is ready.",imageUrl,timestamp};
         await dbSet(path+"/"+messageId,userMessage);
         await dbSet(path+"/ai_"+messageId,aiMessage);
         return res.status(200).json({ok:true,userMessage:{...userMessage,id:messageId},aiMessage:{...aiMessage,id:"ai_"+messageId}});
