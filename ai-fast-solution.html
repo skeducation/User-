@@ -18,7 +18,7 @@
 <style>
 .ai-fast-page{height:calc(100dvh - 64px - 76px);min-height:300px;max-width:900px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
 .ai-fast-intro{padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);text-align:center}
-.ai-fast-page .messages{flex:1;min-height:0;overflow:auto;padding:12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;contain:strict}
+.ai-fast-page .messages{flex:1;min-height:0;overflow:auto;padding:12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;overflow-anchor:auto}
 .ai-fast-page .bubble{max-width:min(88%,620px);white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0;padding:11px 13px;border-radius:16px}
 .ai-fast-page .bubble.me{margin-left:auto}
 .ai-fast-page .bubble small{display:block;margin-top:5px;font-size:10px;opacity:.65;text-align:right}
@@ -78,11 +78,14 @@ document.addEventListener("DOMContentLoaded",async function(){
   requestAnimationFrame(()=>{go();requestAnimationFrame(go);});
  }
  function render(){
+  const wasAtBottom=!box.dataset.chatRendered||box.scrollHeight-box.scrollTop-box.clientHeight<180;
+  box.dataset.chatRendered="1";
   const list=Object.entries(rows).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
   box.innerHTML=list.map(([id,m])=>{
    const mine=m.sender==="user",name=mine?"You":"HIM APPS AI";
    return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+escapeText(m.text||"")+'</div><small>'+stamp(m.timestamp)+'</small></div>';
   }).join("")||'<div class="empty">👋 Welcome! Send your first study doubt.</div>';
+  if(wasAtBottom)scrollLatest(false);
  }
  async function loadHistory(){
   const result=await request("ai-fast-history","");
