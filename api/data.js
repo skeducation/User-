@@ -10,6 +10,44 @@ import { guard } from '../lib/bot.js';
 import { verifyIdToken, allowedUid, dbGet, dbSet, dbDel, dbGetEtag, dbPutIfMatch } from '../lib/fb.js';
 import { clientIp, isVpnIp } from '../lib/core.js';
 
+
+async function configEndpoint(req, res) {
+  if (req.method !== 'GET') return res.status(405).json({ ok: false });
+  const h = req.headers || {};
+  const host = String(h.host || '').toLowerCase().split(':')[0];
+  const allowed = new Set(['himapps000122.vercel.app','user-study-him.vercel.app','user-git-main-study-him.vercel.app','himtb-qds62zwjk-study-him.vercel.app']);
+  if (!allowed.has(host)) return res.status(403).json({ ok: false });
+  const dest = String(h['sec-fetch-dest'] || '').toLowerCase();
+  const site = String(h['sec-fetch-site'] || '').toLowerCase();
+  const origin = String(h.origin || '').toLowerCase();
+  const referer = String(h.referer || '').toLowerCase();
+  const sameOrigin = origin === 'https://' + host || referer.startsWith('https://' + host + '/') || referer === 'https://' + host;
+  if (dest === 'document' || (dest !== 'script' && !sameOrigin && site !== 'same-origin')) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(403).json({ ok: false, error: 'forbidden' });
+  }
+  if (!guard(req, res, { name: 'config', limit: 30 })) return;
+  const e = process.env, pick = name => typeof e[name] === 'string' ? e[name].trim() : '';
+  const c = Object.freeze({
+    apiKey: pick('FIREBASE_API_KEY'),
+    authDomain: 'himapp-75346.firebaseapp.com',
+    databaseURL: pick('FIREBASE_DATABASE_URL'),
+    projectId: pick('FIREBASE_PROJECT_ID'),
+    storageBucket: pick('FIREBASE_STORAGE_BUCKET'),
+    messagingSenderId: pick('FIREBASE_MESSAGING_SENDER_ID'),
+    appId: pick('FIREBASE_APP_ID'),
+    googleClientId: pick('GOOGLE_CLIENT_ID')
+  });
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  return res.status(200).send('window.__HIM_CONFIG=' + JSON.stringify(c) + ';');
+}
+
 const OK = { apks: 1, banners: 1, testMeta: 1, testSeries: 1, testQs: 1, socialLinks: 1, zoneContent: 1 };
 
 // Never send these kinds of fields to the browser. They are not needed by the
@@ -184,6 +222,7 @@ export default async function handler(req, res) {
   if (!['GET', 'HEAD', 'POST'].includes(req.method)) return res.status(405).json({ ok: false });
 
   const p = String((req.query && req.query.p) || '');
+  if (p === 'config') return configEndpoint(req, res);
   const isMaintenance = p === 'maintenance';
   const isPublicBanners = req.method === 'GET' && p === 'banners';
   const isPublicZoneContent = req.method === 'GET' && p === 'zoneContent';
