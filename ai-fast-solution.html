@@ -152,10 +152,18 @@ document.addEventListener("DOMContentLoaded",async function(){
   scrollLatest(false);
   setTimeout(()=>scrollLatest(false),180);
  }
+ function wantsImageGeneration(text){
+  const value=String(text||"").toLowerCase();
+  const imageWords=/(?:thumbnail|poster|banner|logo|cover photo|wallpaper|illustration|image|picture|photo|चित्र|थंबनेल|पोस्टर|बैनर|लोगो|तस्वीर|फोटो|इमेज)/i.test(value);
+  const createWords=/(?:bana(?:o|na| do| dena)?|banao|बना(?:ओ|ना| दो| दीजिए)?|create|generate|draw|design|make|render|तैयार करो|बनाकर दो|बनाइए)/i.test(value);
+  const editWords=/(?:edit|modify|change|replace|remove background|background hata|badal|संपादित|बदल|हटा दो|बैकग्राउंड)/i.test(value);
+  return (imageWords&&createWords)||(!!pendingImageUrl&&editWords&&imageWords);
+ }
  async function send(){
   if(listening&&recognition){try{recognition.stop();}catch(e){}}
   const message=input.value.trim();
   if((!message&&!pendingImageUrl)||busy)return;
+  if(wantsImageGeneration(message)){await generateImage();return;}
   busy=true;sendBtn.disabled=true;input.disabled=true;
   const status=$("aiStatus");if(status)status.textContent="AI is thinking…";
   try{
