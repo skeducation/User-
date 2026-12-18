@@ -740,7 +740,6 @@ const setSocialLinks=v=>socialIds.forEach(([id,key])=>{const e=document.getEleme
 document.querySelector(".community-shortcuts")?.addEventListener("click",e=>{const a=e.target.closest('a[aria-disabled="true"]');if(a)e.preventDefault();});
 Promise.resolve().then(()=>window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():Promise.reject(new Error("HIMData unavailable"))).then(setSocialLinks).catch(e=>{console.warn("Community links unavailable:",e);setSocialLinks({});});
 idle(watchBlocked,2000);
-const zoneModal=document.getElementById("zoneModal"),zoneList=document.getElementById("zoneServerList");
 let zoneContent={};
 const zonePage=document.getElementById("zonePage"),zoneList=document.getElementById("zoneServerList"),mainContent=document.querySelector("main.content");
 let activeZone="";
