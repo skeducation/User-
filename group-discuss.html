@@ -68,7 +68,8 @@ document.addEventListener("DOMContentLoaded",async function(){
  function tagFor(id){return roleMap[id]||""}
  let olderGroupMessages={},liveGroupMessages={},hasOlderGroup=true,loadingOlderGroup=false;
  function renderData(){
-  const box=$("groupMessages"),near=box.scrollHeight-box.scrollTop-box.clientHeight<130||box.querySelector(".empty");
+  const box=$("groupMessages"),wasAtBottom=box.querySelector(".empty")||box.scrollHeight-box.scrollTop-box.clientHeight<180,previousTop=box.scrollTop,firstRender=!box.dataset.chatRendered;
+  box.dataset.chatRendered="1";
   const merged=Object.assign({},olderGroupMessages,liveGroupMessages);
   const rows=Object.entries(merged).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
   let html=rows.length>=100&&hasOlderGroup?'<button type="button" id="loadOlderGroup" class="mini secondary" style="display:block;margin:4px auto 12px">Load older messages</button>':"";
@@ -82,7 +83,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   }).join("")||'<div class="empty">No messages yet. Start the discussion 👋</div>';
   box.innerHTML=html;
   const older=$("loadOlderGroup");if(older)older.onclick=loadOlderGroupMessages;
-  if(near)box.scrollTop=box.scrollHeight;
+  requestAnimationFrame(()=>{if(wasAtBottom||firstRender)box.scrollTop=box.scrollHeight;else box.scrollTop=previousTop;});
  }
  function render(snapshot){liveGroupMessages=snapshot.val()||{};renderData()}
  async function loadOlderGroupMessages(){
