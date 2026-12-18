@@ -55,6 +55,7 @@
 </div>
 <div id="toast"></div>
 <script>
+ window.jumpToChatComposer=function(id){const input=document.getElementById(id);if(!input)return;input.scrollIntoView({behavior:"smooth",block:"center"});try{input.focus({preventScroll:true})}catch(e){input.focus()} };
 window.jumpChatToBottom=function(id){const box=document.getElementById(id);if(!box)return;const go=()=>box.scrollTo({top:box.scrollHeight,behavior:"smooth"});go();requestAnimationFrame(go);};
 document.addEventListener("DOMContentLoaded",async function(){
  if(typeof requireApp==="function"&&!requireApp())return;
@@ -66,7 +67,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    return;
  }
  const $=id=>document.getElementById(id),uid=himAuth.currentUser.uid,name=getUserName()||"User";
- $("groupJumpBottom").onclick=()=>window.jumpChatToBottom("groupMessages");
+ $("groupJumpBottom").onclick=()=>window.jumpToChatComposer("groupText");
  const root=testDb.ref("group_discuss"),messages=root.child("messages"),roles=root.child("roles");
  let myRole="",pendingPhoto=null,roleMap={},publicProfiles={};
  const escText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
