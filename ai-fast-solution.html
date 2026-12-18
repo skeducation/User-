@@ -29,6 +29,7 @@
 .ai-fast-page .bubble .ai-download{display:inline-block;margin-top:8px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;color:#1685ff;background:var(--surface2);text-decoration:none;font-size:12px;font-weight:700;cursor:pointer}.ai-fast-page .chat-compose input{min-width:0}
 .ai-fast-page .chat-compose button:disabled{opacity:.55}
 .ai-fast-page .chat-compose{display:flex;align-items:center;gap:6px;padding:8px 10px}.ai-fast-page .chat-compose input{flex:1;min-width:0}.ai-voice-btn{flex:0 0 auto;min-width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--text);font-size:17px;cursor:pointer}.ai-voice-btn.active{background:#d93025;color:#fff;border-color:#d93025}.ai-voice-btn:disabled{opacity:.45}.ai-speak-message{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:5px 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);color:var(--text);font-size:11px;cursor:pointer}.ai-fast-page .chat-compose .primary{flex:0 0 42px}
+.ai-mic-permission{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(0,0,0,.62);backdrop-filter:blur(5px)}.ai-mic-permission[hidden]{display:none!important}.ai-mic-permission-card{width:min(100%,360px);padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)}.ai-mic-permission-card h3{margin:0 0 10px;font-size:18px}.ai-mic-permission-card p{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.5}.ai-mic-permission-actions{display:flex;gap:10px}.ai-mic-permission-actions button{flex:1;min-height:42px;border:1px solid var(--line);border-radius:11px;font-weight:700;cursor:pointer}.ai-mic-permission-actions #aiMicAllow{background:var(--primary,#1769e0);color:#fff}
 @media(max-width:600px){.ai-fast-page{height:calc(100dvh - 62px - 76px);border-radius:0;border-left:0;border-right:0}.ai-fast-page .chat-compose{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
 
 /* AI chat uses the full screen without the global bottom navigation. */
@@ -56,6 +57,7 @@ body .app>.topbar{flex:0 0 auto}
  <div class="messages" id="aiMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:46px;width:65%"></div><div class="skel" style="height:46px;width:52%;margin-left:auto"></div></div></div>
  <button type="button" class="jump-bottom" id="aiJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
  <div class="ai-tools"><input id="aiPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="aiPhotoBtn" class="ai-tool-btn">📎 Gallery photo</button><button type="button" id="aiGenerateBtn" class="ai-tool-btn">🎨 Generate / Edit</button><span id="aiPhotoStatus" aria-live="polite">Photo choose karke command likhein, phir Send dabayein.</span></div>
+ <div id="aiMicPermission" class="ai-mic-permission" hidden role="dialog" aria-modal="true" aria-labelledby="aiMicPermissionTitle"><div class="ai-mic-permission-card"><h3 id="aiMicPermissionTitle">🎙️ Allow microphone access?</h3><p>Voice se sawal bolne ke liye HIM APP ko microphone permission chahiye. Allow dabane par Android ka permission prompt khulega.</p><div class="ai-mic-permission-actions"><button type="button" id="aiMicCancel">Not now</button><button type="button" id="aiMicAllow">Allow</button></div></div></div>
  <div class="chat-compose">
   <button type="button" class="ai-voice-btn" id="aiMicBtn" aria-label="Speak your question" title="Speak your question">🎙️</button>
   <input id="aiText" type="text" placeholder="Ask anything or describe an image…" autocomplete="off" maxlength="2000">
@@ -78,6 +80,8 @@ document.addEventListener("DOMContentLoaded",async function(){
  if(!himAuth||!himAuth.currentUser){document.getElementById("aiMessages").innerHTML='<div class="empty">Login session is still connecting. Please reload once.</div>';return;}
  const $=id=>document.getElementById(id),box=$("aiMessages"),input=$("aiText"),sendBtn=$("aiSend");
  const micBtn=$("aiMicBtn"),voiceToggle=$("aiVoiceToggle");
+ const micPermissionDialog=$("aiMicPermission"),micAllow=$("aiMicAllow"),micCancel=$("aiMicCancel");
+ let microphoneGranted=false;try{microphoneGranted=localStorage.getItem("himAiMicAllowed")==="1";}catch(e){}
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  const SpeechUtterance=window.SpeechSynthesisUtterance||window.webkitSpeechSynthesisUtterance;
  const canSpeak=!!(window.speechSynthesis&&SpeechUtterance);
@@ -100,20 +104,28 @@ document.addEventListener("DOMContentLoaded",async function(){
   recognition.onresult=e=>{let finalText="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part;}if(finalText)input.value=(input.value.trim()?input.value.trim()+" ":"")+finalText;else if(interim)input.placeholder=interim;};
   recognition.onerror=e=>{const st=$("aiStatus");if(st)st.textContent=e.error==="not-allowed"?"Microphone permission denied":"Voice input unavailable";if(typeof toast==="function"&&e.error!=="no-speech")toast("Mic error: "+e.error,"error");};
   recognition.onend=()=>{listening=false;micBtn.classList.remove("active");micBtn.textContent="🎙️";micBtn.title="Speak your question";input.placeholder="Ask anything or describe an image…";const st=$("aiStatus");if(st&&st.textContent==="Listening… boliye")st.textContent="Ready for your question";};
-  micBtn.onclick=async()=>{
-   if(listening){try{recognition.stop();}catch(e){}return;}
-   if(!window.isSecureContext){if(typeof toast==="function")toast("Mic ke liye secure HTTPS page zaroori hai. HIM APP ko Chrome mein kholkar try karein.","error");return;}
-   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){if(typeof toast==="function")toast("Is browser mein microphone permission API available nahi hai. Chrome mein kholein.","error");return;}
+  async function startMicCapture(){
+   if(!window.isSecureContext){if(typeof toast==="function")toast("Mic ke liye secure HTTPS page zaroori hai.","error");return;}
+   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){if(typeof toast==="function")toast("Is app browser mein microphone permission API available nahi hai.","error");return;}
    micBtn.disabled=true;
    try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});
     stream.getTracks().forEach(track=>track.stop());
+    microphoneGranted=true;try{localStorage.setItem("himAiMicAllowed","1");}catch(e){}
     recognition.start();
    }catch(error){
     const denied=error&&(error.name==="NotAllowedError"||error.name==="PermissionDeniedError"||error.name==="SecurityError");
-    if(typeof toast==="function")toast(denied?"Microphone permission blocked hai. Android Settings > Apps > HIM APP/Chrome > Permissions > Microphone ko Allow karein; Chrome site settings mein bhi Microphone Allow karein.":"Microphone start nahi hua: "+(error.message||error.name),"error");
+    if(denied){microphoneGranted=false;try{localStorage.removeItem("himAiMicAllowed");}catch(e){}}
+    if(typeof toast==="function")toast(denied?"Microphone permission allow nahi hui. Android Settings mein HIM APP/Chrome ka Microphone permission Allow karein.":"Microphone start nahi hua: "+(error.message||error.name),"error");
    }finally{micBtn.disabled=false;}
+  }
+  micBtn.onclick=()=>{
+   if(listening){try{recognition.stop();}catch(e){}return;}
+   if(microphoneGranted){startMicCapture();return;}
+   micPermissionDialog.hidden=false;
   };
+  micAllow.onclick=()=>{micPermissionDialog.hidden=true;startMicCapture();};
+  micCancel.onclick=()=>{micPermissionDialog.hidden=true;};
  }
  voiceToggle.onclick=()=>{autoSpeak=!autoSpeak;voiceToggle.textContent=autoSpeak?"🔊":"🔇";voiceToggle.classList.toggle("active",autoSpeak);voiceToggle.title="Auto-speak AI replies: "+(autoSpeak?"on":"off");voiceToggle.setAttribute("aria-label","Auto-speak AI replies "+(autoSpeak?"on":"off"));if(!autoSpeak&&window.speechSynthesis)window.speechSynthesis.cancel();};
  $("aiJumpBottom").onclick=()=>{box.scrollTo({top:box.scrollHeight,behavior:"smooth"});requestAnimationFrame(()=>box.scrollTo({top:box.scrollHeight,behavior:"smooth"}));};
