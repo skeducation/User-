@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v65-static-swr";
+const CACHE = "him-app-v66-fast-nav-swr";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "maintenance.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "access-choice.html", "vip-access.html", "ts.js", "quiz-parser.js",
   "style.css", "silky-theme.css", "data.js", "him.js", "nav.js", "theme-picker.js", "manifest.json",
@@ -57,16 +57,22 @@ self.addEventListener("fetch", event => {
   }
 
   if (isHTML) {
-    // Network-first: never boot an old cached HTML/JS/CSS bundle after a deploy.
-    event.respondWith(
-      timeoutFetch(req, 2500).then(r => {
-        if (r && r.status === 200) {
-          const cp = r.clone();
-          caches.open(CACHE).then(c => c.put(req, cp));
-        }
+    // Fast navigation: serve the last successful page immediately, then refresh
+    // its cache in the background. Live/auth-sensitive routes are handled above.
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE);
+      const cached=await cache.match(req);
+      const network=fetch(req).then(r=>{
+        if(r&&r.status===200) cache.put(req,r.clone());
         return r;
-      }).catch(() => offlinePage())
-    );
+      }).catch(()=>null);
+      if(cached){
+        event.waitUntil(network);
+        return cached;
+      }
+      const fresh=await network;
+      return fresh||offlinePage();
+    })());
     return;
   }
   // static assets: stale-while-revalidate
