@@ -32,12 +32,21 @@
 /* AI chat uses the full screen without the global bottom navigation. */
 .bottom-nav{display:none!important}.ai-fast-page{height:calc(100dvh - 64px)!important;min-height:0;flex:1}
 @media(max-width:600px){.ai-fast-page{height:calc(100dvh - 62px)!important}}
+
+/* Reliable mobile chat scrolling: keep the message list as the only scrollable pane. */
+html,body{height:100%;min-height:0;overflow:hidden}
+body>.app,body .app{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+body .app>.topbar{flex:0 0 auto}
+.ai-fast-page{display:flex!important;flex-direction:column!important;flex:1 1 0!important;height:auto!important;min-height:0!important;overflow:hidden!important}
+.ai-fast-page>.messages{display:block;flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:scroll!important;overflow-x:hidden!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important}
+.ai-fast-page>.chat-compose{flex:0 0 auto!important}
+.ai-robot-icon{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--surface2);font-size:23px;flex:0 0 36px}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="topbar">
- <div class="brand"><img src="icons/him-app-icon.webp" width="36" height="36" alt="HIM APP"><div><span>AI Fast Solution</span><small id="aiStatus" style="display:block;color:var(--muted);font-size:11px">Ask your study doubts</small></div></div>
+ <div class="brand"><span class="ai-robot-icon" role="img" aria-label="AI robot">🤖</span><div><span>AI Fast Solution</span><small id="aiStatus" style="display:block;color:var(--muted);font-size:11px">Ask your study doubts</small></div></div>
  <button type="button" class="icon-btn" onclick="nav('chat.html')" aria-label="Back">←</button>
 </header>
 <main class="ai-fast-page">
@@ -116,7 +125,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    const result=await request("ai-fast",message);
    if(result.userMessage)rows[result.userMessage.id]=result.userMessage;
    if(result.aiMessage)rows[result.aiMessage.id]=result.aiMessage;
-   render();scrollLatest(true);input.value="";
+   render();input.value="";
    if(result.disabled&&status)status.textContent="AI assistant is temporarily paused";
    else if(status)status.textContent="Ready for your next doubt";
    if(result.disabled&&typeof toast==="function")toast("AI assistant is temporarily paused","error");
