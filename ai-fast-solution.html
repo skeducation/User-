@@ -94,7 +94,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   const list=Object.entries(rows).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
   box.innerHTML=list.map(([id,m])=>{
    const mine=m.sender==="user",name=mine?"You":"HIM APPS AI";
-   return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+escapeText(m.text||"")+'</div><small>'+stamp(m.timestamp)+'</small></div>';
+   return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+linkifyAiText(m.text||"")+'</div><small>'+stamp(m.timestamp)+'</small></div>';
   }).join("")||'<div class="empty">👋 Welcome! Send your first study doubt.</div>';
   scrollLatest(false);
  }
