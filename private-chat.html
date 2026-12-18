@@ -40,6 +40,9 @@ html.embed-mode .chat-compose{flex:0 0 auto;background:#fff;padding-bottom:calc(
 html.embed-mode .chat-compose input{background:#f5f7fb;color:#172033}
 html.embed-mode .bubble:not(.me){background:#f3f5f9;color:#172033;border-color:#e3e8f0}
 html.embed-mode .date-sep{background:#f5f7fb}
+
+/* Chat screen: hide the global bottom navigation and use the full available height. */
+.bottom-nav{display:none!important}.chat-page{height:calc(100dvh - 56px)!important;min-height:0;padding-bottom:0!important;flex:1}
 </style>
 <script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embed-mode");</script>
 </head>
