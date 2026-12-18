@@ -139,7 +139,7 @@ try {
   const uid = himAuth.currentUser.uid, ref = testDb.ref("chats/" + uid), msgs = document.getElementById("messages"), $ = id => document.getElementById(id);
   let reply = null, typingTimer = null, pendingPhoto = null, cache = {};
   function chatUrlFromText(value){const m=String(value||"").match(new RegExp("https?://[^\\s<>\"']+","i"));return m?safeUrl(m[0].replace(/[),.!?]+$/,"")):""}
-  function linkifyChatText(value){const escFn=typeof esc==="function"?esc:s=>String(s||"");return escFn(value||"").replace(new RegExp("https?://[^\\s<>\"']+","gi"),url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?'<a href="'+escFn(clean)+'" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;overflow-wrap:anywhere">'+url+'</a>':url})}
+  function linkifyChatText(value){const escFn=typeof esc==="function"?esc:s=>String(s||"");return escFn(value||"").replace(new RegExp("https?://[^\\s<>\"']+","gi"),url=>{const clean=safeUrl(url.replace(/[),.!?]+$/,""));return clean?'<a href="'+escFn(clean)+'" target="_blank" rel="noopener noreferrer" style="color:#1685ff;text-decoration:underline;overflow-wrap:anywhere">'+url+'</a>':url})}
 
 
   if($("replyIco") && typeof icon === "function") $("replyIco").innerHTML = icon("reply", 15);
@@ -199,13 +199,13 @@ try {
        `${imgCheck?`<img class="photo" src="${escFn(messageUrl)}" loading="lazy" decoding="async" alt="">`:""}`+
        `${videoCheck?`<video class="chat-video" src="${escFn(messageUrl)}" controls playsinline preload="metadata"></video>`:""}`+
        `<div>${linkedText}</div>`+
-       `${m.link_url&&!imgCheck&&!videoCheck?`<a href="${escFn(messageUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;font-size:11px">${escFn(m.link_title||"Open link")}</a>`:""}`+
+       `${m.link_url&&!imgCheck&&!videoCheck?`<a href="${escFn(messageUrl)}" target="_blank" rel="noopener" style="color:#1685ff;text-decoration:underline;font-size:11px">${escFn(m.link_title||"Open link")}</a>`:""}`+
        `<small>${time(m.timestamp)}${mine?(seen?" ✓✓":" ✓"):""}</small></div>`;
     });
     box.innerHTML=arr.length?html:'<div class="empty">Start a chat with the admin 👋</div>';
     const olderBtn=$("loadOlderMessages");
     if(olderBtn)olderBtn.onclick=loadOlderMessages;
-    if(wasAtBottom){const stick=()=>{box.scrollTop=box.scrollHeight;};requestAnimationFrame(()=>{stick();requestAnimationFrame(stick);});}
+    const stick=()=>{box.scrollTop=box.scrollHeight;};requestAnimationFrame(()=>{stick();requestAnimationFrame(stick);});
   }
   async function loadOlderMessages(){
     if(loadingOlderMessages||!hasOlderMessages)return;
