@@ -703,18 +703,20 @@ html[data-theme^="neon-"] .him-welcome-line i{background:linear-gradient(90deg,t
 </section><section class="zone-shortcuts" aria-label="Entertainment and games">
 <button class="zone-tile chill" type="button" data-zone-open="chill"><span class="zone-art">🍿</span><b>CHILL ZONE</b><small>Movies &amp; Entertainment</small></button>
 <button class="zone-tile game" type="button" data-zone-open="game"><span class="zone-art">🎮</span><b>GAME ZONE</b><small>Play &amp; Explore</small></button>
+<button class="zone-tile books" type="button" data-zone-open="books"><span class="zone-art">📚</span><b>BOOKS ZONE</b><small>Study &amp; Read</small></button>
 </section>
 <section class="zone-page" id="zonePage" hidden aria-live="polite">
 <div class="zone-page-head"><button class="zone-back" id="zoneBack" type="button" aria-label="Back to Free Batches">←</button><div><h2 id="zonePageTitle">CHILL ZONE</h2><p id="zonePageNote">Choose a server</p></div></div>
 <div id="zoneServerList" class="zone-server-list"></div>
 </section>
 <style>
-.zone-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0 18px}
-.zone-tile{min-width:0;min-height:128px;padding:13px 8px;border:1px solid #cbd8ee;border-radius:22px;background:linear-gradient(145deg,#f8fbff,#eaf1ff);color:#172b4d;box-shadow:0 8px 22px #263d6618,inset 0 1px 0 #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer}
-.zone-tile .zone-art{width:58px;height:58px;border-radius:17px;display:grid;place-items:center;font-size:34px;background:linear-gradient(145deg,#075bea,#743cff);box-shadow:0 5px 16px #3467dd55}
+.zone-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:4px 0 18px}
+.zone-tile{min-width:0;min-height:98px;padding:9px 5px;border:1px solid #cbd8ee;border-radius:22px;background:linear-gradient(145deg,#f8fbff,#eaf1ff);color:#172b4d;box-shadow:0 8px 22px #263d6618,inset 0 1px 0 #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+.zone-tile .zone-art{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:25px;background:linear-gradient(145deg,#075bea,#743cff);box-shadow:0 5px 16px #3467dd55}
 .zone-tile.game .zone-art{background:linear-gradient(145deg,#00a9dc,#5429d9)}
-.zone-tile b{font-size:14px;font-weight:950;letter-spacing:.3px}
-.zone-tile small{font-size:10px;color:#63738d;font-weight:700}
+.zone-tile.books .zone-art{background:linear-gradient(145deg,#0c9b73,#1764c9)}
+.zone-tile b{font-size:11px;font-weight:950;letter-spacing:.3px}
+.zone-tile small{font-size:9px;color:#63738d;font-weight:700}
 .zone-page[hidden]{display:none!important}
 .zone-page{min-height:58vh;padding:8px 0 24px}
 .zone-page-head{display:flex;align-items:center;gap:13px;margin:2px 0 20px;padding:14px;border:1px solid #d6e1f0;border-radius:20px;background:linear-gradient(145deg,#f9fbff,#eaf1ff);box-shadow:0 6px 20px #263d6612}
@@ -723,7 +725,7 @@ html[data-theme^="neon-"] .him-welcome-line i{background:linear-gradient(90deg,t
 .zone-server-list{display:grid;gap:12px}.zone-server{min-height:90px;display:flex;align-items:center;gap:13px;padding:12px;border:1px solid #dce5f1;border-radius:19px;background:#fff;color:#172033;text-decoration:none;box-shadow:0 5px 16px #1c355012}
 .zone-server img{width:68px;height:68px;flex:0 0 68px;object-fit:cover;border-radius:15px;background:#edf2fb}.zone-server .zs-meta{min-width:0;flex:1}.zone-server b{display:block;font-size:15px}.zone-server small{display:block;margin-top:4px;color:#69778c;font-size:11px;line-height:1.4}
 .zone-empty{padding:34px 12px;text-align:center;color:#758198;font-size:13px;border:1px dashed #ccd8e8;border-radius:18px;background:#f9fbff}
-.content.zone-page-active>.banner,.content.zone-page-active>.community-shortcuts,.content.zone-page-active>.zone-shortcuts,.content.zone-page-active>#search,.content.zone-page-active>#list{display:none!important}
+.content.zone-page-active>:not(#zonePage){display:none!important}
 
 .zone-server-list{display:grid;gap:10px}.zone-server{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #dce5f1;border-radius:17px;background:#fff;color:#172033;text-decoration:none;box-shadow:0 4px 13px #1c355012}
 .zone-server img{width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:13px;background:#edf2fb}.zone-server .zs-meta{min-width:0;flex:1}.zone-server b{display:block;font-size:14px}.zone-server small{display:block;margin-top:3px;color:#69778c;font-size:11px;line-height:1.4}
@@ -744,15 +746,15 @@ let zoneContent={};
 const zonePage=document.getElementById("zonePage"),zoneList=document.getElementById("zoneServerList"),mainContent=document.querySelector("main.content");
 let activeZone="";
 function renderZonePage(type){
- const title=type==="chill"?"CHILL ZONE":"GAME ZONE",rows=zoneContent[type]||{};
+ const titles={chill:"CHILL ZONE",game:"GAME ZONE",books:"BOOKS ZONE"},notes={chill:"Movies & Entertainment · Select a server",game:"Games · Select a server",books:"Books & Study · Select a server"},title=titles[type]||"ZONE",rows=zoneContent[type]||{};
  document.getElementById("zonePageTitle").textContent=title;
- document.getElementById("zonePageNote").textContent=type==="chill"?"Movies & Entertainment · Select a server":"Games · Select a server";
+ document.getElementById("zonePageNote").textContent=notes[type]||"Select a server";
  const valid=Object.entries(rows).filter(([,x])=>x&&x.active!==false&&x.name&&/^https:\/\//i.test(String(x.url||"")));
  zoneList.innerHTML=valid.length?valid.map(([id,x])=>'<a class="zone-server" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(x.image||"")+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span class="zs-meta"><b>'+esc(x.name)+'</b><small>'+esc(x.about||"Open server")+'</small></span><b aria-hidden="true">↗</b></a>').join(""):'<div class="zone-empty">Abhi koi server add nahi hua hai.</div>';
 }
 function showZone(type,addHistory=true){
  activeZone=type;renderZonePage(type);mainContent.classList.add("zone-page-active");zonePage.hidden=false;
- if(addHistory)history.pushState({himZone:type},"","#"+(type==="chill"?"chill-zone":"game-zone"));
+ if(addHistory)history.pushState({himZone:type},"","#"+type+"-zone");
  window.scrollTo({top:0,behavior:"instant"});
 }
 function showBatches(){
