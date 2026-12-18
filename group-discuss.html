@@ -49,14 +49,16 @@
 </div>
 <div id="toast"></div>
 <script>
-document.addEventListener("DOMContentLoaded",function(){
+document.addEventListener("DOMContentLoaded",async function(){
  if(typeof requireApp==="function"&&!requireApp())return;
+ try{await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,12000))]);}catch(e){}
+ if(!himAuth||!himAuth.currentUser){const box=document.getElementById("groupMessages");if(box)box.innerHTML="<div class='empty'>Login session is still connecting. Please reload once.</div>";return;}
  if(!testDb){
    const wait=window.himAuthReady||Promise.resolve();
    wait.then(function(){ if(testDb) location.reload(); else document.getElementById("groupMessages").innerHTML='<div class="empty">Chat service is not connected yet. Please try again.</div>'; }).catch(()=>{});
    return;
  }
- const $=id=>document.getElementById(id),uid=getUserId(),name=getUserName()||"User";
+ const $=id=>document.getElementById(id),uid=himAuth.currentUser.uid,name=getUserName()||"User";
  const root=testDb.ref("group_discuss"),messages=root.child("messages"),roles=root.child("roles");
  let myRole="",pendingPhoto=null,roleMap={},publicProfiles={};
  const escText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
