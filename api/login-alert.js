@@ -34,7 +34,7 @@ async function generateAiReply(user, body) {
   const imageUrl=String(source.imageUrl||"").trim();
   if(imageUrl){let parsed;try{parsed=new URL(imageUrl);}catch(e){throw new Error("Invalid image attachment URL");}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))throw new Error("Only uploaded HTTPS chat images are supported");}
   const ranked=rules.map(rule=>({rule,score:keywordScore(rule.keyword,inputText)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score);
-  let answer=ranked.length?String(ranked[0].rule.reply||"").trim():"";
+  let answer=ranked.length&&!imageUrl?String(ranked[0].rule.reply||"").trim():"";
   if(!answer){
     const groq=!!process.env.GROQ_API_KEY;
     if(imageUrl&&!groq&&!process.env.OPENAI_API_KEY)throw new Error("Photo understanding needs GROQ_API_KEY or OPENAI_API_KEY in Vercel");
