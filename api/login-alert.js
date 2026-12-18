@@ -32,7 +32,7 @@ async function generateAiReply(user, body) {
   const rules=Array.isArray(rulesRaw)?rulesRaw.filter(x=>x&&x.keyword&&x.reply):[];
   const inputText=String(source.text||"A user sent an attachment.").slice(0,1600);
   const imageUrl=String(source.imageUrl||"").trim();
-  if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>1500000)throw new Error("Image is too large. Please choose a smaller photo");}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){throw new Error("Invalid image attachment URL");}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))throw new Error("Only supported image attachments are allowed");}}
+  if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>850000)throw new Error("Image is too large. Please choose a smaller photo");}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){throw new Error("Invalid image attachment URL");}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))throw new Error("Only supported image attachments are allowed");}}
   const ranked=rules.map(rule=>({rule,score:keywordScore(rule.keyword,inputText)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score);
   let answer=ranked.length&&!imageUrl?String(ranked[0].rule.reply||"").trim():"";
   if(!answer){
@@ -95,7 +95,7 @@ export default async function handler(req, res) {
         const messageId = Date.now() + "_" + randomBytes(5).toString("hex");
         const path = "ai_fast_solution/" + user.uid + "/messages";
         const imageUrl=String(b.imageUrl||"").trim();
-        if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>1500000)return res.status(413).json({ok:false,error:"image_too_large"});}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){return res.status(400).json({ok:false,error:"invalid_image_url"});}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))return res.status(400).json({ok:false,error:"invalid_image_url"});}}
+        if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>850000)return res.status(413).json({ok:false,error:"image_too_large"});}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){return res.status(400).json({ok:false,error:"invalid_image_url"});}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))return res.status(400).json({ok:false,error:"invalid_image_url"});}}
         const userMessage = { sender: "user", text: message, ...(imageUrl?{imageUrl}:{}), timestamp: new Date().toISOString() };
         await dbSet(path + "/" + messageId, userMessage);
         const ai = await generateAiReply(user, { room: "fast", messageId });
@@ -117,7 +117,7 @@ export default async function handler(req, res) {
       if(isEdit){
         inputImage=String(b.imageUrl||"");
         const match=inputImage.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
-        if(!match||inputImage.length>1500000)return res.status(400).json({ok:false,error:"Please choose a valid compressed gallery photo first"});
+        if(!match||inputImage.length>850000)return res.status(400).json({ok:false,error:"Please choose a valid compressed gallery photo first"});
       }
       try{
         const model=isEdit?"@cf/runwayml/stable-diffusion-v1-5-img2img":"@cf/black-forest-labs/flux-1-schnell";
