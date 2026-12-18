@@ -28,6 +28,7 @@
 .ai-tools{display:flex;align-items:center;gap:8px;padding:8px 12px 0;flex:0 0 auto}.ai-tool-btn{border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--text);padding:8px 11px;font-size:12px;font-weight:750;cursor:pointer}.ai-tool-btn:disabled{opacity:.55}.ai-tools #aiPhotoStatus{font-size:10px;color:var(--muted);min-width:0;overflow-wrap:anywhere}.ai-fast-page .bubble img.ai-attachment{display:block;max-width:min(100%,320px);max-height:300px;object-fit:contain;border-radius:12px;margin-top:7px;border:1px solid var(--line)}
 .ai-fast-page .bubble .ai-download{display:inline-block;margin-top:8px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;color:#1685ff;background:var(--surface2);text-decoration:none;font-size:12px;font-weight:700;cursor:pointer}.ai-fast-page .chat-compose input{min-width:0}
 .ai-fast-page .chat-compose button:disabled{opacity:.55}
+.ai-fast-page .chat-compose{display:flex;align-items:center;gap:6px;padding:8px 10px}.ai-fast-page .chat-compose input{flex:1;min-width:0}.ai-voice-btn{flex:0 0 auto;min-width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--text);font-size:17px;cursor:pointer}.ai-voice-btn.active{background:#d93025;color:#fff;border-color:#d93025}.ai-voice-btn:disabled{opacity:.45}.ai-speak-message{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:5px 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);color:var(--text);font-size:11px;cursor:pointer}.ai-fast-page .chat-compose .primary{flex:0 0 42px}
 @media(max-width:600px){.ai-fast-page{height:calc(100dvh - 62px - 76px);border-radius:0;border-left:0;border-right:0}.ai-fast-page .chat-compose{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
 
 /* AI chat uses the full screen without the global bottom navigation. */
@@ -56,7 +57,9 @@ body .app>.topbar{flex:0 0 auto}
  <button type="button" class="jump-bottom" id="aiJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
  <div class="ai-tools"><input id="aiPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="aiPhotoBtn" class="ai-tool-btn">📎 Gallery photo</button><button type="button" id="aiGenerateBtn" class="ai-tool-btn">🎨 Generate / Edit</button><span id="aiPhotoStatus" aria-live="polite">Photo choose karke command likhein, phir Send dabayein.</span></div>
  <div class="chat-compose">
+  <button type="button" class="ai-voice-btn" id="aiMicBtn" aria-label="Speak your question" title="Speak your question">🎙️</button>
   <input id="aiText" type="text" placeholder="Ask anything or describe an image…" autocomplete="off" maxlength="2000">
+  <button type="button" class="ai-voice-btn" id="aiVoiceToggle" aria-label="Turn spoken AI replies on" title="Auto-speak AI replies: off">🔇</button>
   <button type="button" class="primary" id="aiSend" aria-label="Send">➤</button>
  </div>
 </main>
@@ -74,6 +77,29 @@ document.addEventListener("DOMContentLoaded",async function(){
  try{await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,12000))]);}catch(e){}
  if(!himAuth||!himAuth.currentUser){document.getElementById("aiMessages").innerHTML='<div class="empty">Login session is still connecting. Please reload once.</div>';return;}
  const $=id=>document.getElementById(id),box=$("aiMessages"),input=$("aiText"),sendBtn=$("aiSend");
+ const micBtn=$("aiMicBtn"),voiceToggle=$("aiVoiceToggle");
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ let recognition=null,listening=false,autoSpeak=false,lastSpokenId="";
+ function speakText(text,id){
+  if(!("speechSynthesis" in window)){if(typeof toast==="function")toast("Voice playback is not supported in this browser.","error");return;}
+  const clean=String(text||"").trim();if(!clean)return;
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(clean.slice(0,3500));
+  utterance.lang=/[\\u0900-\\u097F]/.test(clean)?"hi-IN":"en-IN";
+  utterance.rate=1;utterance.pitch=1;
+  window.speechSynthesis.speak(utterance);
+  lastSpokenId=String(id||"");
+ }
+ if(!SpeechRecognition){micBtn.disabled=true;micBtn.title="Speech input is not supported in this browser";}
+ else{
+  recognition=new SpeechRecognition();recognition.lang="hi-IN";recognition.continuous=false;recognition.interimResults=true;
+  recognition.onstart=()=>{listening=true;micBtn.classList.add("active");micBtn.textContent="⏹️";micBtn.title="Stop listening";const st=$("aiStatus");if(st)st.textContent="Listening… boliye";};
+  recognition.onresult=e=>{let finalText="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part;}if(finalText)input.value=(input.value.trim()?input.value.trim()+" ":"")+finalText;else if(interim)input.placeholder=interim;};
+  recognition.onerror=e=>{const st=$("aiStatus");if(st)st.textContent=e.error==="not-allowed"?"Microphone permission denied":"Voice input unavailable";if(typeof toast==="function"&&e.error!=="no-speech")toast("Mic error: "+e.error,"error");};
+  recognition.onend=()=>{listening=false;micBtn.classList.remove("active");micBtn.textContent="🎙️";micBtn.title="Speak your question";input.placeholder="Ask anything or describe an image…";const st=$("aiStatus");if(st&&st.textContent==="Listening… boliye")st.textContent="Ready for your question";};
+  micBtn.onclick=()=>{if(listening){recognition.stop();return;}try{recognition.start();}catch(e){if(typeof toast==="function")toast("Microphone is already starting. Please wait.","error");}};
+ }
+ voiceToggle.onclick=()=>{autoSpeak=!autoSpeak;voiceToggle.textContent=autoSpeak?"🔊":"🔇";voiceToggle.classList.toggle("active",autoSpeak);voiceToggle.title="Auto-speak AI replies: "+(autoSpeak?"on":"off");voiceToggle.setAttribute("aria-label","Auto-speak AI replies "+(autoSpeak?"on":"off"));if(!autoSpeak&&"speechSynthesis"in window)window.speechSynthesis.cancel();};
  $("aiJumpBottom").onclick=()=>{box.scrollTo({top:box.scrollHeight,behavior:"smooth"});requestAnimationFrame(()=>box.scrollTo({top:box.scrollHeight,behavior:"smooth"}));};
  const escapeText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
  const stamp=t=>{try{return new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
@@ -112,8 +138,10 @@ document.addEventListener("DOMContentLoaded",async function(){
   box.innerHTML=list.map(([id,m])=>{
    const mine=m.sender==="user",name=mine?"You":"HIM APPS AI";
    const imageUrl=m.imageUrl&&(String(m.imageUrl).startsWith("https://")||/^data:image\/(?:png|jpeg|webp);base64,/i.test(String(m.imageUrl)))?'<img class="ai-attachment" src="'+escapeText(m.imageUrl)+'" alt="Chat attachment" loading="lazy">'+(m.sender==="ai"&&m.reply_to?'<button type="button" class="ai-download" data-download-id="'+escapeText(String(m.reply_to))+'">⬇ Download to device / Gallery</button>':""):"";
-   return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+linkifyAiText(m.text||"")+imageUrl+'</div><small>'+stamp(m.timestamp)+'</small></div>';
+   const speaker=!mine?'<button type="button" class="ai-speak-message" data-speak-id="'+escapeText(String(id))+'">🔊 Listen</button>':"";
+   return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+linkifyAiText(m.text||"")+imageUrl+'</div>'+speaker+'<small>'+stamp(m.timestamp)+'</small></div>';
   }).join("")||'<div class="empty">👋 Welcome! Send your first study doubt.</div>';
+  box.querySelectorAll("[data-speak-id]").forEach(button=>{button.onclick=()=>{const item=rows[button.dataset.speakId];if(item)speakText(item.text,button.dataset.speakId);};});
   box.querySelectorAll("[data-download-id]").forEach(button=>{button.onclick=async()=>{if(button.disabled)return;button.disabled=true;button.textContent="Preparing download…";try{const token=await himAuth.currentUser.getIdToken();const response=await fetch("/api/ai-image-download?messageId="+encodeURIComponent(button.dataset.downloadId),{headers:{Authorization:"Bearer "+token}});if(!response.ok)throw new Error("Image download failed ("+response.status+")");const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);const link=document.createElement("a");link.href=objectUrl;link.download="him-apps-ai-image."+(blob.type.includes("webp")?"webp":blob.type.includes("jpeg")?"jpg":"png");document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);button.textContent="✓ Download started";}catch(error){button.textContent="⬇ Retry download";if(typeof toast==="function")toast(error.message||"Image download failed","error");}finally{button.disabled=false;}};});
   if(wasAtBottom)scrollLatest(false);
  }
@@ -125,6 +153,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   setTimeout(()=>scrollLatest(false),180);
  }
  async function send(){
+  if(listening&&recognition){try{recognition.stop();}catch(e){}}
   const message=input.value.trim();
   if((!message&&!pendingImageUrl)||busy)return;
   busy=true;sendBtn.disabled=true;input.disabled=true;
@@ -134,7 +163,9 @@ document.addEventListener("DOMContentLoaded",async function(){
    const result=await request("ai-fast",prompt,{imageUrl:pendingImageUrl||""});
    if(result.userMessage)rows[result.userMessage.id]=result.userMessage;
    if(result.aiMessage)rows[result.aiMessage.id]=result.aiMessage;
-   render();input.value="";pendingImageUrl="";photoStatus.textContent="";photoBtn.textContent="📎 Photo";
+   render();
+   if(autoSpeak&&result.aiMessage)speakText(result.aiMessage.text,result.aiMessage.id);
+   input.value="";pendingImageUrl="";photoStatus.textContent="";photoBtn.textContent="📎 Photo";
    if(result.disabled&&status)status.textContent="AI assistant is temporarily paused";
    else if(status)status.textContent="Ready for your next doubt";
    if(result.disabled&&typeof toast==="function")toast("AI assistant is temporarily paused","error");
@@ -153,6 +184,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   finally{busy=false;generateBtn.disabled=false;sendBtn.disabled=false;input.disabled=false;input.focus();}
  }
  generateBtn.onclick=generateImage;
+ window.addEventListener("beforeunload",()=>{try{recognition&&recognition.stop();if("speechSynthesis"in window)window.speechSynthesis.cancel();}catch(e){}});
  sendBtn.onclick=send;
  input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
  try{await loadHistory();}catch(e){box.innerHTML='<div class="empty">AI chat could not load. Please try again.</div>';if(typeof toast==="function")toast(e.message||"AI chat could not load","error");}
