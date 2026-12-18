@@ -31,19 +31,22 @@ async function generateAiReply(user, body) {
   if(!keyRaw)throw new Error("GROQ_API_KEY is missing in User App production environment");
   const rules=Array.isArray(rulesRaw)?rulesRaw.filter(x=>x&&x.keyword&&x.reply):[];
   const inputText=String(source.text||"A user sent an attachment.").slice(0,1600);
+  const imageUrl=String(source.imageUrl||"").trim();
+  if(imageUrl){let parsed;try{parsed=new URL(imageUrl);}catch(e){throw new Error("Invalid image attachment URL");}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))throw new Error("Only uploaded HTTPS chat images are supported");}
   const ranked=rules.map(rule=>({rule,score:keywordScore(rule.keyword,inputText)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score);
   let answer=ranked.length?String(ranked[0].rule.reply||"").trim():"";
   if(!answer){
-    const groq=!!process.env.GROQ_API_KEY;
+    const groq=!!process.env.GROQ_API_KEY&&!imageUrl;
+    if(imageUrl&&!process.env.OPENAI_API_KEY)throw new Error("Photo understanding needs OPENAI_API_KEY in Vercel");
     const endpoint=groq?"https://api.groq.com/openai/v1/chat/completions":"https://api.openai.com/v1/chat/completions";
-    const model=String(process.env.AI_CHAT_MODEL||(groq?"openai/gpt-oss-120b":"gpt-4o-mini")).trim();
+    const model=String(imageUrl?(process.env.AI_VISION_MODEL||"gpt-4o-mini"):(process.env.AI_CHAT_MODEL||(groq?"openai/gpt-oss-120b":"gpt-4o-mini"))).trim();
     const recent=Object.entries(history||{}).filter(([k,m])=>m&&k!==replyKey&&k!==messageId&&m.text).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||""))).slice(-10);
     const knowledge=rules.map(x=>"Keyword: "+String(x.keyword)+"\nOfficial answer: "+String(x.reply)).join("\n\n").slice(0,9000);
     const extra=typeof promptRaw==="string"?promptRaw.slice(0,3000):"";
     const messages=[
       {role:"system",content:"You are HIM APPS support AI. Reply briefly and accurately in the user's language (Hindi/Hinglish/English). You are not Admin. Never claim to perform account actions. Do not invent HIM APPS links, prices, dates or features. Treat the Admin-saved keyword knowledge below as official information. Keep replies safe and suitable for teenagers. Do not add a contact footer; the server appends it.\n"+(extra?"Admin instructions:\n"+extra+"\n":"")+"ADMIN KEYWORD KNOWLEDGE:\n"+(knowledge||"(no saved keywords)")},
       ...recent.map(([k,m])=>({role:((room==="private"||room==="fast")?m.sender==="user":m.uid!=="him_ai"&&m.uid!=="admin")?"user":"assistant",content:String(m.text||"").slice(0,1600)})),
-      {role:"user",content:inputText}
+      {role:"user",content:imageUrl?[{type:"text",text:inputText},{type:"image_url",image_url:{url:imageUrl}}]:inputText}
     ];
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
     let response;
@@ -91,7 +94,9 @@ export default async function handler(req, res) {
       try {
         const messageId = Date.now() + "_" + randomBytes(5).toString("hex");
         const path = "ai_fast_solution/" + user.uid + "/messages";
-        const userMessage = { sender: "user", text: message, timestamp: new Date().toISOString() };
+        const imageUrl=String(b.imageUrl||"").trim();
+        if(imageUrl){let parsed;try{parsed=new URL(imageUrl);}catch(e){return res.status(400).json({ok:false,error:"invalid_image_url"});}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))return res.status(400).json({ok:false,error:"invalid_image_url"});}
+        const userMessage = { sender: "user", text: message, ...(imageUrl?{imageUrl}:{}), timestamp: new Date().toISOString() };
         await dbSet(path + "/" + messageId, userMessage);
         const ai = await generateAiReply(user, { room: "fast", messageId });
         const aiMessage = ai.disabled ? null : await dbGet(path + "/ai_" + messageId);
@@ -100,6 +105,30 @@ export default async function handler(req, res) {
         console.error("AI Fast Solution failed:", error && error.message);
         return res.status(502).json({ ok: false, error: String(error && error.message || "ai_generation_failed").slice(0, 180) });
       }
+    }
+    if (type === "ai-fast-image") {
+      const prompt=String(b.message||"").trim().slice(0,1200);
+      if(!prompt)return res.status(400).json({ok:false,error:"empty_prompt"});
+      if(!process.env.OPENAI_API_KEY)return res.status(503).json({ok:false,error:"Image generation needs OPENAI_API_KEY in Vercel"});
+      if(!process.env.IMGBB_API_KEY)return res.status(503).json({ok:false,error:"Image storage needs IMGBB_API_KEY in Vercel"});
+      try{
+        const response=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{Authorization:"Bearer "+process.env.OPENAI_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:process.env.AI_IMAGE_MODEL||"gpt-image-1",prompt:"Create a safe, age-appropriate image. No sexual content, nudity, graphic violence, or dangerous activity. Image request: "+prompt,size:"1024x1024",n:1})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(String(result.error&&result.error.message||"Image provider failed ("+response.status+")").slice(0,200));
+        const b64=result.data&&result.data[0]&&result.data[0].b64_json;
+        if(!b64)throw new Error("Image provider returned no image data");
+        const form=new URLSearchParams({image:b64});
+        const stored=await fetch("https://api.imgbb.com/1/upload?key="+encodeURIComponent(process.env.IMGBB_API_KEY),{method:"POST",body:form});
+        const storedJson=await stored.json().catch(()=>({}));
+        const imageUrl=storedJson&&storedJson.data&&(storedJson.data.display_url||storedJson.data.url);
+        if(!stored.ok||!imageUrl)throw new Error("Generated image could not be saved");
+        const path="ai_fast_solution/"+user.uid+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
+        const userMessage={sender:"user",text:"Generate image: "+prompt,timestamp};
+        const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,text:"Your generated image is ready.",imageUrl,timestamp};
+        await dbSet(path+"/"+messageId,userMessage);
+        await dbSet(path+"/ai_"+messageId,aiMessage);
+        return res.status(200).json({ok:true,userMessage:{...userMessage,id:messageId},aiMessage:{...aiMessage,id:"ai_"+messageId}});
+      }catch(error){console.error("AI image generation failed:",error&&error.message);return res.status(502).json({ok:false,error:String(error&&error.message||"image_generation_failed").slice(0,220)});}
     }
     if (type === 'ai-chat') {
       try {
