@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v66-fast-nav-swr";
+const CACHE = "him-app-v67-instant-refresh";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "maintenance.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "test-series.html", "test-play.html", "access-choice.html", "vip-access.html", "ts.js", "quiz-parser.js",
   "style.css", "silky-theme.css", "data.js", "him.js", "nav.js", "theme-picker.js", "manifest.json",
@@ -51,7 +51,7 @@ self.addEventListener("fetch", event => {
 
   // Access-choice must never fall back to an old cached page.
   // These pages contain live access/block state and must always come from the current deployment.
-  if (url.pathname === "/access-choice.html" || url.pathname === "/profile.html") {
+  if (url.pathname === "/access-choice.html") {
     event.respondWith(fetch(req, { cache: "no-store" }));
     return;
   }
