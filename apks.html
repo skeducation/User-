@@ -1236,7 +1236,7 @@ document.addEventListener("DOMContentLoaded",function(){
       await refreshProgress();
       const allRequiredDone=names.every(p=>done[p])&&(!telegramRequired||telegramVerified);
       // Never unlock protected content while any required community step is incomplete.
-      const shouldShow=!allRequiredDone||dismissedVersion===null||reminderVersion>dismissedVersion;
+      const shouldShow=reminderVersion>0&&dismissedVersion!==reminderVersion;
       showGate(shouldShow);
       if(shouldShow&&allRequiredDone)update();
       releasePending();
