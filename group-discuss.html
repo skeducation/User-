@@ -38,7 +38,7 @@
 <div class="group-page">
  <div class="group-note">One shared group · Everyone can read messages · Last 100 messages load first</div>
  <div class="messages" id="groupMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:48px;width:60%"></div><div class="skel" style="height:48px;width:50%;margin-left:auto"></div></div></div>
- 
+ <button type="button" class="jump-bottom" id="groupJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
  <div class="photo-pending" id="groupPhotoPending" style="display:none;padding:8px 12px;background:var(--surface2);align-items:center;justify-content:space-between"><span id="groupPhotoName">Photo selected</span><button type="button" id="groupPhotoCancel">×</button></div>
  <div class="chat-compose">
   <button type="button" class="icon-btn" id="groupPhotoBtn" aria-label="Attach photo">📷</button>
@@ -66,6 +66,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    return;
  }
  const $=id=>document.getElementById(id),uid=himAuth.currentUser.uid,name=getUserName()||"User";
+ $("groupJumpBottom").onclick=()=>window.jumpChatToBottom("groupMessages");
  const root=testDb.ref("group_discuss"),messages=root.child("messages"),roles=root.child("roles");
  let myRole="",pendingPhoto=null,roleMap={},publicProfiles={};
  const escText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
@@ -90,7 +91,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   }).join("")||'<div class="empty">No messages yet. Start the discussion 👋</div>';
   box.innerHTML=html;
   const older=$("loadOlderGroup");if(older)older.onclick=loadOlderGroupMessages;
-  requestAnimationFrame(()=>{if(wasAtBottom||firstRender){box.scrollTop=box.scrollHeight;if(firstRender){requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;setTimeout(()=>{box.scrollTop=box.scrollHeight;},180);});}}else box.scrollTop=previousTop;});
+  requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;});});
  }
  function render(snapshot){liveGroupMessages=snapshot.val()||{};renderData()}
  async function loadOlderGroupMessages(){
