@@ -22,6 +22,7 @@
 .group-photo{display:block;max-width:min(260px,70vw);max-height:280px;border-radius:10px;margin:5px 0}
 .group-note{padding:8px 12px;color:var(--muted);font-size:11px;text-align:center;border-bottom:1px solid var(--line)}
 @media(max-width:600px){.group-page{height:calc(100dvh - 62px - 58px);border-radius:0;border-left:0;border-right:0}.group-page .chat-compose{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
+ .group-page{position:relative}.group-page .jump-bottom{position:absolute;right:14px;bottom:70px;z-index:20;width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--brand1);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:21px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer}.group-page .jump-bottom:active{transform:scale(.94)}
 </style>
 </head>
 <body>
@@ -33,6 +34,7 @@
 <div class="group-page">
  <div class="group-note">One shared group · Everyone can read messages · Last 100 messages load first</div>
  <div class="messages" id="groupMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:48px;width:60%"></div><div class="skel" style="height:48px;width:50%;margin-left:auto"></div></div></div>
+ <button type="button" class="jump-bottom" aria-label="Jump to latest message" title="Latest messages" onclick="jumpChatToBottom('groupMessages')">⬇️</button>
  <div class="photo-pending" id="groupPhotoPending" style="display:none;padding:8px 12px;background:var(--surface2);align-items:center;justify-content:space-between"><span id="groupPhotoName">Photo selected</span><button type="button" id="groupPhotoCancel">×</button></div>
  <div class="chat-compose">
   <button type="button" class="icon-btn" id="groupPhotoBtn" aria-label="Attach photo">📷</button>
@@ -49,6 +51,7 @@
 </div>
 <div id="toast"></div>
 <script>
+window.jumpChatToBottom=function(id){const box=document.getElementById(id);if(box)box.scrollTo({top:box.scrollHeight,behavior:"smooth"});};
 document.addEventListener("DOMContentLoaded",async function(){
  if(typeof requireApp==="function"&&!requireApp())return;
  try{await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,12000))]);}catch(e){}
