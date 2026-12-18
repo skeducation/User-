@@ -1,4 +1,5 @@
 import { guard } from './_lib/bot.js';
+import { randomBytes } from 'node:crypto';
 import { clientIp, isVpnIp, pushAdminAlert, pushAllUserAlert, tg } from './_lib/core.js';
 import { verifyIdToken, dbGet, dbSet, dbPatch } from './_lib/fb.js';
 
@@ -14,10 +15,10 @@ function keywordScore(keyword, input) {
   return 100+k.split(" ").length;
 }
 async function generateAiReply(user, body) {
-  const room=body.room==="group"?"group":"private";
+  const room=body.room==="group"?"group":(body.room==="fast"?"fast":"private");
   const messageId=String(body.messageId||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,160);
   if(!messageId)return{ok:false,error:"bad_message"};
-  const path=room==="group"?"group_discuss/messages":"chats/"+user.uid+"/messages";
+  const path=room==="group"?"group_discuss/messages":(room==="fast"?"ai_fast_solution/"+user.uid+"/messages":"chats/"+user.uid+"/messages");
   const source=await dbGet(path+"/"+messageId);
   if(!source||(room==="group"?source.uid!==user.uid:source.sender!=="user"))return{ok:false,error:"message_not_owned"};
   const replyKey="ai_"+messageId;
@@ -41,7 +42,7 @@ async function generateAiReply(user, body) {
     const extra=typeof promptRaw==="string"?promptRaw.slice(0,3000):"";
     const messages=[
       {role:"system",content:"You are HIM APPS support AI. Reply briefly and accurately in the user's language (Hindi/Hinglish/English). You are not Admin. Never claim to perform account actions. Do not invent HIM APPS links, prices, dates or features. Treat the Admin-saved keyword knowledge below as official information. Keep replies safe and suitable for teenagers. Do not add a contact footer; the server appends it.\n"+(extra?"Admin instructions:\n"+extra+"\n":"")+"ADMIN KEYWORD KNOWLEDGE:\n"+(knowledge||"(no saved keywords)")},
-      ...recent.map(([k,m])=>({role:(room==="private"?m.sender==="user":m.uid!=="him_ai"&&m.uid!=="admin")?"user":"assistant",content:String(m.text||"").slice(0,1600)})),
+      ...recent.map(([k,m])=>({role:((room==="private"||room==="fast")?m.sender==="user":m.uid!=="him_ai"&&m.uid!=="admin")?"user":"assistant",content:String(m.text||"").slice(0,1600)})),
       {role:"user",content:inputText}
     ];
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
@@ -54,7 +55,7 @@ async function generateAiReply(user, body) {
   }
   if(!answer){const fallback=stateRaw&&typeof stateRaw.defaultReply==="string"?stateRaw.defaultReply.trim():"";answer=fallback;}
   if(!answer)throw new Error("AI returned an empty answer and no default reply is configured");
-  const timestamp=new Date().toISOString(),footer="\n\n— HIM APPS AI\n📩 Contact Admin: https://t.me/HIMAPPS";
+  const timestamp=new Date().toISOString(),footer=room==="fast"?"\n\n— HIM APPS AI":"\n\n— HIM APPS AI\n📩 Contact Admin: https://t.me/HIMAPPS";
   const record=room==="group"
     ?{uid:"him_ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:answer.slice(0,2600)+footer,timestamp,kind:"text"}
     :{sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:answer.slice(0,2600)+footer,timestamp};
@@ -75,6 +76,21 @@ export default async function handler(req, res) {
     const name = String(account.name || user.email || 'User').slice(0, 60);
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     const type = String(b.type || 'login');
+    if (type === "ai-fast-history") {
+      const messages = await dbGet("ai_fast_solution/" + user.uid + "/messages");
+      return res.status(200).json({ ok: true, messages: messages || {} });
+    }
+    if (type === "ai-fast") {
+      const message = String(b.message || "").trim().slice(0, 2000);
+      if (!message) return res.status(400).json({ ok: false, error: "empty_message" });
+      const messageId = Date.now() + "_" + randomBytes(5).toString("hex");
+      const path = "ai_fast_solution/" + user.uid + "/messages";
+      const userMessage = { sender: "user", text: message, timestamp: new Date().toISOString() };
+      await dbSet(path + "/" + messageId, userMessage);
+      const ai = await generateAiReply(user, { room: "fast", messageId });
+      const aiMessage = ai.disabled ? null : await dbGet(path + "/ai_" + messageId);
+      return res.status(200).json({ ok: true, userMessage: { ...userMessage, id: messageId }, aiMessage: aiMessage ? { ...aiMessage, id: "ai_" + messageId } : null, disabled: !!ai.disabled });
+    }
     if (type === 'ai-chat') {
       try {
         const ai = await generateAiReply(user, b);
