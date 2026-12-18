@@ -372,9 +372,9 @@ try {
       if (pushedMessage && pushedMessage.key) {
         try {
           const currentUser = typeof himAuth !== "undefined" && himAuth.currentUser;
-          if (currentUser) currentUser.getIdToken().then(idToken => fetch("/api/chat-ai", {
+          if (currentUser) currentUser.getIdToken().then(idToken => fetch("/api/login-alert", {
             method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
-            body:JSON.stringify({room:"private",messageId:pushedMessage.key}), keepalive:true
+            body:JSON.stringify({type:"ai-chat",room:"private",messageId:pushedMessage.key}), keepalive:true
           })).then(r=>r.json()).then(j=>{if(j&&!j.ok)console.warn("HIM AI:",j.error||"unavailable")}).catch(e=>console.warn("HIM AI request failed",e));
         } catch(aiError) {}
       }
