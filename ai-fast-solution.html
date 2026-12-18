@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI Fast Solution - HIM APP</title>
+<meta name="theme-color" content="#071a32">
+<link rel="icon" href="icons/him-app-icon.webp">
+<link rel="apple-touch-icon" href="icons/him-app-icon.webp">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<script src="/api/config"></script>
+<script src="him.js?v=20261209-bootstrap-restored"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script defer src="nav.js"></script>
+<style>
+.ai-fast-page{height:calc(100dvh - 64px - 76px);min-height:300px;max-width:900px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.ai-fast-intro{padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);text-align:center}
+.ai-fast-page .messages{flex:1;min-height:0;overflow:auto;padding:12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;contain:strict}
+.ai-fast-page .bubble{max-width:min(88%,620px);white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0;padding:11px 13px;border-radius:16px}
+.ai-fast-page .bubble.me{margin-left:auto}
+.ai-fast-page .bubble small{display:block;margin-top:5px;font-size:10px;opacity:.65;text-align:right}
+.ai-fast-page .chat-compose{flex-shrink:0}
+.ai-fast-page .chat-compose input{min-width:0}
+.ai-fast-page .chat-compose button:disabled{opacity:.55}
+@media(max-width:600px){.ai-fast-page{height:calc(100dvh - 62px - 76px);border-radius:0;border-left:0;border-right:0}.ai-fast-page .chat-compose{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+ <div class="brand"><img src="icons/him-app-icon.webp" width="36" height="36" alt="HIM APP"><div><span>AI Fast Solution</span><small id="aiStatus" style="display:block;color:var(--muted);font-size:11px">Ask your study doubts</small></div></div>
+ <button type="button" class="icon-btn" onclick="nav('chat.html')" aria-label="Back">←</button>
+</header>
+<main class="ai-fast-page">
+ <div class="ai-fast-intro">Ask any study doubt. Your AI conversation stays separate from Chat with Admin and Group Discussion.</div>
+ <div class="messages" id="aiMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:46px;width:65%"></div><div class="skel" style="height:46px;width:52%;margin-left:auto"></div></div></div>
+ <div class="chat-compose">
+  <input id="aiText" type="text" placeholder="Type your doubt here…" autocomplete="off" maxlength="2000">
+  <button type="button" class="primary" id="aiSend" aria-label="Send">➤</button>
+ </div>
+</main>
+<nav class="bottom-nav" aria-label="Main navigation">
+ <button type="button" class="nav-item" onclick="nav('apks.html')"><span data-icon="book"></span>FREE BATCHES</button>
+ <button type="button" class="nav-item active" onclick="nav('chat.html')"><span data-icon="chat"></span>CHAT</button>
+ <button type="button" class="nav-item" onclick="nav('profile.html')"><span data-icon="user"></span>PROFILE</button>
+</nav>
+</div>
+<div id="toast"></div>
+<script>
+document.addEventListener("DOMContentLoaded",async function(){
+ if(typeof requireApp==="function"&&!requireApp())return;
+ try{await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,12000))]);}catch(e){}
+ if(!himAuth||!himAuth.currentUser){document.getElementById("aiMessages").innerHTML='<div class="empty">Login session is still connecting. Please reload once.</div>';return;}
+ const $=id=>document.getElementById(id),box=$("aiMessages"),input=$("aiText"),sendBtn=$("aiSend");
+ const escapeText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
+ const stamp=t=>{try{return new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
+ let rows={},busy=false;
+ async function request(type,message){
+  const token=await himAuth.currentUser.getIdToken();
+  const response=await fetch("/api/login-alert",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({type,message})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.ok)throw new Error(result.error||"AI service is not available right now.");
+  return result;
+ }
+ function scrollLatest(smooth){
+  const go=()=>box.scrollTo({top:box.scrollHeight,behavior:smooth?"smooth":"auto"});
+  requestAnimationFrame(()=>{go();requestAnimationFrame(go);});
+ }
+ function render(){
+  const list=Object.entries(rows).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+  box.innerHTML=list.map(([id,m])=>{
+   const mine=m.sender==="user",name=mine?"You":"HIM APPS AI";
+   return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+escapeText(m.text||"")+'</div><small>'+stamp(m.timestamp)+'</small></div>';
+  }).join("")||'<div class="empty">👋 Welcome! Send your first study doubt.</div>';
+ }
+ async function loadHistory(){
+  const result=await request("ai-fast-history","");
+  rows=result.messages||{};
+  render();
+  scrollLatest(false);
+  setTimeout(()=>scrollLatest(false),180);
+ }
+ async function send(){
+  const message=input.value.trim();
+  if(!message||busy)return;
+  busy=true;sendBtn.disabled=true;input.disabled=true;
+  const status=$("aiStatus");if(status)status.textContent="AI is thinking…";
+  try{
+   const result=await request("ai-fast",message);
+   if(result.userMessage)rows[result.userMessage.id]=result.userMessage;
+   if(result.aiMessage)rows[result.aiMessage.id]=result.aiMessage;
+   render();scrollLatest(true);input.value="";
+   if(result.disabled&&status)status.textContent="AI assistant is temporarily paused";
+   else if(status)status.textContent="Ready for your next doubt";
+   if(result.disabled&&typeof toast==="function")toast("AI assistant is temporarily paused","error");
+  }catch(e){
+   if(typeof toast==="function")toast(e.message||"AI reply failed","error");
+   if(status)status.textContent="Could not get an AI reply";
+   try{await loadHistory()}catch(ignore){}
+  }finally{busy=false;sendBtn.disabled=false;input.disabled=false;input.focus()}
+ }
+ sendBtn.onclick=send;
+ input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
+ try{await loadHistory();}catch(e){box.innerHTML='<div class="empty">AI chat could not load. Please try again.</div>';if(typeof toast==="function")toast(e.message||"AI chat could not load","error");}
+});
+</script>
+</body>
+</html>
