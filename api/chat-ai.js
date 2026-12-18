@@ -1,5 +1,5 @@
 import { guard } from './_lib/bot.js';
-import { verifyIdToken, dbGet, dbSet } from './_lib/fb.js';
+import { verifyIdToken, dbGet, dbSet, dbPatch } from './_lib/fb.js';
 
 const clean = (v, n=4000) => String(v || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0,n);
 const footer = '\n\n— HIM APPS AI\n📩 Contact Admin: https://t.me/HIMAPPS';
@@ -53,7 +53,7 @@ export default async function handler(req, res) {
       ? {uid:'him_ai',sender_name:'HIM APPS AI',is_ai:true,reply_to:messageId,text:answer+footer,timestamp:new Date().toISOString(),kind:'text'}
       : {sender:'ai',sender_name:'HIM APPS AI',is_ai:true,reply_to:messageId,text:answer+footer,timestamp:new Date().toISOString()};
     await dbSet(path+'/'+replyKey,record);
-    if (room === 'private') await dbSet('chats/'+user.uid+'/last_message',record.text);
+    if (room === 'private') await dbPatch('chats/'+user.uid,{last_message:record.text,last_sender:'ai',last_timestamp:record.timestamp});
     return res.status(200).json({ok:true});
   } catch (e) {
     console.error('chat AI failed:', e && e.message);
