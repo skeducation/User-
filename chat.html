@@ -22,6 +22,7 @@
 .chat-choice-card:hover{border-color:var(--brand1)}
 .chat-choice-icon{width:54px;height:54px;flex:0 0 54px;border-radius:17px;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--brand-grad)}
 .chat-choice-card.group .chat-choice-icon{background:linear-gradient(135deg,#FBBF24,#F59E0B)}
+.chat-choice-card.ai .chat-choice-icon{background:linear-gradient(135deg,#0EA5E9,#6366F1)}
 .chat-choice-text{min-width:0;flex:1}.chat-choice-text b{display:block;font-size:16px;margin-bottom:4px}.chat-choice-text small{display:block;color:var(--muted);font-size:11.5px;line-height:1.45}
 .chat-choice-go{font-size:26px;color:var(--muted)}
 </style>
@@ -47,6 +48,11 @@
    <button type="button" class="chat-choice-card group" onclick="nav('group-discuss.html')">
     <span class="chat-choice-icon" data-icon="users"></span>
     <span class="chat-choice-text"><b>Group Discussion</b><small>Join the shared group discussion and talk with other users.</small></span>
+    <span class="chat-choice-go">›</span>
+   </button>
+   <button type="button" class="chat-choice-card ai" onclick="nav('ai-fast-solution.html')">
+    <span class="chat-choice-icon" data-icon="sparkles"></span>
+    <span class="chat-choice-text"><b>AI Fast Solution</b><small>Ask your study doubts directly to AI. This private AI chat is not sent to Admin.</small></span>
     <span class="chat-choice-go">›</span>
    </button>
   </div>
