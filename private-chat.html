@@ -67,7 +67,7 @@ html.embed-mode .date-sep{background:#f5f7fb}
         <div class="skel" style="min-height:44px;width:55%"></div>
       </div>
     </div>
-    
+    <button type="button" class="jump-bottom" id="jumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
 
     <div class="replybar" id="replybar">
       <span id="replyIco"></span>
@@ -148,6 +148,8 @@ try {
   if($("photoBtn") && typeof icon === "function") $("photoBtn").innerHTML = icon("camera", 18);
   if($("send") && typeof icon === "function") $("send").innerHTML = icon("send", 17);
 
+  const jumpBtn=$("jumpBottom");
+  if(jumpBtn)jumpBtn.addEventListener("click",()=>window.jumpChatToBottom("messages"));
   const btnReply = document.querySelector('[data-a=reply]');
   const btnCopy = document.querySelector('[data-a=copy]');
   const btnDel = document.querySelector('[data-a=del]');
@@ -204,7 +206,7 @@ try {
     box.innerHTML=arr.length?html:'<div class="empty">Start a chat with the admin 👋</div>';
     const olderBtn=$("loadOlderMessages");
     if(olderBtn)olderBtn.onclick=loadOlderMessages;
-    requestAnimationFrame(()=>{if(wasAtBottom||firstRender){box.scrollTop=box.scrollHeight;if(firstRender){requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;setTimeout(()=>{box.scrollTop=box.scrollHeight;},180);});}}else box.scrollTop=previousTop;});
+    requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;});});
   }
   async function loadOlderMessages(){
     if(loadingOlderMessages||!hasOlderMessages)return;
