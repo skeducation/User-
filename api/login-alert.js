@@ -32,7 +32,7 @@ async function generateAiReply(user, body) {
   const rules=Array.isArray(rulesRaw)?rulesRaw.filter(x=>x&&x.keyword&&x.reply):[];
   const inputText=String(source.text||"A user sent an attachment.").slice(0,1600);
   const imageUrl=String(source.imageUrl||"").trim();
-  if(imageUrl){let parsed;try{parsed=new URL(imageUrl);}catch(e){throw new Error("Invalid image attachment URL");}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))throw new Error("Only uploaded HTTPS chat images are supported");}
+  if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>1500000)throw new Error("Image is too large. Please choose a smaller photo");}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){throw new Error("Invalid image attachment URL");}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))throw new Error("Only supported image attachments are allowed");}}
   const ranked=rules.map(rule=>({rule,score:keywordScore(rule.keyword,inputText)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score);
   let answer=ranked.length&&!imageUrl?String(ranked[0].rule.reply||"").trim():"";
   if(!answer){
@@ -95,7 +95,7 @@ export default async function handler(req, res) {
         const messageId = Date.now() + "_" + randomBytes(5).toString("hex");
         const path = "ai_fast_solution/" + user.uid + "/messages";
         const imageUrl=String(b.imageUrl||"").trim();
-        if(imageUrl){let parsed;try{parsed=new URL(imageUrl);}catch(e){return res.status(400).json({ok:false,error:"invalid_image_url"});}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))return res.status(400).json({ok:false,error:"invalid_image_url"});}
+        if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>1500000)return res.status(413).json({ok:false,error:"image_too_large"});}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){return res.status(400).json({ok:false,error:"invalid_image_url"});}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))return res.status(400).json({ok:false,error:"invalid_image_url"});}}
         const userMessage = { sender: "user", text: message, ...(imageUrl?{imageUrl}:{}), timestamp: new Date().toISOString() };
         await dbSet(path + "/" + messageId, userMessage);
         const ai = await generateAiReply(user, { room: "fast", messageId });
@@ -106,51 +106,58 @@ export default async function handler(req, res) {
         return res.status(502).json({ ok: false, error: String(error && error.message || "ai_generation_failed").slice(0, 180) });
       }
     }
-    if (type === "ai-fast-image") {
+    if (type === "ai-fast-image" || type === "ai-fast-edit-image") {
       const prompt=String(b.message||"").trim().slice(0,1200);
       if(!prompt)return res.status(400).json({ok:false,error:"empty_prompt"});
+      const isEdit=type==="ai-fast-edit-image";
       const accountId=String(process.env.CLOUDFLARE_ACCOUNT_ID||"").trim();
       const cfToken=String(process.env.CLOUDFLARE_API_TOKEN||"").trim();
       if(!accountId||!cfToken)return res.status(503).json({ok:false,error:"Cloudflare Workers AI settings are missing in Vercel"});
-      if(!process.env.IMGBB_API_KEY)return res.status(503).json({ok:false,error:"Image storage is not configured"});
+      let inputImage="";
+      if(isEdit){
+        inputImage=String(b.imageUrl||"");
+        const match=inputImage.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
+        if(!match||inputImage.length>1500000)return res.status(400).json({ok:false,error:"Please choose a valid compressed gallery photo first"});
+      }
       try{
+        const model=isEdit?"@cf/runwayml/stable-diffusion-v1-5-img2img":"@cf/black-forest-labs/flux-1-schnell";
+        const payload={prompt:"Create a safe, age-appropriate image. No sexual content, nudity, graphic violence, or dangerous activity. "+(isEdit?"Edit the provided image according to this instruction while keeping the main subject recognizable unless asked otherwise. ":"")+"Image request: "+prompt};
+        if(isEdit){payload.image_b64=inputImage.slice(inputImage.indexOf(",")+1);payload.strength=0.65;payload.num_steps=12;payload.guidance=7.5;}
+        else payload.steps=8;
         const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
         let response;
         try{
-          response=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId)+"/ai/run/@cf/black-forest-labs/flux-1-schnell",{
+          response=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId)+"/ai/run/"+model,{
             method:"POST",signal:controller.signal,
             headers:{Authorization:"Bearer "+cfToken,"Content-Type":"application/json"},
-            body:JSON.stringify({prompt:"Create a safe, age-appropriate image. No sexual content, nudity, graphic violence, or dangerous activity. Image request: "+prompt,steps:8})
+            body:JSON.stringify(payload)
           });
         }finally{clearTimeout(timer);}
         const contentType=String(response.headers.get("content-type")||"").toLowerCase();
-        let b64="";
+        let b64="",mime=contentType.includes("jpeg")?"image/jpeg":contentType.includes("webp")?"image/webp":"image/png";
         if(!response.ok){
           const failure=await response.json().catch(()=>({}));
-          const message=String((failure.errors&&failure.errors[0]&&failure.errors[0].message)|| (failure.error&&failure.error.message)||failure.message||"Cloudflare image service unavailable ("+response.status+")");
-          if(response.status===429||message.toLowerCase().includes("daily free allocation"))throw new Error("Cloudflare ka free daily limit poora ho gaya hai. Kal limit reset hone par phir try karein.");
-          if(response.status===403)throw new Error("Cloudflare ne is model ke liye access deny kiya. Workers AI Free plan/model access check karein.");
+          const message=String((failure.errors&&failure.errors[0]&&failure.errors[0].message)||(failure.error&&failure.error.message)||failure.message||"Cloudflare image service unavailable ("+response.status+")");
+          if(response.status===429||message.toLowerCase().includes("daily free allocation"))throw new Error("Cloudflare ka free daily limit poora ho gaya hai. Limit reset hone par phir try karein.");
+          if(response.status===403)throw new Error("Cloudflare ne image model ka access deny kiya. Workers AI token permissions aur model access check karein.");
           throw new Error(message.slice(0,200));
         }
-        if(contentType.startsWith("image/")){
-          b64=Buffer.from(await response.arrayBuffer()).toString("base64");
-        }else{
+        if(contentType.startsWith("image/")) b64=Buffer.from(await response.arrayBuffer()).toString("base64");
+        else{
           const result=await response.json().catch(()=>({}));
           b64=String((result.result&&result.result.image)||result.image||"");
+          if(result.result&&result.result.mime_type)mime=String(result.result.mime_type);
         }
         if(!b64)throw new Error("Cloudflare ne image data return nahi kiya");
-        const form=new URLSearchParams({image:b64});
-        const stored=await fetch("https://api.imgbb.com/1/upload?key="+encodeURIComponent(process.env.IMGBB_API_KEY),{method:"POST",body:form});
-        const storedJson=await stored.json().catch(()=>({}));
-        const imageUrl=storedJson&&storedJson.data&&(storedJson.data.display_url||storedJson.data.url);
-        if(!stored.ok||!imageUrl)throw new Error("Generated image save nahi ho payi");
+        if(b64.length>6500000)throw new Error("Generated image bahut badi hai. Dobara smaller prompt se try karein.");
+        const imageUrl="data:"+mime+";base64,"+b64;
         const path="ai_fast_solution/"+user.uid+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
-        const userMessage={sender:"user",text:"Generate image: "+prompt,timestamp};
-        const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:"Your generated image is ready.",imageUrl,timestamp};
+        const userMessage={sender:"user",text:(isEdit?"Edit image: ":"Generate image: ")+prompt,...(isEdit?{imageUrl:inputImage}:{}),timestamp};
+        const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:isEdit?"Your edited image is ready.":"Your generated image is ready.",imageUrl,timestamp};
         await dbSet(path+"/"+messageId,userMessage);
         await dbSet(path+"/ai_"+messageId,aiMessage);
         return res.status(200).json({ok:true,userMessage:{...userMessage,id:messageId},aiMessage:{...aiMessage,id:"ai_"+messageId}});
-      }catch(error){console.error("AI image generation failed:",error&&error.message);return res.status(502).json({ok:false,error:String(error&&error.message||"image_generation_failed").slice(0,220)});}
+      }catch(error){console.error("AI image generation/edit failed:",error&&error.message);return res.status(502).json({ok:false,error:String(error&&error.message||"image_generation_failed").slice(0,220)});}
     }
     if (type === 'ai-chat') {
       try {
