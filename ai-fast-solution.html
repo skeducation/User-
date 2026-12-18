@@ -124,7 +124,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
  async function send(){
   const message=input.value.trim();
-  if(!message||busy)return;
+  if((!message&&!pendingImageUrl)||busy)return;
   busy=true;sendBtn.disabled=true;input.disabled=true;
   const status=$("aiStatus");if(status)status.textContent="AI is thinking…";
   try{
