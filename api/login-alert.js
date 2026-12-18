@@ -36,10 +36,10 @@ async function generateAiReply(user, body) {
   const ranked=rules.map(rule=>({rule,score:keywordScore(rule.keyword,inputText)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score);
   let answer=ranked.length?String(ranked[0].rule.reply||"").trim():"";
   if(!answer){
-    const groq=!!process.env.GROQ_API_KEY&&!imageUrl;
-    if(imageUrl&&!process.env.OPENAI_API_KEY)throw new Error("Photo understanding needs OPENAI_API_KEY in Vercel");
+    const groq=!!process.env.GROQ_API_KEY;
+    if(imageUrl&&!groq&&!process.env.OPENAI_API_KEY)throw new Error("Photo understanding needs GROQ_API_KEY or OPENAI_API_KEY in Vercel");
     const endpoint=groq?"https://api.groq.com/openai/v1/chat/completions":"https://api.openai.com/v1/chat/completions";
-    const model=String(imageUrl?(process.env.AI_VISION_MODEL||"gpt-4o-mini"):(process.env.AI_CHAT_MODEL||(groq?"openai/gpt-oss-120b":"gpt-4o-mini"))).trim();
+    const model=String(imageUrl?(process.env.AI_VISION_MODEL||(groq?"meta-llama/llama-4-scout-17b-16e-instruct":"gpt-4o-mini")):(process.env.AI_CHAT_MODEL||(groq?"openai/gpt-oss-120b":"gpt-4o-mini"))).trim();
     const recent=Object.entries(history||{}).filter(([k,m])=>m&&k!==replyKey&&k!==messageId&&m.text).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||""))).slice(-10);
     const knowledge=rules.map(x=>"Keyword: "+String(x.keyword)+"\nOfficial answer: "+String(x.reply)).join("\n\n").slice(0,9000);
     const extra=typeof promptRaw==="string"?promptRaw.slice(0,3000):"";
