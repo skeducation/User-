@@ -91,13 +91,14 @@ document.addEventListener("DOMContentLoaded",async function(){
   return out+escapeText(raw.slice(last));
  }
  function render(){
+  const firstRender=!box.dataset.chatRendered,wasAtBottom=firstRender||box.scrollHeight-box.scrollTop-box.clientHeight<180;
   box.dataset.chatRendered="1";
   const list=Object.entries(rows).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
   box.innerHTML=list.map(([id,m])=>{
    const mine=m.sender==="user",name=mine?"You":"HIM APPS AI";
    return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+linkifyAiText(m.text||"")+'</div><small>'+stamp(m.timestamp)+'</small></div>';
   }).join("")||'<div class="empty">👋 Welcome! Send your first study doubt.</div>';
-  scrollLatest(false);
+  if(wasAtBottom)scrollLatest(false);
  }
  async function loadHistory(){
   const result=await request("ai-fast-history","");
