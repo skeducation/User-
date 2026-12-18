@@ -129,9 +129,10 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/config", "destination": "/api/data?p=config" },
     {
       "source": "/api/config1",
-      "destination": "/api/config"
+      "destination": "/api/data?p=config"
     },
     {
       "source": "/api/maintenance",
