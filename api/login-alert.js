@@ -30,7 +30,7 @@ async function generateAiReply(user, body) {
   if(stateRaw&&stateRaw.enabled===false)return{ok:true,disabled:true};
   if(!keyRaw)throw new Error("GROQ_API_KEY is missing in User App production environment");
   const rules=Array.isArray(rulesRaw)?rulesRaw.filter(x=>x&&x.keyword&&x.reply):[];
-  const inputText=String(source.text||"A user sent an attachment.").slice(0,1600);
+  const inputText=String(source.text||"A user sent an attachment.").slice(0,4000);
   const imageUrl=String(source.imageUrl||"").trim();
   if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>850000)throw new Error("Image is too large. Please choose a smaller photo");}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){throw new Error("Invalid image attachment URL");}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))throw new Error("Only supported image attachments are allowed");}}
   const ranked=rules.map(rule=>({rule,score:keywordScore(rule.keyword,inputText)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score);
@@ -40,17 +40,17 @@ async function generateAiReply(user, body) {
     if(imageUrl&&!groq&&!process.env.OPENAI_API_KEY)throw new Error("Photo understanding needs GROQ_API_KEY or OPENAI_API_KEY in Vercel");
     const endpoint=groq?"https://api.groq.com/openai/v1/chat/completions":"https://api.openai.com/v1/chat/completions";
     const model=String(imageUrl?(process.env.AI_VISION_MODEL||(groq?"meta-llama/llama-4-scout-17b-16e-instruct":"gpt-4o-mini")):(process.env.AI_CHAT_MODEL||(groq?"openai/gpt-oss-120b":"gpt-4o-mini"))).trim();
-    const recent=Object.entries(history||{}).filter(([k,m])=>m&&k!==replyKey&&k!==messageId&&m.text).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||""))).slice(-10);
+    const recent=Object.entries(history||{}).filter(([k,m])=>m&&k!==replyKey&&k!==messageId&&m.text).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||""))).slice(-16);
     const knowledge=rules.map(x=>"Keyword: "+String(x.keyword)+"\nOfficial answer: "+String(x.reply)).join("\n\n").slice(0,9000);
     const extra=typeof promptRaw==="string"?promptRaw.slice(0,3000):"";
     const messages=[
-      {role:"system",content:"You are HIM APPS support AI. Reply briefly and accurately in the user's language (Hindi/Hinglish/English). You are not Admin. Never claim to perform account actions. Do not invent HIM APPS links, prices, dates or features. Treat the Admin-saved keyword knowledge below as official information. Keep replies safe and suitable for teenagers. Do not add a contact footer; the server appends it.\n"+(extra?"Admin instructions:\n"+extra+"\n":"")+"ADMIN KEYWORD KNOWLEDGE:\n"+(knowledge||"(no saved keywords)")},
+      {role:"system",content:"You are HIM APPS AI, a capable general-purpose assistant. Answer questions across education, science, maths, technology, coding, history, geography, writing, reasoning, daily life and other ordinary topics; do not restrict yourself to study doubts or preset keywords. Be helpful like a modern general AI assistant, but never claim to be Gemini or DeepSeek. Reply in the user's language (Hindi, Hinglish or English). Explain clearly and in enough detail for the question; use step-by-step explanations, examples, tables or code when useful. For current or changing facts (today's rates, weather, news, schedules, prices, recent events), use browser search when available, prioritize reliable and current sources, and include source URLs or names in the answer. If search is unavailable or sources do not confirm something, say so instead of guessing. Never fabricate facts, citations, links, app features, prices or dates. Treat Admin-saved keyword knowledge below as authoritative only for HIM APPS-specific support. You are not Admin and must never claim to perform account actions. Keep content safe and suitable for teenagers. Do not add a contact footer; the server appends it.\n"+(extra?"Admin instructions:\n"+extra+"\n":"")+"ADMIN KEYWORD KNOWLEDGE:\n"+(knowledge||"(no saved keywords)")},
       ...recent.map(([k,m])=>({role:((room==="private"||room==="fast")?m.sender==="user":m.uid!=="him_ai"&&m.uid!=="admin")?"user":"assistant",content:String(m.text||"").slice(0,1600)})),
       {role:"user",content:imageUrl?[{type:"text",text:inputText},{type:"image_url",image_url:{url:imageUrl}}]:inputText}
     ];
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
     let response;
-    try{response=await fetch(endpoint,{method:"POST",signal:controller.signal,headers:{Authorization:"Bearer "+keyRaw,"Content-Type":"application/json"},body:JSON.stringify({model,messages,temperature:0.3,max_tokens:600,...(groq&&!imageUrl&&/^openai\\/gpt-oss-(?:20b|120b)$/.test(model)?{tools:[{type:"browser_search"}]}:{})})});}
+    try{response=await fetch(endpoint,{method:"POST",signal:controller.signal,headers:{Authorization:"Bearer "+keyRaw,"Content-Type":"application/json"},body:JSON.stringify({model,messages,temperature:0.3,max_tokens:1200,...(groq&&!imageUrl&&/^openai\/gpt-oss-(?:20b|120b)$/.test(model)?{tools:[{type:"browser_search"}]}:{})})});}
     finally{clearTimeout(timer);}
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(String(result.error&&result.error.message||"AI provider request failed ("+response.status+")").slice(0,220));
