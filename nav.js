@@ -1,4 +1,14 @@
 /* HIM APP — shared UI helpers (icons, nav, drawer, install, admin-message popup) */
+/* Hide the shared bottom navigation on every full-screen conversation route. */
+(function(){
+  const p=(location.pathname||"").toLowerCase();
+  const fullScreenChat=/(^|\/)(private-chat|chat|group-discuss|ai-fast-solution)(\.html)?$/.test(p);
+  if(!fullScreenChat)return;
+  const css=".bottom-nav,nav.bottom-nav,.app>.bottom-nav,[aria-label='Main navigation']{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;height:0!important;min-height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important}";
+  const inject=()=>{if(!document.getElementById("him-hide-bottom-nav")){const s=document.createElement("style");s.id="him-hide-bottom-nav";s.textContent=css;(document.head||document.documentElement).appendChild(s)}document.querySelectorAll(".bottom-nav,nav[aria-label='Main navigation']").forEach(n=>n.remove())};
+  inject();
+  new MutationObserver(inject).observe(document.documentElement,{childList:true,subtree:true});
+})();
 /* Basic inspection deterrent only; server-side authorization remains the real protection. */
 (function(){
   if (window.__himInspectGuard) return;
