@@ -77,15 +77,26 @@ document.addEventListener("DOMContentLoaded",async function(){
   const go=()=>box.scrollTo({top:box.scrollHeight,behavior:smooth?"smooth":"auto"});
   requestAnimationFrame(()=>{go();requestAnimationFrame(go);});
  }
+ const aiUrlPattern=/https?:\/\/[^\s<>"']+/gi;
+ function linkifyAiText(value){
+  const raw=String(value||"");let out="",last=0,match;aiUrlPattern.lastIndex=0;
+  while((match=aiUrlPattern.exec(raw))){
+   out+=escapeText(raw.slice(last,match.index));
+   const token=match[0],trailing=(token.match(/[),.!?]+$/)||[""])[0],candidate=token.slice(0,token.length-trailing.length);
+   const clean=typeof safeUrl==="function"?safeUrl(candidate):candidate;
+   out+=clean?'<a href="'+escapeText(clean)+'" target="_blank" rel="noopener noreferrer" style="color:#1685ff;text-decoration:underline;overflow-wrap:anywhere">'+escapeText(candidate)+'</a>'+escapeText(trailing):escapeText(token);
+   last=match.index+token.length;
+  }
+  return out+escapeText(raw.slice(last));
+ }
  function render(){
-  const wasAtBottom=!box.dataset.chatRendered||box.scrollHeight-box.scrollTop-box.clientHeight<180;
   box.dataset.chatRendered="1";
   const list=Object.entries(rows).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
   box.innerHTML=list.map(([id,m])=>{
    const mine=m.sender==="user",name=mine?"You":"HIM APPS AI";
    return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+escapeText(m.text||"")+'</div><small>'+stamp(m.timestamp)+'</small></div>';
   }).join("")||'<div class="empty">👋 Welcome! Send your first study doubt.</div>';
-  if(wasAtBottom)scrollLatest(false);
+  scrollLatest(false);
  }
  async function loadHistory(){
   const result=await request("ai-fast-history","");
