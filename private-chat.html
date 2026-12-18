@@ -227,7 +227,7 @@ try {
     latestAdminReadUntil=chatState.admin_read_until||null;
     if(chatState.last_sender==="admin"&&chatState.last_timestamp&&(!chatState.user_read_until||chatState.user_read_until<chatState.last_timestamp)){
       const targetTime=new Date(Math.max(Date.now(),Date.parse(chatState.last_timestamp)||Date.now())).toISOString();
-      ref.update({user_read_until:targetTime}).catch(()=>{});
+      ref.child("user_read_until").set(targetTime).catch(()=>{});
     }
   };
   ["admin_typing","online","admin_read_until","last_sender","last_timestamp","user_read_until"].forEach(key=>{
@@ -334,9 +334,9 @@ try {
   const textInput = $("text");
   if(textInput) {
     textInput.addEventListener("input", () => {
-      ref.update({ user_typing: new Date().toISOString() }).catch(() => {});
+      ref.child("user_typing").set(new Date().toISOString()).catch(() => {});
       clearTimeout(typingTimer);
-      typingTimer = setTimeout(() => ref.update({ user_typing: null }).catch(() => {}), 2500);
+      typingTimer = setTimeout(() => ref.child("user_typing").set(null).catch(() => {}), 2500);
     });
     textInput.onkeydown = e => { if(e.key === "Enter") send(); };
   }
@@ -391,8 +391,20 @@ try {
           }).catch(()=>{});
         }
       } catch (notifyError) {}
+      // The message is already safely written. Update each metadata child
+      // separately so one restricted metadata field cannot make Send look failed.
       if(typeof getUserName === "function") {
-        await ref.update({ user_name: getUserName(), user_photo: localStorage.getItem("him_user_photo") || "", last_message: data.text, last_sender: "user", last_timestamp: ts, user_typing: null });
+        const meta = {
+          user_name: getUserName(),
+          user_photo: localStorage.getItem("him_user_photo") || "",
+          last_message: data.text,
+          last_sender: "user",
+          last_timestamp: ts,
+          user_typing: null
+        };
+        await Promise.all(Object.entries(meta).map(([key,value]) =>
+          ref.child(key).set(value).catch(err => console.warn("Chat metadata update failed:", key, err && err.message))
+        ));
       }
 
       if(input) input.value = "";
