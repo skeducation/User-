@@ -71,7 +71,7 @@ document.addEventListener("DOMContentLoaded",function(){
   const rows=Object.entries(merged).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
   let html=rows.length>=100&&hasOlderGroup?'<button type="button" id="loadOlderGroup" class="mini secondary" style="display:block;margin:4px auto 12px">Load older messages</button>':"";
   html+=rows.map(([key,m])=>{
-   const tag=m.uid==="admin"?"ADMIN":tagFor(m.uid),profile=publicProfiles[m.uid]||{};
+   const tag=m.is_ai?"AI":(m.uid==="admin"?"ADMIN":tagFor(m.uid)),profile=publicProfiles[m.uid]||{};
    const senderName=profile.displayName||m.sender_name||"User",avatarUrl=cleanUrl(profile.photoUrl||"");
    const avatar=avatarUrl?'<img src="'+escText(avatarUrl)+'" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0">':'<span style="width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface2);font-weight:800;flex-shrink:0">'+escText([...senderName.trim()][0]||"U")+'</span>';
    const photo=m.photo_url?'<img class="group-photo" loading="lazy" decoding="async" src="'+escText(cleanUrl(m.photo_url))+'" alt="Photo">':"";
@@ -117,7 +117,16 @@ document.addEventListener("DOMContentLoaded",function(){
   try{
    const data={uid,sender_name:name,timestamp:new Date().toISOString(),kind:pendingPhoto?"photo":"text",text:text|| (pendingPhoto?"📷 Photo":"")};
    if(pendingPhoto){const url=await uploadImageFile(pendingPhoto);data.photo_url=url}
-   await messages.push(data);
+   const pushedMessage = await messages.push(data);
+   if (pushedMessage && pushedMessage.key) {
+    try {
+     const currentUser = typeof himAuth !== "undefined" && himAuth.currentUser;
+     if (currentUser) currentUser.getIdToken().then(idToken => fetch("/api/chat-ai", {
+      method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
+      body:JSON.stringify({room:"group",messageId:pushedMessage.key}),keepalive:true
+     })).then(r=>r.json()).then(j=>{if(j&&!j.ok)console.warn("HIM AI:",j.error||"unavailable")}).catch(e=>console.warn("HIM AI request failed",e));
+    } catch(aiError) {}
+   }
    // Notify Admin browser + Telegram bot + other registered user browsers
    // without making the group message wait for notification delivery.
    try {
