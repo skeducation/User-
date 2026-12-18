@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { next } from '@vercel/functions';
-import { dbGet, dbDel } from './api/_lib/fb.js';
+import { dbGet, dbDel } from './lib/fb.js';
 
 export const config = { runtime: 'nodejs' };
 
