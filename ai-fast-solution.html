@@ -26,7 +26,7 @@
 .ai-fast-page{position:relative}
 .ai-fast-page .jump-bottom{position:absolute;right:14px;top:52%;transform:translateY(-50%);z-index:20;width:42px;height:42px;border:1px solid rgba(255,255,255,.30);border-radius:50%;background:rgba(255,255,255,.12);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-size:21px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .ai-tools{display:flex;align-items:center;gap:8px;padding:8px 12px 0;flex:0 0 auto}.ai-tool-btn{border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--text);padding:8px 11px;font-size:12px;font-weight:750;cursor:pointer}.ai-tool-btn:disabled{opacity:.55}.ai-tools #aiPhotoStatus{font-size:10px;color:var(--muted);min-width:0;overflow-wrap:anywhere}.ai-fast-page .bubble img.ai-attachment{display:block;max-width:min(100%,320px);max-height:300px;object-fit:contain;border-radius:12px;margin-top:7px;border:1px solid var(--line)}
-.ai-fast-page .chat-compose input{min-width:0}
+.ai-fast-page .bubble .ai-download{display:inline-block;margin-top:8px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;color:#1685ff;text-decoration:none;font-size:12px;font-weight:700}.ai-fast-page .chat-compose input{min-width:0}
 .ai-fast-page .chat-compose button:disabled{opacity:.55}
 @media(max-width:600px){.ai-fast-page{height:calc(100dvh - 62px - 76px);border-radius:0;border-left:0;border-right:0}.ai-fast-page .chat-compose{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
 
@@ -110,7 +110,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   const list=Object.entries(rows).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
   box.innerHTML=list.map(([id,m])=>{
    const mine=m.sender==="user",name=mine?"You":"HIM APPS AI";
-   const imageUrl=m.imageUrl&&String(m.imageUrl).startsWith("https://")?'<img class="ai-attachment" src="'+escapeText(m.imageUrl)+'" alt="Chat attachment" loading="lazy">':"";
+   const imageUrl=m.imageUrl&&String(m.imageUrl).startsWith("https://")?'<img class="ai-attachment" src="'+escapeText(m.imageUrl)+'" alt="Chat attachment" loading="lazy">'+(m.sender==="ai"&&m.reply_to?'<a class="ai-download" href="/api/ai-image-download?messageId='+encodeURIComponent(String(m.reply_to))+'">⬇ Download image</a>':""):"";
    return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+linkifyAiText(m.text||"")+imageUrl+'</div><small>'+stamp(m.timestamp)+'</small></div>';
   }).join("")||'<div class="empty">👋 Welcome! Send your first study doubt.</div>';
   if(wasAtBottom)scrollLatest(false);
