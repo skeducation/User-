@@ -36,7 +36,7 @@ async function generateAiReply(user, body) {
   const answer = String(result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content || '').trim().slice(0,2800);
   if (!answer) throw new Error('AI returned an empty answer');
   const timestamp = new Date().toISOString();
-  const footer = '\\n\\n— HIM APPS AI\\n📩 Contact Admin: https://t.me/HIMAPPS';
+  const footer = '\n\n— HIM APPS AI\n📩 Contact Admin: https://t.me/HIMAPPS';
   const record = room === 'group'
     ? {uid:'him_ai',sender_name:'HIM APPS AI',is_ai:true,reply_to:messageId,text:answer+footer,timestamp,kind:'text'}
     : {sender:'ai',sender_name:'HIM APPS AI',is_ai:true,reply_to:messageId,text:answer+footer,timestamp};
@@ -44,7 +44,8 @@ async function generateAiReply(user, body) {
   if (room === 'private') await dbPatch('chats/'+user.uid,{last_message:record.text,last_sender:'ai',last_timestamp:timestamp});
   return {ok:true};
 }
-\nexport default async function handler(req, res) {
+
+export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   if (!guard(req, res, { name: 'login-alert', limit: 30 })) return;
@@ -56,7 +57,11 @@ async function generateAiReply(user, body) {
     if (!account || account.blocked === true) return res.status(403).json({ ok: false, error: 'account_not_allowed' });
     const name = String(account.name || user.email || 'User').slice(0, 60);
     const b = req.body && typeof req.body === 'object' ? req.body : {};
-    const type = String(b.type || 'login');\n    if (type === 'ai-chat') {\n      const ai = await generateAiReply(user, b);\n      return res.status(ai.ok ? 200 : 400).json(ai);\n    }
+    const type = String(b.type || 'login');
+    if (type === 'ai-chat') {
+      const ai = await generateAiReply(user, b);
+      return res.status(ai.ok ? 200 : 400).json(ai);
+    }
     let title = 'User Login', body = name + ' (' + (user.email || user.uid) + ') successfully logged in.';
     let eventType = 'login';
     if (type === 'chat') {
