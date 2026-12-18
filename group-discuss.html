@@ -92,7 +92,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   }).join("")||'<div class="empty">No messages yet. Start the discussion 👋</div>';
   box.innerHTML=html;
   const older=$("loadOlderGroup");if(older)older.onclick=loadOlderGroupMessages;
-  const stick=()=>{box.scrollTop=box.scrollHeight;};requestAnimationFrame(()=>{stick();requestAnimationFrame(stick);});
+  if(wasAtBottom){const stick=()=>{box.scrollTop=box.scrollHeight;};requestAnimationFrame(()=>{stick();requestAnimationFrame(stick);});}
  }
  function render(snapshot){liveGroupMessages=snapshot.val()||{};renderData()}
  async function loadOlderGroupMessages(){
