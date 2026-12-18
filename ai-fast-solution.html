@@ -23,6 +23,8 @@
 .ai-fast-page .bubble.me{margin-left:auto}
 .ai-fast-page .bubble small{display:block;margin-top:5px;font-size:10px;opacity:.65;text-align:right}
 .ai-fast-page .chat-compose{flex-shrink:0}
+.ai-fast-page{position:relative}
+.ai-fast-page .jump-bottom{position:absolute;right:14px;top:52%;transform:translateY(-50%);z-index:20;width:42px;height:42px;border:1px solid rgba(255,255,255,.30);border-radius:50%;background:rgba(255,255,255,.12);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-size:21px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .ai-fast-page .chat-compose input{min-width:0}
 .ai-fast-page .chat-compose button:disabled{opacity:.55}
 @media(max-width:600px){.ai-fast-page{height:calc(100dvh - 62px - 76px);border-radius:0;border-left:0;border-right:0}.ai-fast-page .chat-compose{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
@@ -41,6 +43,7 @@
 <main class="ai-fast-page">
  <div class="ai-fast-intro">Ask any study doubt. Your AI conversation stays separate from Chat with Admin and Group Discussion.</div>
  <div class="messages" id="aiMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:46px;width:65%"></div><div class="skel" style="height:46px;width:52%;margin-left:auto"></div></div></div>
+ <button type="button" class="jump-bottom" id="aiJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
  <div class="chat-compose">
   <input id="aiText" type="text" placeholder="Type your doubt here…" autocomplete="off" maxlength="2000">
   <button type="button" class="primary" id="aiSend" aria-label="Send">➤</button>
@@ -59,6 +62,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  try{await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,12000))]);}catch(e){}
  if(!himAuth||!himAuth.currentUser){document.getElementById("aiMessages").innerHTML='<div class="empty">Login session is still connecting. Please reload once.</div>';return;}
  const $=id=>document.getElementById(id),box=$("aiMessages"),input=$("aiText"),sendBtn=$("aiSend");
+ $("aiJumpBottom").onclick=()=>scrollLatest(true);
  const escapeText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
  const stamp=t=>{try{return new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
  let rows={},busy=false;
