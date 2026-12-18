@@ -57,21 +57,18 @@ self.addEventListener("fetch", event => {
   }
 
   if (isHTML) {
-    // Fast navigation: serve the last successful page immediately, then refresh
-    // its cache in the background. Live/auth-sensitive routes are handled above.
+    // Fast navigation: return a cached page immediately and refresh it in the
+    // background. Auth-sensitive/live routes are handled above.
+    const refresh=caches.open(CACHE).then(cache=>fetch(req).then(r=>{
+      if(r&&r.status===200) cache.put(req,r.clone());
+      return r;
+    }).catch(()=>null));
+    event.waitUntil(refresh);
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE);
       const cached=await cache.match(req);
-      const network=fetch(req).then(r=>{
-        if(r&&r.status===200) cache.put(req,r.clone());
-        return r;
-      }).catch(()=>null);
-      if(cached){
-        event.waitUntil(network);
-        return cached;
-      }
-      const fresh=await network;
-      return fresh||offlinePage();
+      if(cached)return cached;
+      return (await refresh)||offlinePage();
     })());
     return;
   }
