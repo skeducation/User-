@@ -50,7 +50,7 @@ async function generateAiReply(user, body) {
     ];
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
     let response;
-    try{response=await fetch(endpoint,{method:"POST",signal:controller.signal,headers:{Authorization:"Bearer "+keyRaw,"Content-Type":"application/json"},body:JSON.stringify({model,messages,temperature:0.3,max_tokens:600})});}
+    try{response=await fetch(endpoint,{method:"POST",signal:controller.signal,headers:{Authorization:"Bearer "+keyRaw,"Content-Type":"application/json"},body:JSON.stringify({model,messages,temperature:0.3,max_tokens:600,...(groq&&!imageUrl&&/^openai\\/gpt-oss-(?:20b|120b)$/.test(model)?{tools:[{type:"browser_search"}]}:{})})});}
     finally{clearTimeout(timer);}
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(String(result.error&&result.error.message||"AI provider request failed ("+response.status+")").slice(0,220));
