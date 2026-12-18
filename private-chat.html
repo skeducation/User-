@@ -170,7 +170,10 @@ try {
     cache=Object.assign({},olderMessages,liveMessages);
     const box=msgs;
     if(!box)return;
-    const near=box.scrollHeight-box.scrollTop-box.clientHeight<140||box.querySelector(".empty");
+    const wasAtBottom=box.querySelector(".empty")||box.scrollHeight-box.scrollTop-box.clientHeight<180;
+    const previousTop=box.scrollTop;
+    const firstRender=!box.dataset.chatRendered;
+    box.dataset.chatRendered="1";
     const arr=Object.entries(cache).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
     let lastDate=null,html=arr.length>=100&&hasOlderMessages?'<button type="button" id="loadOlderMessages" class="mini secondary" style="display:block;margin:4px auto 12px">Load older messages</button>':"";
     arr.forEach(([k,m])=>{
@@ -196,7 +199,7 @@ try {
     box.innerHTML=arr.length?html:'<div class="empty">Start a chat with the admin 👋</div>';
     const olderBtn=$("loadOlderMessages");
     if(olderBtn)olderBtn.onclick=loadOlderMessages;
-    if(near)box.scrollTop=box.scrollHeight;
+    requestAnimationFrame(()=>{if(wasAtBottom||firstRender)box.scrollTop=box.scrollHeight;else box.scrollTop=previousTop;});
   }
   async function loadOlderMessages(){
     if(loadingOlderMessages||!hasOlderMessages)return;
