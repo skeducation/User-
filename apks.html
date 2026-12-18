@@ -700,7 +700,28 @@ html[data-theme^="neon-"] .him-welcome-line i{background:linear-gradient(90deg,t
 <a class="community-link" id="quickTelegram" href="#" aria-disabled="true" target="_blank" rel="noopener noreferrer" aria-label="Telegram"><span class="quick-icon telegram" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor"><path d="M21.7 4.3 18.6 19c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.8.4l.3-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2L7.2 13.2l-4.5-1.4c-1-.3-1-1 .2-1.5L20.3 3.5c.8-.3 1.6.2 1.4.8Z"/></svg></span><b>Telegram</b></a>
 <a class="community-link" id="quickYoutube" href="#" aria-disabled="true" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><span class="quick-icon youtube" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.6 3.6 12 3.6 12 3.6s-7.6 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.8.5 9.4.5 9.4.5s7.6 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4L15.8 12l-6.2 3.6Z"/></svg></span><b>YouTube</b></a>
 <a class="community-link" id="quickWhatsapp" href="#" aria-disabled="true" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><span class="quick-icon whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.1L3 20l1.2-4.9a8.2 8.2 0 1 1 16-3.3Z"/><path d="M8.5 8.1c.2-.5.5-.5.8-.5h.5c.2 0 .3.1.4.4l.7 1.7c.1.2 0 .4-.1.6l-.5.6c-.2.2-.2.4 0 .6.4.7 1 1.3 1.7 1.7.2.1.4.1.6-.1l.7-.8c.2-.2.4-.2.6-.1l1.6.8c.2.1.3.3.3.5-.1.7-.5 1.3-1.1 1.6-.6.3-1.4.3-2.2 0-1.1-.4-2.2-1.2-3.1-2.2-1-1-1.6-2.1-1.8-3.1-.1-.7.1-1.3.5-1.7Z"/></svg></span><b>WhatsApp</b></a>
-</section><input class="search" id="search" type="search" placeholder="Search Batch..." autocomplete="off"><div class="alist" id="list"><div class="skel" style="height:150px"></div><div class="skel" style="height:150px"></div></div></main>
+</section><section class="zone-shortcuts" aria-label="Entertainment and games">
+<button class="zone-tile chill" type="button" data-zone-open="chill"><span class="zone-art">🍿</span><b>CHILL ZONE</b><small>Movies &amp; Entertainment</small></button>
+<button class="zone-tile game" type="button" data-zone-open="game"><span class="zone-art">🎮</span><b>GAME ZONE</b><small>Play &amp; Explore</small></button>
+</section>
+<div class="zone-modal" id="zoneModal" hidden><div class="zone-dialog" role="dialog" aria-modal="true" aria-labelledby="zoneModalTitle"><button class="zone-close" id="zoneClose" type="button" aria-label="Close">×</button><h2 id="zoneModalTitle">CHILL ZONE</h2><p id="zoneModalNote">Choose a server</p><div id="zoneServerList" class="zone-server-list"></div></div></div>
+<style>
+.zone-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0 18px}
+.zone-tile{min-width:0;min-height:128px;padding:13px 8px;border:1px solid #cbd8ee;border-radius:22px;background:linear-gradient(145deg,#f8fbff,#eaf1ff);color:#172b4d;box-shadow:0 8px 22px #263d6618,inset 0 1px 0 #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+.zone-tile .zone-art{width:58px;height:58px;border-radius:17px;display:grid;place-items:center;font-size:34px;background:linear-gradient(145deg,#075bea,#743cff);box-shadow:0 5px 16px #3467dd55}
+.zone-tile.game .zone-art{background:linear-gradient(145deg,#00a9dc,#5429d9)}
+.zone-tile b{font-size:14px;font-weight:950;letter-spacing:.3px}
+.zone-tile small{font-size:10px;color:#63738d;font-weight:700}
+.zone-modal[hidden]{display:none!important}.zone-modal{position:fixed;inset:0;z-index:10000;background:#071326b8;backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:16px}
+.zone-dialog{position:relative;width:min(100%,470px);max-height:82dvh;overflow:auto;padding:22px 16px 18px;border:1px solid #d8e4f5;border-radius:24px;background:linear-gradient(145deg,#fff,#edf4ff);color:#172033;box-shadow:0 24px 70px #0005}
+.zone-dialog h2{margin:0;font-size:22px;font-weight:950}.zone-dialog p{margin:5px 0 14px;color:#66758c;font-size:12px}
+.zone-close{position:absolute;right:12px;top:10px;width:34px;height:34px;border:1px solid #dbe3ef;border-radius:12px;background:#fff;font-size:24px;color:#24344d}
+.zone-server-list{display:grid;gap:10px}.zone-server{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #dce5f1;border-radius:17px;background:#fff;color:#172033;text-decoration:none;box-shadow:0 4px 13px #1c355012}
+.zone-server img{width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:13px;background:#edf2fb}.zone-server .zs-meta{min-width:0;flex:1}.zone-server b{display:block;font-size:14px}.zone-server small{display:block;margin-top:3px;color:#69778c;font-size:11px;line-height:1.4}
+.zone-empty{padding:22px 10px;text-align:center;color:#758198;font-size:13px}
+@media(max-width:380px){.zone-tile{min-height:116px}.zone-tile .zone-art{width:50px;height:50px;font-size:30px}}
+</style>
+<input class="search" id="search" type="search" placeholder="Search Batch..." autocomplete="off"><div class="alist" id="list"><div class="skel" style="height:150px"></div><div class="skel" style="height:150px"></div></div></main>
 <nav class="bottom-nav" aria-label="Main navigation"><button type="button" class="nav-item active"><span>▣</span>FREE BATCHES</button><button type="button" class="nav-item" onclick="nav('chat.html')"><span>💬</span>CHAT</button><button type="button" class="nav-item" onclick="nav('profile.html')"><span>●</span>PROFILE</button></nav></div><div id="toast"></div>
 <script>
 document.addEventListener("DOMContentLoaded",function(){
@@ -710,6 +731,21 @@ const setSocialLinks=v=>socialIds.forEach(([id,key])=>{const e=document.getEleme
 document.querySelector(".community-shortcuts")?.addEventListener("click",e=>{const a=e.target.closest('a[aria-disabled="true"]');if(a)e.preventDefault();});
 Promise.resolve().then(()=>window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():Promise.reject(new Error("HIMData unavailable"))).then(setSocialLinks).catch(e=>{console.warn("Community links unavailable:",e);setSocialLinks({});});
 idle(watchBlocked,2000);
+const zoneModal=document.getElementById("zoneModal"),zoneList=document.getElementById("zoneServerList");
+let zoneContent={};
+function openZone(type){
+ const title=type==="chill"?"CHILL ZONE":"GAME ZONE",rows=zoneContent[type]||{};
+ document.getElementById("zoneModalTitle").textContent=title;
+ document.getElementById("zoneModalNote").textContent=type==="chill"?"Choose a movie / entertainment server":"Choose a game server";
+ const valid=Object.entries(rows).filter(([,x])=>x&&x.active!==false&&x.name&&/^https?:\/\//i.test(String(x.url||"")));
+ zoneList.innerHTML=valid.length?valid.map(([id,x])=>'<a class="zone-server" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(x.image||"")+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span class="zs-meta"><b>'+esc(x.name)+'</b><small>'+esc(x.about||"Open server")+'</small></span><b aria-hidden="true">↗</b></a>').join(""):'<div class="zone-empty">Abhi koi server add nahi hua hai.</div>';
+ zoneModal.hidden=false;
+}
+document.querySelectorAll("[data-zone-open]").forEach(b=>b.addEventListener("click",()=>openZone(b.dataset.zoneOpen)));
+document.getElementById("zoneClose")?.addEventListener("click",()=>zoneModal.hidden=true);
+zoneModal?.addEventListener("click",e=>{if(e.target===zoneModal)zoneModal.hidden=true});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&zoneModal)zoneModal.hidden=true});
+HIMData.zoneContent(data=>{zoneContent=data||{};}).catch(e=>console.warn("Zone content unavailable",e));
 // Load the same banner collection managed from the Admin panel.
 HIMData.banners(items=>{const track=document.getElementById("bannerTrack"),dots=document.getElementById("bannerDots");if(!track||!Array.isArray(items)||!items.length)return;const valid=items.filter(x=>x&&x.image);if(!valid.length)return;track.innerHTML=valid.map((x,i)=>`<div class="banner-slide"><img src="${esc(x.image)}" alt="${esc(x.title||"HIM APP banner")}" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async"></div>`).join("");if(dots&&valid.length>1){dots.innerHTML=valid.map((_,i)=>`<i class="dot ${i===0?"active":""}"></i>`).join("");let index=0;setInterval(()=>{if(document.hidden)return;index=(index+1)%valid.length;track.style.transform=`translateX(-${index*100}%)`;[...dots.children].forEach((d,n)=>d.classList.toggle("active",n===index));},4500);}}).catch(()=>{});
 const list=document.getElementById("list"),search=document.getElementById("search");let items=null,t=null;
