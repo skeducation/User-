@@ -1,5 +1,5 @@
-import { guard } from './_lib/bot.js';
-import { verifyIdToken, dbGet } from './_lib/fb.js';
+import { guard } from '../lib/bot.js';
+import { verifyIdToken, dbGet } from '../lib/fb.js';
 
 export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');

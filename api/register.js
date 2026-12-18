@@ -1,10 +1,10 @@
 // POST {name} + "Authorization: Bearer <Firebase ID token>"
 // Called right after the user linked a password to their Google account.
 // Saves accounts/<uid> + users/<uid> (so every registered user shows in the admin panel), sends the welcome email.
-import { guard } from './_lib/bot.js';
-import { clientIp, isVpnIp, pushAdminAlert } from './_lib/core.js';
-import { verifyIdToken, dbGet, dbSet, dbPatch } from './_lib/fb.js';
-import { sendWelcome } from './_lib/mail.js';
+import { guard } from '../lib/bot.js';
+import { clientIp, isVpnIp, pushAdminAlert } from '../lib/core.js';
+import { verifyIdToken, dbGet, dbSet, dbPatch } from '../lib/fb.js';
+import { sendWelcome } from '../lib/mail.js';
 
 async function tg(text) {
   const t = process.env.TELEGRAM_BOT_TOKEN, c = process.env.TELEGRAM_CHAT_ID;

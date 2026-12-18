@@ -1,7 +1,7 @@
-import { guard } from './_lib/bot.js';
+import { guard } from '../lib/bot.js';
 import { randomBytes } from 'node:crypto';
-import { clientIp, isVpnIp, pushAdminAlert, pushAllUserAlert, tg } from './_lib/core.js';
-import { verifyIdToken, dbGet, dbSet, dbPatch } from './_lib/fb.js';
+import { clientIp, isVpnIp, pushAdminAlert, pushAllUserAlert, tg } from '../lib/core.js';
+import { verifyIdToken, dbGet, dbSet, dbPatch } from '../lib/fb.js';
 
 
 function normalizeAiText(value) {

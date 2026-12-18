@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
-import { verifyIdToken, allowedUid, dbGet, dbSet, dbGetEtag, dbPutIfMatch } from './_lib/fb.js';
-import { guard } from './_lib/bot.js';
-import { pushAdminAlert } from './_lib/core.js';
+import { verifyIdToken, allowedUid, dbGet, dbSet, dbGetEtag, dbPutIfMatch } from '../lib/fb.js';
+import { guard } from '../lib/bot.js';
+import { pushAdminAlert } from '../lib/core.js';
 
 const hash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 const clean=(v,n)=>String(v==null?'':v).trim().slice(0,n);

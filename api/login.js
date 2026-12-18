@@ -1,6 +1,6 @@
 // POST {loginId, password}  ->  {ok, sid, name, loginId}
-import { dbGet, dbPatch, send, readJson, clientIp, userAgent, accountKey, checkPw, makePw, dummyPw, customToken, isIpBlocked, isVpnIp, throttleLeft, throttleFail, throttleClear, logAttempt, tg, pushAdminAlert } from './_lib/core.js';
-import { createSession } from './_lib/user.js';
+import { dbGet, dbPatch, send, readJson, clientIp, userAgent, accountKey, checkPw, makePw, dummyPw, customToken, isIpBlocked, isVpnIp, throttleLeft, throttleFail, throttleClear, logAttempt, tg, pushAdminAlert } from '../lib/core.js';
+import { createSession } from '../lib/user.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false });

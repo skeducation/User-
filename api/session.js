@@ -1,6 +1,6 @@
 // POST {action:"verify"|"logout"}  with header x-sid
-import { dbDel, send, readJson } from './_lib/core.js';
-import { checkSession } from './_lib/user.js';
+import { dbDel, send, readJson } from '../lib/core.js';
+import { checkSession } from '../lib/user.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false });

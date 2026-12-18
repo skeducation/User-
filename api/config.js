@@ -2,7 +2,7 @@
 // This endpoint intentionally exposes ONLY the public Firebase Web SDK fields.
 // It does NOT expose service-account keys, admin tokens, private keys, or other secrets.
 // Direct URL navigation is blocked; the config is served only when requested from the app.
-import { guard } from './_lib/bot.js';
+import { guard } from '../lib/bot.js';
 
 const APP_HOSTS = new Set([
   'himapps000122.vercel.app',

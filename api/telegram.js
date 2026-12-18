@@ -1,7 +1,7 @@
 // Vercel env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
-import { guard } from './_lib/bot.js';
-import { verifyIdToken, dbSet, dbGet, dbDel } from './_lib/fb.js';
-import { pushUserAlert } from './_lib/core.js';
+import { guard } from '../lib/bot.js';
+import { verifyIdToken, dbSet, dbGet, dbDel } from '../lib/fb.js';
+import { pushUserAlert } from '../lib/core.js';
 import crypto from 'node:crypto';
 const pushHash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 export default async function handler(req, res) {
