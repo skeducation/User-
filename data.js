@@ -120,6 +120,7 @@
     banners: function (cb) { return swr("banners", "banners", function (r) { return Object.values(r).filter(function (x) { return x && x.image; }); }, cb); },
     /* APKs / mod sites added from the admin panel (him.html): apks/<id> */
     apks: function (cb) { return swr("apks", "apks", apkMap, cb); },
+    zoneContent: function (cb) { return swr("zoneContent", "zoneContent", function (r) { return r || {}; }, cb); },
     socialLinks: function () {
       // Several page modules request the same links during startup. Share one in-flight
       // authenticated request so startup does not wait for duplicate token/API round trips.
