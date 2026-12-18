@@ -138,6 +138,7 @@ export default async function handler(req, res) {
         if(!response.ok){
           const failure=await response.json().catch(()=>({}));
           const message=String((failure.errors&&failure.errors[0]&&failure.errors[0].message)||(failure.error&&failure.error.message)||failure.message||"Cloudflare image service unavailable ("+response.status+")");
+          if(/NSFW|safety|content moderation|sensitive content/i.test(message))throw new Error("Image provider ne is prompt ko safety filter se reject kiya. Kripya ek neutral, safe aur non-sensitive image description try karein.");
           if(response.status===429||message.toLowerCase().includes("daily free allocation"))throw new Error("Cloudflare ka free daily limit poora ho gaya hai. Limit reset hone par phir try karein.");
           if(response.status===403)throw new Error("Cloudflare ne image model ka access deny kiya. Workers AI token permissions aur model access check karein.");
           throw new Error(message.slice(0,200));
