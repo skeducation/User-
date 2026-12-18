@@ -5,7 +5,7 @@
 (function () {
   function dbUrl() { try { return String(firebaseConfig.databaseURL || "").replace(/\/$/, ""); } catch (e) { return ""; } }
   var VER = "4"; // bump to invalidate every user's cache
-  var TTL = { banners: 30 * 1e3, apks: 45 * 1e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
+  var TTL = { banners: 30 * 1e3, zoneContent: 30 * 1e3, apks: 45 * 1e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
   var inflight = {};
   var sigCache = {};
   var socialLinksFlight = null;
@@ -21,7 +21,7 @@
     Object.keys(raw).forEach(function (k) { var v = raw[k]; if (v && typeof v === "object") o[k] = v; });
     return o;
   }
-  var PROTECTED = { apks: 1, banners: 1, testMeta: 1, testSeries: 1 };
+  var PROTECTED = { apks: 1, banners: 1, zoneContent: 1, testMeta: 1, testSeries: 1 };
   function isProt(path) { return !!PROTECTED[path] || path.indexOf("testQs/") === 0; } // served by /api/data (bot shield), not readable directly from Firebase
   function sdk(path) { // fallback: Firebase SDK (websocket) if plain HTTPS fetch fails
     return new Promise(function (resolve, reject) {
