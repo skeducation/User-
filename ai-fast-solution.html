@@ -74,7 +74,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  try{await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,12000))]);}catch(e){}
  if(!himAuth||!himAuth.currentUser){document.getElementById("aiMessages").innerHTML='<div class="empty">Login session is still connecting. Please reload once.</div>';return;}
  const $=id=>document.getElementById(id),box=$("aiMessages"),input=$("aiText"),sendBtn=$("aiSend");
- $("aiJumpBottom").onclick=()=>window.jumpToChatComposer("aiText");
+ $("aiJumpBottom").onclick=()=>{box.scrollTo({top:box.scrollHeight,behavior:"smooth"});requestAnimationFrame(()=>box.scrollTo({top:box.scrollHeight,behavior:"smooth"}));};
  const escapeText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
  const stamp=t=>{try{return new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
  let rows={},busy=false,pendingImageUrl="";
