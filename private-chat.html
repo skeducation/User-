@@ -64,7 +64,7 @@ html.embed-mode .date-sep{background:#f5f7fb}
         <div class="skel" style="min-height:44px;width:55%"></div>
       </div>
     </div>
-    <button type="button" class="jump-bottom" aria-label="Jump to latest message" title="Latest messages" onclick="jumpChatToBottom('messages')">⬇️</button>
+    
 
     <div class="replybar" id="replybar">
       <span id="replyIco"></span>
@@ -201,7 +201,7 @@ try {
     box.innerHTML=arr.length?html:'<div class="empty">Start a chat with the admin 👋</div>';
     const olderBtn=$("loadOlderMessages");
     if(olderBtn)olderBtn.onclick=loadOlderMessages;
-    requestAnimationFrame(()=>{if(wasAtBottom||firstRender)box.scrollTop=box.scrollHeight;else box.scrollTop=previousTop;});
+    requestAnimationFrame(()=>{if(wasAtBottom||firstRender){box.scrollTop=box.scrollHeight;if(firstRender){requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;setTimeout(()=>{box.scrollTop=box.scrollHeight;},180);});}}else box.scrollTop=previousTop;});
   }
   async function loadOlderMessages(){
     if(loadingOlderMessages||!hasOlderMessages)return;
