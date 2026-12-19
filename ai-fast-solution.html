@@ -21,7 +21,7 @@
 .ai-fast-page .messages{flex:1;min-height:0;overflow:auto;padding:12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;overflow-anchor:auto}
 .ai-fast-page .bubble{max-width:min(88%,620px);white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0;padding:11px 13px;border-radius:16px}
 .ai-fast-page .bubble.me{margin-left:auto}
-.ai-fast-page .bubble small{display:block;margin-top:5px;font-size:10px;opacity:.65;text-align:right}
+.ai-fast-page .bubble .ai-delete-message{display:inline-flex;align-items:center;margin:7px 0 0 7px;padding:5px 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);color:var(--text);font-size:11px;cursor:pointer}.ai-fast-page .bubble .ai-delete-message:disabled{opacity:.5}.ai-fast-page .bubble small{display:block;margin-top:5px;font-size:10px;opacity:.65;text-align:right}
 .ai-fast-page .chat-compose{flex-shrink:0}
 .ai-fast-page{position:relative}
 .ai-fast-page .jump-bottom{position:absolute;right:14px;top:52%;transform:translateY(-50%);z-index:20;width:42px;height:42px;border:1px solid rgba(255,255,255,.30);border-radius:50%;background:rgba(255,255,255,.12);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-size:21px;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -50,7 +50,7 @@ body .app>.topbar{flex:0 0 auto}
 <div class="app">
 <header class="topbar">
  <div class="brand"><span class="ai-robot-icon" role="img" aria-label="AI robot">🤖</span><div><span>AI Fast Solution</span><small id="aiStatus" style="display:block;color:var(--muted);font-size:11px">Ask anything — AI assistant</small></div></div>
- <button type="button" class="icon-btn" onclick="nav('apks.html')" aria-label="Back to Free Batches">←</button>
+ <div style="display:flex;align-items:center;gap:7px"><button type="button" class="ai-tool-btn" id="aiClearAllBtn" title="Clear all AI messages">🗑️ Clear All</button><button type="button" class="icon-btn" onclick="nav('apks.html')" aria-label="Back to Free Batches">←</button></div>
 </header>
 <main class="ai-fast-page">
  <div class="ai-fast-intro">Ask anything: study, coding, science, writing, daily questions and more. Live information is searched when available. Your AI conversation stays separate from Chat with Admin and Group Discussion.</div>
@@ -129,6 +129,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
  voiceToggle.onclick=()=>{autoSpeak=!autoSpeak;voiceToggle.textContent=autoSpeak?"🔊":"🔇";voiceToggle.classList.toggle("active",autoSpeak);voiceToggle.title="Auto-speak AI replies: "+(autoSpeak?"on":"off");voiceToggle.setAttribute("aria-label","Auto-speak AI replies "+(autoSpeak?"on":"off"));if(!autoSpeak&&window.speechSynthesis)window.speechSynthesis.cancel();};
  $("aiJumpBottom").onclick=()=>{box.scrollTo({top:box.scrollHeight,behavior:"smooth"});requestAnimationFrame(()=>box.scrollTo({top:box.scrollHeight,behavior:"smooth"}));};
+ $("aiClearAllBtn").onclick=async()=>{if(busy)return;if(!Object.keys(rows).length){if(typeof toast==="function")toast("Chat pehle se khaali hai.");return;}if(!confirm("Puri AI conversation permanently clear kar dein?"))return;const button=$("aiClearAllBtn");button.disabled=true;try{await request("ai-fast-clear","");rows={};render();if(typeof toast==="function")toast("AI chat clear ho gayi.");}catch(error){if(typeof toast==="function")toast(error.message||"Chat clear nahi hui","error");}finally{button.disabled=false;}};
  const escapeText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
  const stamp=t=>{try{return new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
  let rows={},busy=false,pendingImageUrl="";
@@ -206,9 +207,11 @@ document.addEventListener("DOMContentLoaded",async function(){
    const mine=m.sender==="user",name=mine?"You":"HIM APPS AI";
    const imageUrl=m.imageUrl&&(String(m.imageUrl).startsWith("https://")||/^data:image\/(?:png|jpeg|webp);base64,/i.test(String(m.imageUrl)))?'<img class="ai-attachment" src="'+escapeText(m.imageUrl)+'" alt="Chat attachment" loading="lazy">'+(m.sender==="ai"&&m.reply_to?'<button type="button" class="ai-download" data-download-id="'+escapeText(String(m.reply_to))+'">⬇ Download to device / Gallery</button>':""):"";
    const speaker=!mine?'<button type="button" class="ai-speak-message" data-speak-id="'+escapeText(String(id))+'">🔊 Listen</button>':"";
-   return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+linkifyAiText(m.text||"")+imageUrl+'</div>'+speaker+'<small>'+stamp(m.timestamp)+'</small></div>';
+   const remove='<button type="button" class="ai-delete-message" data-delete-id="'+escapeText(String(id))+'">🗑️ Delete</button>';
+   return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+linkifyAiText(m.text||"")+imageUrl+'</div>'+speaker+remove+'<small>'+stamp(m.timestamp)+'</small></div>';
   }).join("")||'<div class="empty">👋 Welcome! Send your first study doubt.</div>';
   box.querySelectorAll("[data-speak-id]").forEach(button=>{button.onclick=()=>{const item=rows[button.dataset.speakId];if(item)speakText(item.text,button.dataset.speakId);};});
+  box.querySelectorAll("[data-delete-id]").forEach(button=>{button.onclick=async()=>{const id=button.dataset.deleteId;if(!id||button.disabled)return;if(!confirm("Is message ko delete kar dein?"))return;button.disabled=true;try{const item=rows[id];await request("ai-fast-delete","",{messageId:id});delete rows[id];if(item&&item.sender==="user")delete rows["ai_"+id];else if(item&&item.reply_to)delete rows[String(item.reply_to)];render();}catch(error){button.disabled=false;if(typeof toast==="function")toast(error.message||"Message delete nahi hua","error");}};});
   box.querySelectorAll("[data-download-id]").forEach(button=>{button.onclick=async()=>{if(button.disabled)return;button.disabled=true;button.textContent="Preparing download…";try{const token=await himAuth.currentUser.getIdToken();const response=await fetch("/api/ai-image-download?messageId="+encodeURIComponent(button.dataset.downloadId),{headers:{Authorization:"Bearer "+token}});if(!response.ok)throw new Error("Image download failed ("+response.status+")");const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);const link=document.createElement("a");link.href=objectUrl;link.download="him-apps-ai-image."+(blob.type.includes("webp")?"webp":blob.type.includes("jpeg")?"jpg":"png");document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);button.textContent="✓ Download started";}catch(error){button.textContent="⬇ Retry download";if(typeof toast==="function")toast(error.message||"Image download failed","error");}finally{button.disabled=false;}};});
   if(wasAtBottom)scrollLatest(false);
  }
