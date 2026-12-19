@@ -4,6 +4,11 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.app.DownloadManager;
+import android.os.Environment;
+import android.webkit.CookieManager;
+import android.webkit.URLUtil;
+import android.widget.Toast;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -65,6 +70,42 @@ public class MainActivity extends Activity {
         return socialHost || path.endsWith(".txt") || dedicatedSignup;
     }
 
+    private boolean isPdfUrl(Uri uri) {
+        String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
+        String query = uri.getQuery() == null ? "" : uri.getQuery().toLowerCase();
+        return path.endsWith(".pdf") || query.contains(".pdf");
+    }
+
+    private void downloadPdf(String url, String userAgent, String contentDisposition) {
+        try {
+            Uri uri = Uri.parse(url);
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+            if (!("http".equals(scheme) || "https".equals(scheme))) return;
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            DownloadManager.Request request = new DownloadManager.Request(uri);
+            String name = URLUtil.guessFileName(url, contentDisposition, "application/pdf");
+            if (name == null || name.trim().isEmpty()) name = "document.pdf";
+            if (!name.toLowerCase().endsWith(".pdf")) name += ".pdf";
+            request.setTitle(name);
+            request.setDescription("Downloading PDF");
+            request.setMimeType("application/pdf");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(true);
+            String ua = userAgent;
+            if (ua == null || ua.trim().isEmpty()) ua = web.getSettings().getUserAgentString();
+            if (ua != null) request.addRequestHeader("User-Agent", ua);
+            String cookie = CookieManager.getInstance().getCookie(url);
+            if (cookie != null && !cookie.isEmpty()) request.addRequestHeader("Cookie", cookie);
+            String referer = web.getUrl();
+            if (referer != null && !referer.isEmpty()) request.addRequestHeader("Referer", referer);
+            manager.enqueue(request);
+            Toast.makeText(this, "PDF downloading… check Downloads/notification", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "PDF download start nahi ho paya", Toast.LENGTH_LONG).show();
+        }
+    }
     private boolean routeNavigation(Uri uri) {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         // Relative links and ordinary HTTP(S) pages remain in the app WebView.
@@ -72,6 +113,7 @@ public class MainActivity extends Activity {
         if ("about".equals(scheme) || "javascript".equals(scheme) || "data".equals(scheme) || "blob".equals(scheme)) return false;
 
         if ("http".equals(scheme) || "https".equals(scheme)) {
+            if (isPdfUrl(uri)) { downloadPdf(uri.toString(), web.getSettings().getUserAgentString(), null); return true; }
             if (!shouldOpenOutsideApp(uri)) return false;
             try {
                 Intent browser = new Intent(Intent.ACTION_VIEW, uri);
@@ -168,6 +210,15 @@ public class MainActivity extends Activity {
                         view.evaluateJavascript(js, null);
                     }
                 } catch (Exception ignored) {}
+            }
+        });
+
+        web.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+            if ((mimetype != null && mimetype.toLowerCase().contains("pdf")) || isPdfUrl(Uri.parse(url))) {
+                downloadPdf(url, userAgent, contentDisposition);
+            } else {
+                try { Intent browser = new Intent(Intent.ACTION_VIEW, Uri.parse(url)); browser.addCategory(Intent.CATEGORY_BROWSABLE); startActivity(browser); }
+                catch (Exception ignored) {}
             }
         });
 
