@@ -111,7 +111,9 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
-        web.addJavascriptInterface(new HimAppBridge(), "HimApp");
+        HimAppBridge bridge = new HimAppBridge();
+        web.addJavascriptInterface(bridge, "HimApp");
+        web.addJavascriptInterface(bridge, "HIMNative");
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
