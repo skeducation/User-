@@ -331,7 +331,9 @@ public class MainActivity extends Activity {
         if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
             // Keep all normal pages and linked sites inside the app's WebView.
             // Only the signup page is handed to Chrome for Google authentication.
-            if (!path.toLowerCase(Locale.ROOT).endsWith("/signup.html")) return false;
+            boolean isHimAppPage = host.equalsIgnoreCase("himapps000122.vercel.app")
+                    || host.endsWith(".himapps000122.vercel.app");
+            if (!isHimAppPage || !path.toLowerCase(Locale.ROOT).endsWith("/signup.html")) return false;
             try { startActivity(new Intent(Intent.ACTION_VIEW, uri).setPackage("com.android.chrome")); }
             catch (Exception chromeError) {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
