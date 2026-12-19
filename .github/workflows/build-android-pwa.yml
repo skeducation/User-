@@ -35,6 +35,15 @@ jobs:
           git rebase origin/android-pwa-app
           git add downloads/HIM-APP-Android.apk
           git commit -m "Publish latest HIM APP Android APK"
-          git push origin HEAD:android-pwa-app
+          for attempt in 1 2 3 4 5; do
+            git fetch origin android-pwa-app
+            git rebase origin/android-pwa-app
+            if git push origin HEAD:android-pwa-app; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Unable to publish APK after 5 push attempts"
+          exit 1
 
 # Rebuild after native signup return-link fix.
