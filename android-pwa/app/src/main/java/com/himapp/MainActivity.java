@@ -49,28 +49,11 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xFF8B1028);
-        getWindow().setNavigationBarColor(0xFF8B1028);
-        hideSystemBars();
         try {
-            tts = new TextToSpeech(getApplicationContext(), status -> {
-                TextToSpeech engine = tts;
-                if (status == TextToSpeech.SUCCESS && engine != null) {
-                    try { engine.setLanguage(Locale.getDefault()); } catch (Exception ignored) { }
-                }
-            });
-            if (tts != null) {
-                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                    @Override public void onStart(String id) { runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-start'));", null); }); }
-                    @Override public void onDone(String id) {
-                        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-ended',{detail:" + org.json.JSONObject.quote(id) + "}));", null); });
-                    }
-                    @Override public void onError(String id) {
-                        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-error'));", null); });
-                    }
-                });
-            }
-        } catch (Exception ignored) { tts = null; }
+            getWindow().setStatusBarColor(0xFF8B1028);
+            getWindow().setNavigationBarColor(0xFF8B1028);
+        } catch (Exception ignored) { }
+        // Heavy native services are initialized only when requested, not during app launch.
         createNotificationChannel();
         try {
             webView = new WebView(this);
@@ -222,7 +205,7 @@ public class MainActivity extends Activity {
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) hideSystemBars();
+        // Keep Android system UI stable during initial WebView startup.
     }
 
     private void createNotificationChannel() {
@@ -285,7 +268,20 @@ public class MainActivity extends Activity {
 
     private class HimNativeBridge {
         @JavascriptInterface public void speak(String value, String utteranceId) {
-            runOnUiThread(() -> { if (tts != null && value != null) tts.speak(value, TextToSpeech.QUEUE_FLUSH, null, utteranceId); });
+            runOnUiThread(() -> {
+                if (value == null) return;
+                try {
+                    if (tts == null) {
+                        tts = new TextToSpeech(getApplicationContext(), status -> {
+                            TextToSpeech engine = tts;
+                            if (status == TextToSpeech.SUCCESS && engine != null) {
+                                try { engine.setLanguage(Locale.getDefault()); } catch (Exception ignored) { }
+                            }
+                        });
+                    }
+                    if (tts != null) tts.speak(value, TextToSpeech.QUEUE_FLUSH, null, utteranceId);
+                } catch (Exception ignored) { }
+            });
         }
         @JavascriptInterface public void stopSpeaking() {
             runOnUiThread(() -> { if (tts != null) tts.stop(); });
@@ -358,6 +354,13 @@ public class MainActivity extends Activity {
         try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
         catch (Exception ignored) { }
         return true;
+    }
+
+    @Override protected void onDestroy() {
+        try { if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; } } catch (Exception ignored) { }
+        try { if (tts != null) { tts.stop(); tts.shutdown(); tts = null; } } catch (Exception ignored) { }
+        try { if (webView != null) { webView.stopLoading(); webView.setWebChromeClient(null); webView.setWebViewClient(null); webView.destroy(); webView = null; } } catch (Exception ignored) { }
+        super.onDestroy();
     }
 
     @Override protected void onNewIntent(Intent intent) {
