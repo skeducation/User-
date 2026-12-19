@@ -356,13 +356,6 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    @Override protected void onDestroy() {
-        try { if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; } } catch (Exception ignored) { }
-        try { if (tts != null) { tts.stop(); tts.shutdown(); tts = null; } } catch (Exception ignored) { }
-        try { if (webView != null) { webView.stopLoading(); webView.setWebChromeClient(null); webView.setWebViewClient(null); webView.destroy(); webView = null; } } catch (Exception ignored) { }
-        super.onDestroy();
-    }
-
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
@@ -422,10 +415,10 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (fileCallback != null) fileCallback.onReceiveValue(null);
-        if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; }
-        if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
-        if (webView != null) { webView.destroy(); webView = null; }
+        try { if (fileCallback != null) fileCallback.onReceiveValue(null); } catch (Exception ignored) { }
+        try { if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; } } catch (Exception ignored) { }
+        try { if (tts != null) { tts.stop(); tts.shutdown(); tts = null; } } catch (Exception ignored) { }
+        try { if (webView != null) { webView.stopLoading(); webView.setWebChromeClient(null); webView.setWebViewClient(null); webView.destroy(); webView = null; } } catch (Exception ignored) { }
         super.onDestroy();
     }
 }
