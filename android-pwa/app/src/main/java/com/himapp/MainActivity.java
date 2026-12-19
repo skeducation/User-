@@ -230,14 +230,17 @@ public class MainActivity extends Activity {
             return true;
         }
         if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
-            // Only the signup page is opened in Chrome for Google OAuth.
-            // Every other web link, including links to other domains, stays in the app WebView.
-            if (path.toLowerCase(Locale.ROOT).endsWith("/signup.html")) {
+            // HIM APP pages stay in the native WebView, except signup which uses Chrome for Google OAuth.
+            boolean isHimAppPage = host.equalsIgnoreCase("himapps000122.vercel.app")
+                    || host.endsWith(".himapps000122.vercel.app");
+            if (isHimAppPage && !path.toLowerCase(Locale.ROOT).endsWith("/signup.html")) return false;
+            // External site links and signup open in Chrome / the system browser.
+            try { startActivity(new Intent(Intent.ACTION_VIEW, uri).setPackage("com.android.chrome")); }
+            catch (Exception chromeError) {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
                 catch (Exception ignored) { }
-                return true;
             }
-            return false;
+            return true;
         }
         try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
         catch (Exception ignored) { }
