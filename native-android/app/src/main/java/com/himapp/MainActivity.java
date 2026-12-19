@@ -30,6 +30,19 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             });
         }
+        @JavascriptInterface public void openExternalUrl(String value) {
+            runOnUiThread(() -> {
+                try {
+                    Uri u = Uri.parse(value);
+                    String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
+                    if ("http".equals(scheme) || "https".equals(scheme)) {
+                        Intent i = new Intent(Intent.ACTION_VIEW, u);
+                        i.addCategory(Intent.CATEGORY_BROWSABLE);
+                        startActivity(i);
+                    }
+                } catch (Exception ignored) {}
+            });
+        }
     }
 
     private boolean routeNavigation(Uri uri) {
@@ -38,9 +51,10 @@ public class MainActivity extends Activity {
 
         if ("http".equals(scheme) || "https".equals(scheme)) {
             String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
-            // Keep only the HIM APP website inside the app. Social sites, shared links,
-            // Google sign-in and every other website open in the Android browser/app.
-            if ("himapps000122.vercel.app".equals(host)) return false;
+            // The app's own pages stay in WebView, except the dedicated signup page.
+            // Batch/site URLs are opened in WebView only through the explicit JS bridge.
+            String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
+            if ("himapps000122.vercel.app".equals(host) && !path.endsWith("/signup.html")) return false;
             try {
                 Intent browser = new Intent(Intent.ACTION_VIEW, uri);
                 browser.addCategory(Intent.CATEGORY_BROWSABLE);
@@ -82,6 +96,7 @@ public class MainActivity extends Activity {
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
+        s.setUserAgentString(s.getUserAgentString() + " HIMAPPWebView/1.0");
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
