@@ -1121,9 +1121,13 @@ document.addEventListener("DOMContentLoaded",function(){
           const q=await authFetch("/api/data?p=telegramStatus&token="+encodeURIComponent(token));
           const result=await q.json().catch(()=>({}));
           if(result.verified){
-            clearInterval(telegramPoll);telegramPoll=null;telegramVerified=true;
+            clearInterval(telegramPoll);telegramPoll=null;telegramVerified=true;done.telegram=true;
             try{sessionStorage.removeItem("him_community_tg_token");}catch(_){}
-            status.textContent="Telegram membership verified ✓";update();
+            status.textContent="Telegram membership verified ✓";
+            update();
+            /* Reload the authoritative progress snapshot so Telegram stays locked
+               and the three channel states remain independent after bot return. */
+            refreshProgress().catch(()=>{done.telegram=true;telegramVerified=true;update();});
             /* Keep the gate open until the user explicitly confirms. */
           }else if(q.status===410){
             clearInterval(telegramPoll);telegramPoll=null;status.textContent="Verification link expire ho gaya. Dobara verify karein.";
@@ -1212,9 +1216,10 @@ document.addEventListener("DOMContentLoaded",function(){
               const q=await authFetch("/api/data?p=telegramStatus&token="+encodeURIComponent(token));
               const result=await q.json().catch(()=>({}));
               if(result.verified){
-                clearInterval(telegramPoll);telegramPoll=null;telegramVerified=true;
+                clearInterval(telegramPoll);telegramPoll=null;telegramVerified=true;done.telegram=true;
                 sessionStorage.removeItem("him_community_tg_token");
                 status.textContent="Telegram membership verified ✓";update();
+                refreshProgress().catch(()=>{done.telegram=true;telegramVerified=true;update();});
               }else if(q.status===410){
                 clearInterval(telegramPoll);telegramPoll=null;sessionStorage.removeItem("him_community_tg_token");
                 status.textContent="Verification link expire ho gaya. Dobara verify karein.";
@@ -1262,7 +1267,16 @@ document.addEventListener("DOMContentLoaded",function(){
       try{
         const r=await authFetch("/api/data?p=joinReminder",{platform:p}),j=await r.json().catch(()=>({}));
         if(!r.ok||!j.ok)throw new Error(j.error||"start_failed");
-        started[p]=Date.now();watchStep(p,10000);
+        /* Use the server's per-platform record. A repeated tap must never
+           restart or complete a different channel's progress. */
+        const saved=j.progress&&j.progress[p];
+        if(saved&&saved.completed===true){
+          done[p]=true;delete started[p];update();
+        }else{
+          const serverStarted=Number(saved&&saved.startedAt)||Date.now();
+          started[p]=serverStarted;
+          watchStep(p,Math.max(0,10000-(Date.now()-serverStarted)));
+        }
       }catch(e){status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Step start nahi hua. Dobara Open dabayein.";}
       finally{a.style.pointerEvents="";}
     });
