@@ -574,6 +574,13 @@ export default async function handler(req, res) {
 
     if (isJoinReminderDismiss) {
       const basePath = 'joinReminders/' + u.uid;
+      const currentReminder = await dbGet(basePath) || {};
+      const currentVersion = Math.max(0, Number(currentReminder.version) || 0);
+      const currentProgress = Number(currentReminder.progressVersion ?? 0) === currentVersion && currentReminder.progress && typeof currentReminder.progress === 'object' ? currentReminder.progress : {};
+      const communitySettings = await dbGet('settings/socialLinks/main') || {};
+      const required = communitySettings.telegramRequired === true ? ['telegram', 'youtube', 'whatsapp'] : ['youtube', 'whatsapp'];
+      const missing = required.filter((name) => !currentProgress[name] || currentProgress[name].completed !== true || (name === 'telegram' && communitySettings.telegramRequired === true && currentProgress[name].verified !== true));
+      if (currentVersion < 1 || missing.length) return res.status(403).json({ ok: false, error: 'community_steps_incomplete', missing });
       for (let i = 0; i < 5; i++) {
         const current = await dbGetEtag(basePath);
         const value = current.value && typeof current.value === 'object' ? current.value : {};
@@ -658,6 +665,14 @@ export default async function handler(req, res) {
         if (saved.ok) return res.status(200).json({ ok: true, count });
       }
       return res.status(409).json({ ok: false, error: 'retry' });
+    }
+
+    if (p === 'apks') {
+      const reminder = await dbGet('joinReminders/' + u.uid) || {};
+      const version = Math.max(0, Number(reminder.version) || 0);
+      if (version > 0 && Number(reminder.dismissedVersion) !== version) {
+        return res.status(403).json({ ok: false, error: 'community_required', version });
+      }
     }
 
     let payload = await dbGet(path);
