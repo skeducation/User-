@@ -51,21 +51,39 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(0xFF8B1028);
         getWindow().setNavigationBarColor(0xFF8B1028);
         hideSystemBars();
-        tts = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) tts.setLanguage(Locale.getDefault());
-        });
+        try {
+            tts = new TextToSpeech(getApplicationContext(), status -> {
+                TextToSpeech engine = tts;
+                if (status == TextToSpeech.SUCCESS && engine != null) {
+                    try { engine.setLanguage(Locale.getDefault()); } catch (Exception ignored) { }
+                }
+            });
+            if (tts != null) {
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String id) { runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-start'));", null); }); }
+                    @Override public void onDone(String id) {
+                        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-ended',{detail:" + org.json.JSONObject.quote(id) + "}));", null); });
+                    }
+                    @Override public void onError(String id) {
+                        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-error'));", null); });
+                    }
+                });
+            }
+        } catch (Exception ignored) { tts = null; }
         createNotificationChannel();
-        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-            @Override public void onStart(String id) { runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-start'));", null); }); }
-            @Override public void onDone(String id) {
-                runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-ended',{detail:" + org.json.JSONObject.quote(id) + "}));", null); });
-            }
-            @Override public void onError(String id) {
-                runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-error'));", null); });
-            }
-        });
-        webView = new WebView(this);
-        setContentView(webView);
+        try {
+            webView = new WebView(this);
+            setContentView(webView);
+        } catch (Exception error) {
+            android.widget.TextView fallback = new android.widget.TextView(this);
+            fallback.setText("HIM APP could not start the browser component. Please update Android System WebView and Chrome, then reopen the app.");
+            fallback.setTextColor(0xFFFFFFFF);
+            fallback.setTextSize(16);
+            fallback.setPadding(32, 48, 32, 32);
+            fallback.setBackgroundColor(0xFF111322);
+            setContentView(fallback);
+            return;
+        }
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -148,8 +166,13 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION);
         }
-        if (state == null) webView.loadUrl("https://himapps000122.vercel.app/index.html");
-        else webView.restoreState(state);
+        try {
+            if (state == null || webView.restoreState(state) == null) {
+                webView.loadUrl("https://himapps000122.vercel.app/index.html");
+            }
+        } catch (Exception restoreError) {
+            webView.loadUrl("https://himapps000122.vercel.app/index.html");
+        }
     }
 
     private void hideSystemBars() {
