@@ -1238,8 +1238,12 @@ document.addEventListener("DOMContentLoaded",function(){
       if(small&&!done[p])small.textContent="Please Follow / Join / Subscribe…";
       if(left<=0){
         clearInterval(timers[p]);delete timers[p];
-        try{await refreshProgress();}
-        catch(e){if(small)small.textContent="Check failed. Tap Open again to retry.";status.textContent="Progress save nahi hua. Internet check karke retry karein.";}
+        try{
+          const completeResponse=await authFetch("/api/data?p=joinReminder",{platform:p,complete:true});
+          const completeResult=await completeResponse.json().catch(()=>({}));
+          if(!completeResponse.ok||!completeResult.ok)throw new Error(completeResult.error||"complete_failed");
+          await refreshProgress();
+        }catch(e){if(small)small.textContent="Check failed. Tap Open again to retry.";status.textContent="Progress save nahi hua. Internet check karke retry karein.";}
       }
     },250);
   }
