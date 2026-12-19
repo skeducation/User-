@@ -563,7 +563,7 @@ function apkCard(x,priority){
   const isUnique=!!(x.shortId&&x.useOriginalUrl!==true&&safeUrl(x.url)),url=isUnique?"/app/"+encodeURIComponent(String(x.shortId)):safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
   const action=vip
     ? `<a class="a-dl vip-link" href="vip-access.html?v=20261118-3&apkId=${encodeURIComponent(x.id)}" data-vip="1" data-apk-id="${esc(x.id)}" data-apk-name="${esc(x.name)}">${icon("crown",18)} VIP Access</a>`
-    : (url?`<a class="a-dl${isUnique?" him-unique-url":""}" href="${esc(url)}"${isUnique?' target="_blank" rel="noopener noreferrer" data-him-unique-url="1"':""}>${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>');
+    : (url?`<a class="a-dl${isUnique?" him-unique-url":""}" data-him-webview="1" href="${esc(url)}"${isUnique?' target="_blank" rel="noopener noreferrer" data-him-unique-url="1"':""}>${icon("download",18)} Download</a>`:'<span class="a-dl dis">Link not available</span>');
   return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-meta"><span class="a-chip">MOD</span>${x.hot?'<span class="a-chip hot-chip">HOT 💙</span>':""}${x.premium?'<span class="a-chip premium-chip">PREMIUM</span>':""}${x.size?`<span class="a-chip size-chip">${esc(x.size)}</span>`:""}${vip?'<span class="a-chip vip-chip">👑 VIP</span>':""}</div><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="${priority===true?"eager":"lazy"}" fetchpriority="${priority===true?"high":"low"}" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3></div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${action}</article>`;
 }
 function bindApkList(list){
@@ -843,3 +843,17 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("scroll",markScrolling,{passive:true});
 })();
 /* Route prefetch removed: it caused unnecessary network/CPU pressure on mobile devices. */
+
+
+/* In the native HIM APP, batch/site download links stay inside its WebView.
+   Ordinary text/social links continue through Android external-browser handling. */
+(function(){
+  if(window.__himNativeSiteLinks)return;
+  window.__himNativeSiteLinks=true;
+  document.addEventListener("click",function(e){
+    const a=e.target&&e.target.closest&&e.target.closest("a[data-him-webview=\"1\"]");
+    if(!a||!window.HimApp||typeof window.HimApp.openSite!=="function")return;
+    e.preventDefault();
+    window.HimApp.openSite(a.href);
+  },true);
+})();
