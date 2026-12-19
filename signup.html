@@ -114,7 +114,7 @@ $("signupForm").addEventListener("submit",async e=>{
     // Return to the installed HIM APP after the account is saved; keep normal web signup unchanged.
     if(new URLSearchParams(location.search).get("googleSignup")==="1"){
       const target="https://himapps000122.vercel.app/index.html";
-      const intent="intent://himapps000122.vercel.app/index.html#Intent;scheme=https;package=com.himapp;S.browser_fallback_url="+encodeURIComponent(target)+";end";
+      const intent="intent://signup-complete#Intent;scheme=himapp;package=com.himapp.newapp;S.browser_fallback_url="+encodeURIComponent(target)+";end";
       location.href=intent;
     }else{
       location.replace("index.html");
