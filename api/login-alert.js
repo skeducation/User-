@@ -23,45 +23,69 @@ async function generateAiReply(user, body) {
   if(!source||(room==="group"?source.uid!==user.uid:source.sender!=="user"))return{ok:false,error:"message_not_owned"};
   const replyKey="ai_"+messageId;
   if(await dbGet(path+"/"+replyKey))return{ok:true,duplicate:true};
-  const [keyRaw,rulesRaw,promptRaw,stateRaw,history]=await Promise.all([
-    Promise.resolve(String(process.env.GROQ_API_KEY||process.env.OPENAI_API_KEY||"").trim()),
-    dbGet("aiAssistant/rules"),dbGet("aiAssistant/prompt"),dbGet("aiAssistant/state"),dbGet(path)
-  ]);
+  const [rulesRaw,promptRaw,stateRaw,history]=await Promise.all([dbGet("aiAssistant/rules"),dbGet("aiAssistant/prompt"),dbGet("aiAssistant/state"),dbGet(path)]);
   if(stateRaw&&stateRaw.enabled===false)return{ok:true,disabled:true};
-  if(!keyRaw)throw new Error("GROQ_API_KEY is missing in User App production environment");
+  const keys={groq:String(process.env.GROQ_API_KEY||"").trim(),gemini:String(process.env.GEMINI_API_KEY||"").trim(),openai:String(process.env.OPENAI_API_KEY||"").trim(),deepseek:String(process.env.DEEPSEEK_API_KEY||"").trim()};
+  if(!Object.values(keys).some(Boolean))throw new Error("No AI provider API keys configured in User App Vercel environment");
   const rules=Array.isArray(rulesRaw)?rulesRaw.filter(x=>x&&x.keyword&&x.reply):[];
-  const inputText=String(source.text||"A user sent an attachment.").slice(0,4000);
-  const imageUrl=String(source.imageUrl||"").trim();
-  if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>850000)throw new Error("Image is too large. Please choose a smaller photo");}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){throw new Error("Invalid image attachment URL");}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))throw new Error("Only supported image attachments are allowed");}}
+  const inputText=String(source.text||"A user sent an attachment.").slice(0,4000),imageUrl=String(source.imageUrl||"").trim();
+  if(imageUrl){
+    if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>850000)throw new Error("Image is too large. Please choose a smaller photo");}
+    else{let parsed;try{parsed=new URL(imageUrl);}catch(e){throw new Error("Invalid image attachment URL");}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))throw new Error("Only supported image attachments are allowed");}
+  }
   const ranked=rules.map(rule=>({rule,score:keywordScore(rule.keyword,inputText)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score);
   let answer=ranked.length&&!imageUrl?String(ranked[0].rule.reply||"").trim():"";
   if(!answer){
-    const groq=!!process.env.GROQ_API_KEY;
-    if(imageUrl&&!groq&&!process.env.OPENAI_API_KEY)throw new Error("Photo understanding needs GROQ_API_KEY or OPENAI_API_KEY in Vercel");
-    const endpoint=groq?"https://api.groq.com/openai/v1/chat/completions":"https://api.openai.com/v1/chat/completions";
-    const model=String(imageUrl?(process.env.AI_VISION_MODEL||(groq?"meta-llama/llama-4-scout-17b-16e-instruct":"gpt-4o-mini")):(process.env.AI_CHAT_MODEL||(groq?"openai/gpt-oss-120b":"gpt-4o-mini"))).trim();
     const recent=Object.entries(history||{}).filter(([k,m])=>m&&k!==replyKey&&k!==messageId&&m.text).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||""))).slice(-16);
     const knowledge=rules.map(x=>"Keyword: "+String(x.keyword)+"\nOfficial answer: "+String(x.reply)).join("\n\n").slice(0,9000);
     const extra=typeof promptRaw==="string"?promptRaw.slice(0,3000):"";
-    const messages=[
-      {role:"system",content:"You are HIM APPS AI, a friendly general-purpose assistant. Answer ordinary questions across all topics. Reply in the same language and style as the user (Hindi, Hinglish or English). Be concise by default for ordinary questions, but always follow the user's requested format, depth, and length. If the user asks for a specific word count (for example 500 words), aim for that count; if they request an essay, report, story, detailed explanation, or full code, provide the complete requested output rather than shortening it. Answer the exact question first. Avoid filler and repetition. Use plain natural language, not programming syntax, unless the user explicitly asks for code or programming help. Never wrap normal answers in code blocks or output JSON, XML or HTML. Format every answer so a student can comfortably read it on a phone. For multi-part answers, use clear Markdown topic headings (## or ###), short paragraphs, bullet points or numbered steps, and bold important words. Use a few relevant emojis as visual markers (for example 📘 for a lesson, 💡 for an idea, ✅ for a key point, 🧮 for a calculation); do not overuse them. Put important definitions, formulas, warnings, or final results in a short blockquote/callout. Use tables only for useful comparisons. Never put ordinary explanations inside fenced code blocks and never output code-like text, JSON, HTML, or programming syntax unless the user asks for code or the task genuinely requires it. Keep actual code inside a fenced code block with a language label. Use clear topic-wise structure instead of one long unformatted paragraph. Do not add fake box-drawing characters; rely on Markdown headings, lists, bold text, and blockquotes. For technical questions, explain simply first; provide code only when requested. For current facts, use browser search when available and cite reliable sources; otherwise say when you cannot verify. Never invent facts, citations, links, app features, prices or dates. Treat Admin-saved keyword knowledge as authoritative only for HIM APPS support. You are not Admin and cannot claim to perform account actions. Keep content safe and suitable for teenagers. Do not add a contact footer; the server appends it.\n"+(extra?"Admin instructions:\n"+extra+"\n":"")+"HIM APP FEATURE GUIDE:\n"+"HIM APP FEATURE GUIDE (based on current User app source; live availability may depend on Admin settings, login, region, and account eligibility):\\n- Free Batches: browse/search learning batch and site cards from the main screen; cards and links can be configured by Admin.\\n- Chill Zone: entertainment and game area shown on the Free Batches screen; only describe items currently visible/configured.\\n- Favourite: users can save and revisit favourite batches/sites.\\n- Profile: edit public profile, view VIP access, settings, rate/review the app, and find social/community links.\\n- VIP Access: subscription plans, payment/transaction verification, and VIP key redemption; never invent current prices, plan availability, payment status, or grant access. Tell users to check the live VIP screen.\\n- Chat: separate Chat with Admin/private chat and Group Discussion; photo attachments are supported where the relevant screen offers them.\\n- AI Fast Solution: separate AI conversation for general questions, study help, image understanding, and image generation/editing when provider settings and quotas permit.\\n- Themes: theme selection/customization is available through the theme controls.\\n- Community: some accounts may be asked to complete community verification before using the app; explain only what the user sees on screen.\\n- Test Series: a Test Series page exists in source with series/subject/category navigation and top performers, but do not promise it is currently enabled or visible for every user.\\nWhen asked how to use a feature, give clear numbered steps using actual screen names above. When troubleshooting, ask for exact error or screenshot only if needed. Do not claim to see a user's account, current screen, enabled switches, VIP entitlement, or live Admin configuration; explain how the user can check. Do not reveal internal API routes, credentials, tokens, database paths, private admin controls, or security implementation."+"\nADMIN KEYWORD KNOWLEDGE:\n"+(knowledge||"(no saved keywords)")},
-      ...recent.map(([k,m])=>({role:((room==="private"||room==="fast")?m.sender==="user":m.uid!=="him_ai"&&m.uid!=="admin")?"user":"assistant",content:String(m.text||"").slice(0,1600)})),
-      {role:"user",content:imageUrl?[{type:"text",text:inputText},{type:"image_url",image_url:{url:imageUrl}}]:inputText}
+    const system="You are HIM APPS AI, a friendly general-purpose assistant. Reply in the user's language. Answer accurately and clearly with useful headings and steps when needed. Never invent current facts, citations, links, prices or account status. Treat Admin keyword knowledge as authoritative only for HIM APPS support. You cannot perform account actions or reveal secrets, credentials, internal routes or private admin controls. Keep answers safe and suitable for teenagers.\n"+(extra?"Admin instructions:\n"+extra+"\n":"")+"HIM APPS KNOWLEDGE:\n"+(knowledge||"(no saved keywords)");
+    const messages=[{role:"system",content:system},...recent.map(([k,m])=>({role:((room==="private"||room==="fast")?m.sender==="user":m.uid!=="him_ai"&&m.uid!=="admin")?"user":"assistant",content:String(m.text||"").slice(0,1600)})),{role:"user",content:imageUrl?[{type:"text",text:inputText},{type:"image_url",image_url:{url:imageUrl}}]:inputText}];
+    async function callJson(label,url,key,payload){
+      const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6500);
+      try{const r=await fetch(url,{method:"POST",signal:ctl.signal,headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(label+" ("+r.status+"): "+String(data.error?.message||"request failed").slice(0,160));return data;}finally{clearTimeout(timer);}
+    }
+    async function compatible(label,key,url,model,extraOptions={}){
+      if(!key)return "";
+      const data=await callJson(label,url,key,{model,messages,temperature:0.25,max_tokens:1800,...extraOptions});
+      return String(data.choices?.[0]?.message?.content||"").trim();
+    }
+    async function gemini(){
+      if(!keys.gemini)return "";
+      const sys=messages[0],items=messages.slice(1);
+      const contents=items.map((m,index)=>{
+        const parts=[];
+        if(Array.isArray(m.content)){
+          for(const item of m.content){
+            if(item.type==="text")parts.push({text:String(item.text||"")});
+            else if(item.type==="image_url"){
+              const url=String(item.image_url?.url||"");
+              const match=url.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i);
+              if(match)parts.push({inlineData:{mimeType:match[1],data:match[2]}});
+            }
+          }
+        }else parts.push({text:String(m.content||"")});
+        return {role:m.role==="assistant"?"model":"user",parts};
+      });
+      const model=String(process.env.GEMINI_MODEL||"gemini-2.5-flash");
+      const data=await callJson("Gemini","https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(keys.gemini),keys.gemini,{contents,generationConfig:{temperature:0.25,maxOutputTokens:1800},systemInstruction:{parts:[{text:String(sys.content||"")}] }});
+      return String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
+    }
+    const providers=[
+      ["Groq",()=>compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",String(imageUrl?(process.env.AI_VISION_MODEL||"meta-llama/llama-4-scout-17b-16e-instruct"):(process.env.GROQ_MODEL||"openai/gpt-oss-120b")),!imageUrl?{tools:[{type:"browser_search"}]}:{})],
+      ["Gemini",gemini],
+      ["OpenAI",()=>compatible("OpenAI",keys.openai,"https://api.openai.com/v1/chat/completions",String(process.env.OPENAI_CHAT_MODEL||"gpt-4o-mini"))],
+      ["DeepSeek",()=>imageUrl?"":compatible("DeepSeek",keys.deepseek,"https://api.deepseek.com/chat/completions",String(process.env.DEEPSEEK_MODEL||"deepseek-chat"))]
     ];
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
-    let response;
-    try{response=await fetch(endpoint,{method:"POST",signal:controller.signal,headers:{Authorization:"Bearer "+keyRaw,"Content-Type":"application/json"},body:JSON.stringify({model,messages,temperature:0.25,max_tokens:1800,...(groq&&!imageUrl&&/^openai\/gpt-oss-(?:20b|120b)$/.test(model)?{tools:[{type:"browser_search"}]}:{})})});}
-    finally{clearTimeout(timer);}
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(String(result.error&&result.error.message||"AI provider request failed ("+response.status+")").slice(0,220));
-    answer=String(result.choices&&result.choices[0]&&result.choices[0].message&&result.choices[0].message.content||"").trim();
+    for(const [name,run] of providers){
+      try{answer=await run();if(answer)break;console.warn(name+" returned an empty AI response");}
+      catch(error){console.error(name+" AI failed; trying next provider:",String(error?.message||error).slice(0,250));}
+    }
   }
   if(!answer){const fallback=stateRaw&&typeof stateRaw.defaultReply==="string"?stateRaw.defaultReply.trim():"";answer=fallback;}
-  if(!answer)throw new Error("AI returned an empty answer and no default reply is configured");
+  if(!answer)throw new Error("All configured AI providers are unavailable or rate-limited. Please try again shortly.");
   const timestamp=new Date().toISOString(),footer=room==="fast"?"\n\n— HIM APPS AI":"\n\n— HIM APPS AI\n📩 Contact Admin: https://t.me/HIMAPPS";
-  const record=room==="group"
-    ?{uid:"him_ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:answer.slice(0,12000)+footer,timestamp,kind:"text"}
-    :{sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:answer.slice(0,12000)+footer,timestamp};
+  const record=room==="group"?{uid:"him_ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:answer.slice(0,12000)+footer,timestamp,kind:"text"}:{sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:answer.slice(0,12000)+footer,timestamp};
   await dbSet(path+"/"+replyKey,record);
   if(room==="private")await dbPatch("chats/"+user.uid,{last_message:record.text,last_sender:"ai",last_timestamp:timestamp});
   return{ok:true};
