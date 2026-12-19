@@ -1088,7 +1088,9 @@ document.addEventListener("DOMContentLoaded",function(){
       else{a.classList.remove("done-link");a.textContent="Open";small.textContent="Follow / Join / Subscribe";}
     });
     confirmBtn.disabled=!(n===names.length&&(!telegramRequired||telegramVerified));
-    verifyBtn.style.display=telegramRequired&&!telegramVerified?"block":"none";
+    verifyBtn.style.display=telegramRequired?"block":"none";
+    verifyBtn.textContent=telegramRequired&&telegramVerified?"Telegram Verified ✓":"Verify Telegram with Bot";
+    verifyBtn.disabled=telegramRequired&&telegramVerified;
     if(n===names.length&&telegramRequired&&!telegramVerified)status.textContent=n+"/"+names.length+" steps complete. Ab Telegram bot se membership verify karein.";
     else if(n===names.length)status.textContent="All "+names.length+" steps completed. Ab continue kar sakte hain.";
     else status.textContent=n+"/"+names.length+" steps completed. Baaki links bhi open karein.";
@@ -1104,6 +1106,7 @@ document.addEventListener("DOMContentLoaded",function(){
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok||!j.botUrl)throw new Error(j.error||"start_failed");
       const token=new URL(j.botUrl).searchParams.get("start");
+      try{sessionStorage.setItem("him_community_tg_token",token);}catch(_){}
       if(inAndroidApp){
         window.HIMNative.openExternalUrl(j.botUrl);
       }else if(tab){
@@ -1119,6 +1122,7 @@ document.addEventListener("DOMContentLoaded",function(){
           const result=await q.json().catch(()=>({}));
           if(result.verified){
             clearInterval(telegramPoll);telegramPoll=null;telegramVerified=true;
+            try{sessionStorage.removeItem("him_community_tg_token");}catch(_){}
             status.textContent="Telegram membership verified ✓";update();
             /* Keep the gate open until the user explicitly confirms. */
           }else if(q.status===410){
@@ -1198,6 +1202,30 @@ document.addEventListener("DOMContentLoaded",function(){
     });
     return true;
   }
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible"&&telegramRequired&&!telegramVerified){
+      try{
+        const token=sessionStorage.getItem("him_community_tg_token");
+        if(token&&!telegramPoll){
+          telegramPoll=setInterval(async()=>{
+            try{
+              const q=await authFetch("/api/data?p=telegramStatus&token="+encodeURIComponent(token));
+              const result=await q.json().catch(()=>({}));
+              if(result.verified){
+                clearInterval(telegramPoll);telegramPoll=null;telegramVerified=true;
+                sessionStorage.removeItem("him_community_tg_token");
+                status.textContent="Telegram membership verified ✓";update();
+              }else if(q.status===410){
+                clearInterval(telegramPoll);telegramPoll=null;sessionStorage.removeItem("him_community_tg_token");
+                status.textContent="Verification link expire ho gaya. Dobara verify karein.";
+              }
+            }catch(_){}
+          },2500);
+        }
+      }catch(_){}
+      refreshProgress().catch(()=>{});
+    }
+  });
   function watchStep(p,remaining){
     if(timers[p])clearInterval(timers[p]);
     const startedAt=Date.now(),total=Math.max(0,remaining);
@@ -1217,8 +1245,15 @@ document.addEventListener("DOMContentLoaded",function(){
   }
   names.forEach(p=>{
     const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));
-    a.addEventListener("click",async()=>{
-      if(done[p])return;
+    a.addEventListener("click",async(event)=>{
+      if(done[p]){event.preventDefault();return;}
+      const destination=a.href;
+      if(!destination||destination==="about:blank"){event.preventDefault();status.textContent="Admin Panel ka link valid nahi hai.";return;}
+      event.preventDefault();
+      try{
+        if(window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function")window.HIMNative.openExternalUrl(destination);
+        else{const opened=window.open(destination,"_blank","noopener,noreferrer");if(!opened)window.location.href=destination;}
+      }catch(_){window.location.href=destination;}
       a.style.pointerEvents="none";status.textContent="Channel step shuru ho raha hai…";
       try{
         const r=await authFetch("/api/data?p=joinReminder",{platform:p}),j=await r.json().catch(()=>({}));
@@ -1237,6 +1272,7 @@ document.addEventListener("DOMContentLoaded",function(){
       if(!r.ok||!j.ok)throw new Error(j.error||"dismiss_failed");
       reminderVersion=Math.max(0,Number(j.version)||0);
       dismissedVersion=reminderVersion;
+      try{const uid=localStorage.getItem("him_user_id")||"current";localStorage.setItem("him_community_done_"+uid+"_"+reminderVersion,"1");}catch(_){}
       showGate(false);window.HIMCommunityAccessReady=true;
     }catch(e){
       status.textContent="Confirmation save nahi hua. Internet check karke dobara try karein.";
@@ -1254,11 +1290,26 @@ document.addEventListener("DOMContentLoaded",function(){
     }telegramRequired=links.telegramRequired===true;
     names=telegramRequired?["telegram","youtube","whatsapp"]:["youtube","whatsapp"];
     const telegramCard=gate.querySelector('.join-step[data-platform="telegram"]');if(telegramCard)telegramCard.style.display=telegramRequired?"":"none";const gateNote=gate.querySelector(".join-note");if(gateNote)gateNote.textContent=telegramRequired?"Har channel ko Follow / Join / Subscribe karein. Telegram membership bot se verify hoti hai.":"YouTube aur WhatsApp channels par Follow / Join / Subscribe karein.";
-    const urls={telegram:links.telegram||"https://t.me/HIMAPPS",youtube:links.youtube||"",whatsapp:links.whatsapp||""};
-    ["telegram","youtube","whatsapp"].forEach(p=>{const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));if(urls[p])a.href=urls[p];else{a.removeAttribute("href");a.textContent="Link missing";a.style.opacity=".5";a.style.pointerEvents="none";}});
-    if(!urls.youtube||!urls.whatsapp||(telegramRequired&&!urls.telegram)){
-      status.textContent="Admin Panel me required community links save karein.";
+    const requiredPlatforms=[];
+    if(telegramRequired)requiredPlatforms.push("telegram");
+    if(links.youtubeRequired!==false)requiredPlatforms.push("youtube");
+    if(links.whatsappRequired!==false)requiredPlatforms.push("whatsapp");
+    names=requiredPlatforms;
+    const urls={telegram:links.telegram||"",youtube:links.youtube||"",whatsapp:links.whatsapp||""};
+    ["telegram","youtube","whatsapp"].forEach(p=>{
+      const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));
+      const card=gate.querySelector('.join-step[data-platform="'+p+'"]');
+      const enabled=requiredPlatforms.includes(p);
+      if(card)card.style.display=enabled?"":"none";
+      if(urls[p]){try{const u=new URL(urls[p],location.href);if(!/^https?:$/.test(u.protocol))throw new Error("bad_url");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";}catch(_){a.removeAttribute("href");a.textContent="Invalid link";a.style.opacity=".5";a.style.pointerEvents="none";}}
+      else{a.removeAttribute("href");a.textContent="Link missing";a.style.opacity=".5";a.style.pointerEvents="none";}
+    });
+    if(requiredPlatforms.some(p=>!urls[p])){
+      status.textContent="Admin Panel me sabhi required community links save karein.";
       showGate(true);releasePending();return;
+    }
+    if(!requiredPlatforms.length){
+      showGate(false);window.HIMCommunityAccessReady=true;releasePending();return;
     }
     try{
       await refreshProgress();
