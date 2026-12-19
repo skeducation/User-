@@ -570,6 +570,7 @@ function apkCard(x,priority,options){
 function bindApkList(list){
   if(!list)return;
   list.addEventListener("click",e=>{
+    if(window.HIMCommunityAccessReady===false){const blocked=e.target.closest("a.a-dl");if(blocked){e.preventDefault();return;}}
     const f=e.target.closest(".a-fav");
     if(f){
       const on=toggleFav(f.dataset.fav);f.classList.toggle("on",on);f.setAttribute("aria-pressed",on);haptic("ok");
