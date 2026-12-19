@@ -33,3 +33,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload him-app-android-latest native-android/app/build/outputs/apk/debug/app-debug.apk --clobber
+
+# Rebuild after restoring the established HIM APP package ID and WebView routing.
