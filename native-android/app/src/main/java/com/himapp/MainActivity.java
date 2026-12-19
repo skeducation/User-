@@ -20,6 +20,18 @@ public class MainActivity extends Activity {
     private PermissionRequest pendingWebPermission;
     private final ArrayList<String> pendingAndroidPermissions = new ArrayList<>();
 
+    private class HimAppBridge {
+        @JavascriptInterface public void openSite(String value) {
+            runOnUiThread(() -> {
+                try {
+                    Uri u = Uri.parse(value);
+                    String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
+                    if ("http".equals(scheme) || "https".equals(scheme)) web.loadUrl(u.toString());
+                } catch (Exception ignored) {}
+            });
+        }
+    }
+
     private boolean routeNavigation(Uri uri) {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         if ("about".equals(scheme) || "javascript".equals(scheme) || "data".equals(scheme) || "blob".equals(scheme)) return false;
@@ -83,6 +95,8 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+
+        web.addJavascriptInterface(new HimAppBridge(), "HimApp");
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
