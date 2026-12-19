@@ -197,28 +197,28 @@ document.addEventListener("DOMContentLoaded",async function(){
   const go=()=>box.scrollTo({top:box.scrollHeight,behavior:smooth?"smooth":"auto"});
   requestAnimationFrame(()=>{go();requestAnimationFrame(go);});
  }
- const aiUrlPattern=/https?:\\/\\/[^\\s<>"']+/gi;
+ const aiUrlPattern=/https?:\/\/[^\s<>"']+/gi;
  function inlineAiMarkdown(value){
   let out=escapeText(String(value||""));
-  out=out.replace(/\\*\\*(.+?)\\*\\*/g,"<strong>$1</strong>");
-  out=out.replace(/(^|[^*])\\*([^*\\n]+)\\*(?!\\*)/g,"$1<em>$2</em>");
+  out=out.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
+  out=out.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g,"$1<em>$2</em>");
   out=out.replace(/`([^`]+)`/g,"<code>$1</code>");
   out=out.replace(aiUrlPattern,url=>'<a href="'+escapeText(url)+'" target="_blank" rel="noopener noreferrer">'+escapeText(url)+'</a>');
   return out;
  }
  function linkifyAiText(value){
-  const lines=String(value||"").replace(/\\r/g,"").split("\\n");
+  const lines=String(value||"").replace(/\r/g,"").split("\n");
   let out="",paragraph=[],listType="",inCode=false,codeLines=[];
   const flushParagraph=()=>{if(paragraph.length){out+='<p class="ai-md-paragraph">'+paragraph.map(inlineAiMarkdown).join("<br>")+'</p>';paragraph=[];}};
   const closeList=()=>{if(listType){out+="</"+listType+">";listType="";}};
-  const flushCode=()=>{out+='<pre class="ai-md-code"><code>'+escapeText(codeLines.join("\\n"))+'</code></pre>';codeLines=[];};
+  const flushCode=()=>{out+='<pre class="ai-md-code"><code>'+escapeText(codeLines.join("\n"))+'</code></pre>';codeLines=[];};
   for(const line of lines){
-   if(/^\\s*```/.test(line)){flushParagraph();closeList();if(inCode)flushCode();inCode=!inCode;continue;}
+   if(/^\s*```/.test(line)){flushParagraph();closeList();if(inCode)flushCode();inCode=!inCode;continue;}
    if(inCode){codeLines.push(line);continue;}
    const t=line.trim();if(!t){flushParagraph();closeList();continue;}
-   if(/^#{1,3}\\s+/.test(t)){flushParagraph();closeList();out+='<h3 class="ai-md-heading">'+inlineAiMarkdown(t.replace(/^#{1,3}\\s+/,""))+'</h3>';continue;}
-   if(/^>\\s?/.test(t)){flushParagraph();closeList();out+='<div class="ai-md-callout">💡 '+inlineAiMarkdown(t.replace(/^>\\s?/,""))+'</div>';continue;}
-   const bullet=t.match(/^[-*•]\\s+(.+)/),numbered=t.match(/^\\d+[.)]\\s+(.+)/);
+   if(/^#{1,3}\s+/.test(t)){flushParagraph();closeList();out+='<h3 class="ai-md-heading">'+inlineAiMarkdown(t.replace(/^#{1,3}\s+/,""))+'</h3>';continue;}
+   if(/^>\s?/.test(t)){flushParagraph();closeList();out+='<div class="ai-md-callout">💡 '+inlineAiMarkdown(t.replace(/^>\s?/,""))+'</div>';continue;}
+   const bullet=t.match(/^[-*•]\s+(.+)/),numbered=t.match(/^\d+[.)]\s+(.+)/);
    if(bullet||numbered){flushParagraph();const type=bullet?"ul":"ol";if(listType!==type){closeList();listType=type;out+='<'+type+' class="ai-md-list">';}out+="<li>"+inlineAiMarkdown((bullet||numbered)[1])+"</li>";continue;}
    closeList();paragraph.push(t);
   }
