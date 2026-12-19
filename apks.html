@@ -1090,14 +1090,21 @@ document.addEventListener("DOMContentLoaded",function(){
   async function startBotVerification(){
     if(busy)return;
     busy=true;
-    const tab=window.open("about:blank","_blank");
+    const inAndroidApp=!!(window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function");
+    const tab=inAndroidApp?null:window.open("about:blank","_blank");
     status.textContent="Telegram bot verification link ban raha hai…";
     try{
       const r=await authFetch("/api/data?p=telegramStart",{});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok||!j.botUrl)throw new Error(j.error||"start_failed");
       const token=new URL(j.botUrl).searchParams.get("start");
-      if(tab)tab.location.href=j.botUrl;else status.textContent="Bot link: "+j.botUrl;
+      if(inAndroidApp){
+        window.HIMNative.openExternalUrl(j.botUrl);
+      }else if(tab){
+        tab.location.href=j.botUrl;
+      }else{
+        window.location.href=j.botUrl;
+      }
       status.textContent="Bot par Start dabayein. Verification complete hote hi page unlock ho jayega.";
       if(telegramPoll)clearInterval(telegramPoll);
       telegramPoll=setInterval(async()=>{
