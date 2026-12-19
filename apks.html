@@ -1315,30 +1315,30 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <style id="him-pinned-site-style">
-/* Very subtle pastel border on pinned cards only — low contrast and slow motion. */
+/* Balanced pastel border on pinned cards — visible without being harsh. */
 body.free-batches-neon .acard.pinned,
 html[data-theme] body.free-batches-neon .acard.pinned{
   position:relative!important;
   isolation:isolate;
   overflow:hidden;
-  border:1.5px solid transparent!important;
+  border:2px solid transparent!important;
   background:linear-gradient(125deg,var(--surface,#12161f),var(--surface2,var(--surface,#12161f))) padding-box!important;
-  box-shadow:none!important;
+  box-shadow:0 2px 8px rgba(120,100,150,.10)!important;
 }
 body.free-batches-neon .acard.pinned::after{
   content:"";
   position:absolute;
   inset:0;
   border-radius:inherit;
-  padding:1.5px;
+  padding:2px;
   pointer-events:none;
-  background:conic-gradient(from 0deg,#f6d9df,#f8e5d2,#f5efcf,#d9eee3,#dcecf7,#e7e0f5,#f1deed,#f6d9df);
-  opacity:.38;
+  background:conic-gradient(from 0deg,#f3a9ba,#f6c99b,#f4e49a,#a9ddc0,#a8d4f2,#c5b4ed,#e9b9dc,#f3a9ba);
+  opacity:.62;
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;
   mask-composite:exclude;
   transform-origin:center;
-  animation:himPinnedRainbow 14s linear infinite;
+  animation:himPinnedRainbow 10s linear infinite;
   z-index:2;
 }
 @keyframes himPinnedRainbow{
