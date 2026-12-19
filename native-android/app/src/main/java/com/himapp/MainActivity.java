@@ -20,6 +20,45 @@ public class MainActivity extends Activity {
     private PermissionRequest pendingWebPermission;
     private final ArrayList<String> pendingAndroidPermissions = new ArrayList<>();
 
+    private boolean routeNavigation(Uri uri) {
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+        if ("about".equals(scheme) || "javascript".equals(scheme) || "data".equals(scheme) || "blob".equals(scheme)) return false;
+
+        if ("http".equals(scheme) || "https".equals(scheme)) {
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+            // Keep only the HIM APP website inside the app. Social sites, shared links,
+            // Google sign-in and every other website open in the Android browser/app.
+            if ("himapps000122.vercel.app".equals(host)) return false;
+            try {
+                Intent browser = new Intent(Intent.ACTION_VIEW, uri);
+                browser.addCategory(Intent.CATEGORY_BROWSABLE);
+                startActivity(browser);
+            } catch (Exception ignored) {}
+            return true;
+        }
+
+        try {
+            Intent external;
+            if ("intent".equals(scheme)) {
+                external = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME);
+                if (external.getPackage() != null) {
+                    try { startActivity(external); return true; } catch (Exception ignored) {}
+                    external.setPackage(null);
+                }
+                if (external.getData() != null) {
+                    startActivity(new Intent(Intent.ACTION_VIEW, external.getData()));
+                    return true;
+                }
+            } else {
+                external = new Intent(Intent.ACTION_VIEW, uri);
+                external.addCategory(Intent.CATEGORY_BROWSABLE);
+                startActivity(external);
+                return true;
+            }
+        } catch (Exception ignored) {}
+        return true;
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(0xFF8B1028);
@@ -47,15 +86,11 @@ public class MainActivity extends Activity {
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri u=request.getUrl();
-                String scheme=u.getScheme()==null?"":u.getScheme().toLowerCase();
-                if ("http".equals(scheme) || "https".equals(scheme)) return false;
-                if ("about".equals(scheme) || "javascript".equals(scheme)) return false;
-                return true;
+                if (!request.isForMainFrame()) return false;
+                return routeNavigation(request.getUrl());
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                Uri u=Uri.parse(url); String scheme=u.getScheme()==null?"":u.getScheme().toLowerCase();
-                return !("http".equals(scheme)||"https".equals(scheme)||"about".equals(scheme)||"javascript".equals(scheme));
+                return routeNavigation(Uri.parse(url));
             }
         });
 
