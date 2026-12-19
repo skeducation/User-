@@ -77,8 +77,28 @@ $("gBtn").onclick=async()=>{
     if(!err||err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request")toast("❌ Google sign-in failed"+(err&&err.code?" ("+err.code.replace("auth/","")+")":"")+". Try again.","error");
   }finally{b.disabled=false}
 };
-// coming back from a redirect-style Google sign-in
-waitAuth().then(async ok=>{if(!ok)return;try{const r=await himAuth.getRedirectResult();if(r&&r.user)await afterGoogle(r.user)}catch(e){}});
+// Complete Google signup directly when Chrome opens the dedicated signup URL.
+waitAuth().then(async ok=>{
+  if(!ok)return;
+  let redirectUser=null;
+  try{
+    const result=await himAuth.getRedirectResult();
+    if(result&&result.user)redirectUser=result.user;
+  }catch(e){sessionStorage.removeItem("him_google_auto_started");console.warn("Google redirect result:",e)}
+  if(redirectUser){
+    sessionStorage.removeItem("him_google_auto_started");
+    await afterGoogle(redirectUser);
+    return;
+  }
+  const directGoogle=new URLSearchParams(location.search).get("googleSignup")==="1";
+  if(directGoogle&&!himAuth.currentUser&&sessionStorage.getItem("him_google_auto_started")!=="1"){
+    sessionStorage.setItem("him_google_auto_started","1");
+    const prov=new firebase.auth.GoogleAuthProvider();
+    prov.setCustomParameters({prompt:"select_account"});
+    try{await himAuth.signInWithRedirect(prov)}
+    catch(e){sessionStorage.removeItem("him_google_auto_started");toast("❌ Could not open Google signup. Please tap Sign up with Google again.","error")}
+  }
+});
 
 $("otherAcc").onclick=async e=>{e.preventDefault();try{await himAuth.signOut()}catch(x){}showGoogle()};
 
