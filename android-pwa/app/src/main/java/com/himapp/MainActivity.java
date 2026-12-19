@@ -3,6 +3,10 @@ package com.himapp;
 import android.Manifest;
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -31,6 +35,7 @@ public class MainActivity extends Activity {
     private static final int FILE_PICKER = 4101;
     private static final int WEB_PERMISSION = 4102;
     private static final int NOTIFICATION_PERMISSION = 4103;
+    private static final String NOTIFICATION_CHANNEL = "himapp_updates";
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingRequest;
@@ -45,13 +50,14 @@ public class MainActivity extends Activity {
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) tts.setLanguage(Locale.getDefault());
         });
+        createNotificationChannel();
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-            @Override public void onStart(String id) { runOnUiThread(() -> webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-start'));", null)); }
+            @Override public void onStart(String id) { runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-start'));", null); }); }
             @Override public void onDone(String id) {
-                runOnUiThread(() -> webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-ended',{detail:" + org.json.JSONObject.quote(id) + "}));", null));
+                runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-ended',{detail:" + org.json.JSONObject.quote(id) + "}));", null); });
             }
             @Override public void onError(String id) {
-                runOnUiThread(() -> webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-error'));", null));
+                runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-error'));", null); });
             }
         });
         webView = new WebView(this);
@@ -89,7 +95,8 @@ public class MainActivity extends Activity {
                 Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 pick.addCategory(Intent.CATEGORY_OPENABLE);
                 pick.setType("*/*");
-                pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*","video/*","audio/*","application/pdf"});
+                pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*","video/*","audio/*","application/pdf","text/*"});
                 pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try { startActivityForResult(pick, FILE_PICKER); }
                 catch (ActivityNotFoundException e) { fileCallback = null; callback.onReceiveValue(null); return false; }
@@ -139,6 +146,15 @@ public class MainActivity extends Activity {
         }
         if (state == null) webView.loadUrl("https://himapps000122.vercel.app/apks.html");
         else webView.restoreState(state);
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel(NOTIFICATION_CHANNEL, "HIM APP notifications", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("Updates and alerts from HIM APP");
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.createNotificationChannel(channel);
+        }
     }
 
     private void installNativeSpeechBridge(WebView view) {
@@ -206,6 +222,25 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void stopListening() {
             runOnUiThread(() -> { if (speechRecognizer != null) speechRecognizer.stopListening(); });
+        }
+        @JavascriptInterface public void notify(String title, String body) {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION);
+                    return;
+                }
+                NotificationManager manager = (NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE);
+                if (manager == null) return;
+                Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                        ? new Notification.Builder(MainActivity.this, NOTIFICATION_CHANNEL)
+                        : new Notification.Builder(MainActivity.this);
+                builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+                        .setContentTitle(title == null || title.isEmpty() ? "HIM APP" : title)
+                        .setContentText(body == null ? "" : body)
+                        .setStyle(new Notification.BigTextStyle().bigText(body == null ? "" : body))
+                        .setAutoCancel(true);
+                manager.notify((int)(System.currentTimeMillis() & 0x7fffffff), builder.build());
+            });
         }
         @JavascriptInterface public void openExternalUrl(String value) {
             runOnUiThread(() -> {
