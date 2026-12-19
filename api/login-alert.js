@@ -43,7 +43,7 @@ async function generateAiReply(user, body) {
     const messages=[{role:"system",content:system},...recent.map(([k,m])=>({role:((room==="private"||room==="fast")?m.sender==="user":m.uid!=="him_ai"&&m.uid!=="admin")?"user":"assistant",content:String(m.text||"").slice(0,1600)})),{role:"user",content:imageUrl?[{type:"text",text:inputText},{type:"image_url",image_url:{url:imageUrl}}]:inputText}];
     async function callJson(label,url,key,payload){
       const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6500);
-      try{const r=await fetch(url,{method:"POST",signal:ctl.signal,headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(label+" ("+r.status+"): "+String(data.error?.message||"request failed").slice(0,160));return data;}finally{clearTimeout(timer);}
+      try{const r=await fetch(url,{method:"POST",signal:ctl.signal,headers:{...(label==="Gemini"?{"x-goog-api-key":key}:{Authorization:"Bearer "+key}),"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(label+" ("+r.status+"): "+String(data.error?.message||"request failed").slice(0,160));return data;}finally{clearTimeout(timer);}
     }
     async function compatible(label,key,url,model,extraOptions={}){
       if(!key)return "";
@@ -71,12 +71,11 @@ async function generateAiReply(user, body) {
       const data=await callJson("Gemini","https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(keys.gemini),keys.gemini,{contents,generationConfig:{temperature:0.25,maxOutputTokens:1800},systemInstruction:{parts:[{text:String(sys.content||"")}] }});
       return String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
     }
-    const providers=[
-      ["Groq",()=>compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",String(imageUrl?(process.env.AI_VISION_MODEL||"meta-llama/llama-4-scout-17b-16e-instruct"):(process.env.GROQ_MODEL||"openai/gpt-oss-120b")),!imageUrl?{tools:[{type:"browser_search"}]}:{})],
-      ["Gemini",gemini],
-      ["OpenAI",()=>compatible("OpenAI",keys.openai,"https://api.openai.com/v1/chat/completions",String(process.env.OPENAI_CHAT_MODEL||"gpt-4o-mini"))],
-      ["DeepSeek",()=>imageUrl?"":compatible("DeepSeek",keys.deepseek,"https://api.deepseek.com/chat/completions",String(process.env.DEEPSEEK_MODEL||"deepseek-chat"))]
-    ];
+    const groqProvider=["Groq",()=>compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",String(imageUrl?(process.env.AI_VISION_MODEL||"meta-llama/llama-4-scout-17b-16e-instruct"):(process.env.GROQ_MODEL||"openai/gpt-oss-120b")),!imageUrl?{tools:[{type:"browser_search"}]}:{})];
+    const geminiProvider=["Gemini",gemini];
+    const openaiProvider=["OpenAI",()=>compatible("OpenAI",keys.openai,"https://api.openai.com/v1/chat/completions",String(process.env.OPENAI_CHAT_MODEL||"gpt-4o-mini"))];
+    const deepseekProvider=["DeepSeek",()=>imageUrl?"":compatible("DeepSeek",keys.deepseek,"https://api.deepseek.com/chat/completions",String(process.env.DEEPSEEK_MODEL||"deepseek-chat"))];
+    const providers=imageUrl?[groqProvider,openaiProvider,geminiProvider,deepseekProvider]:[groqProvider,geminiProvider,openaiProvider,deepseekProvider];
     for(const [name,run] of providers){
       try{answer=await run();if(answer)break;console.warn(name+" returned an empty AI response");}
       catch(error){console.error(name+" AI failed; trying next provider:",String(error?.message||error).slice(0,250));}
