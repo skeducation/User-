@@ -505,7 +505,7 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true, verified: false, stale: true, version });
         }
         const currentProgress = Number(value.progressVersion ?? 0) === version && value.progress && typeof value.progress === 'object' ? value.progress : {};
-        const progress = { ...currentProgress, telegram: { verified: true, telegramId: String(pending.telegramId || ''), verifiedAt: Number(pending.verifiedAt || Date.now()) } };
+        const progress = { ...currentProgress, telegram: { verified: true, completed: true, completedAt: Number(pending.verifiedAt || Date.now()), telegramId: String(pending.telegramId || ''), verifiedAt: Number(pending.verifiedAt || Date.now()) } };
         const saved = await dbPutIfMatch(basePath, { ...value, progress, progressVersion: version, updatedAt: Date.now() }, current.etag);
         if (!saved.ok) return res.status(409).json({ ok: false, error: 'retry' });
         return res.status(200).json({ ok: true, verified: true, telegramId: String(pending.telegramId || '') });
@@ -550,7 +550,7 @@ export default async function handler(req, res) {
         const value = current.value && typeof current.value === 'object' ? current.value : {};
         const version = Math.max(0, Number(value.version) || 0);
         const currentProgress = Number(value.progressVersion ?? 0) === version && value.progress && typeof value.progress === 'object' ? value.progress : {};
-        const progress = { ...currentProgress, telegram: { verified: true, telegramId, verifiedAt: Date.now() } };
+        const progress = { ...currentProgress, telegram: { verified: true, completed: true, completedAt: Date.now(), telegramId, verifiedAt: Date.now() } };
         const saved = await dbPutIfMatch(basePath, { ...value, progress, progressVersion: version, updatedAt: Date.now() }, current.etag);
         if (saved.ok) return res.status(200).json({ ok: true, verified: true });
       }
@@ -606,50 +606,32 @@ export default async function handler(req, res) {
           const current = await dbGetEtag(basePath);
           const value = current.value && typeof current.value === 'object' ? current.value : {};
           const version = Math.max(0, Number(value.version) || 0);
-          // Every Admin reminder increments version and writes progressVersion.
-          // If the versions differ, discard all progress from the previous round.
           const progressIsCurrent = Number(value.progressVersion ?? 0) === version;
-          const currentProgress = progressIsCurrent && value.progress && typeof value.progress === 'object'
-            ? value.progress : {};
+          const currentProgress = progressIsCurrent && value.progress && typeof value.progress === 'object' ? { ...value.progress } : {};
           const old = currentProgress[platform];
+          if (body?.complete === true) {
+            if (!old || !(Number(old.startedAt) > 0) || Date.now() - Number(old.startedAt) < 10000) {
+              return res.status(409).json({ ok: false, error: 'step_not_ready', platform });
+            }
+            if (old.completed === true) return res.status(200).json({ ok: true, completed: true, platform, version, progress: currentProgress });
+            currentProgress[platform] = { ...old, completed: true, completedAt: Date.now() };
+            const saved = await dbPutIfMatch(basePath, { ...value, progress: currentProgress, progressVersion: version, updatedAt: Date.now() }, current.etag);
+            if (saved.ok) return res.status(200).json({ ok: true, completed: true, platform, version, progress: currentProgress });
+            continue;
+          }
           if (old && (old.completed === true || Number(old.startedAt) > 0)) {
             return res.status(200).json({ ok: true, started: false, version, progress: currentProgress });
           }
-          const progress = { ...currentProgress, [platform]: { startedAt: Date.now(), completed: false } };
-          const saved = await dbPutIfMatch(basePath, {
-            ...value, progress, progressVersion: version, updatedAt: Date.now()
-          }, current.etag);
-          if (saved.ok) return res.status(200).json({ ok: true, started: true, version, progress });
+          currentProgress[platform] = { startedAt: Date.now(), completed: false };
+          const saved = await dbPutIfMatch(basePath, { ...value, progress: currentProgress, progressVersion: version, updatedAt: Date.now() }, current.etag);
+          if (saved.ok) return res.status(200).json({ ok: true, started: true, version, progress: currentProgress });
         }
         return res.status(409).json({ ok: false, error: 'retry' });
       }
       const value = await dbGet(basePath) || {};
       const version = Math.max(0, Number(value.version) || 0);
       const progressIsCurrent = Number(value.progressVersion ?? 0) === version;
-      const progress = progressIsCurrent && value.progress && typeof value.progress === 'object'
-        ? { ...value.progress } : {};
-      let changed = false;
-      for (const name of ['telegram', 'youtube', 'whatsapp']) {
-        const item = progress[name];
-        if (item && item.completed !== true && Number(item.startedAt) > 0 && Date.now() - Number(item.startedAt) >= 10000) {
-          progress[name] = { ...item, completed: true, completedAt: Date.now() };
-          changed = true;
-        }
-      }
-      if (changed) {
-        for (let i = 0; i < 5; i++) {
-          const current = await dbGetEtag(basePath);
-          const latest = current.value && typeof current.value === 'object' ? current.value : {};
-          const latestVersion = Math.max(0, Number(latest.version) || 0);
-          const merged = Number(latest.progressVersion ?? 0) === latestVersion && latest.progress && typeof latest.progress === 'object' ? { ...latest.progress } : {};
-          for (const name of ['telegram', 'youtube', 'whatsapp']) {
-            const item = merged[name];
-            if (item && item.completed !== true && Number(item.startedAt) > 0 && Date.now() - Number(item.startedAt) >= 10000) merged[name] = { ...item, completed: true, completedAt: Date.now() };
-          }
-          const saved = await dbPutIfMatch(basePath, { ...latest, progress: merged, progressVersion: latestVersion, updatedAt: Date.now() }, current.etag);
-          if (saved.ok) { Object.assign(progress, merged); break; }
-        }
-      }
+      const progress = progressIsCurrent && value.progress && typeof value.progress === 'object' ? value.progress : {};
       return res.status(200).json({ ok: true, version, progressVersion: progressIsCurrent ? version : null, dismissedVersion: value.dismissedVersion == null ? null : Math.max(0, Number(value.dismissedVersion) || 0), progress });
     }
     if (isCount) {
