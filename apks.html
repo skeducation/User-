@@ -779,6 +779,10 @@ window.addEventListener("popstate",e=>{if(e.state&&e.state.himZone)showZone(e.st
 HIMData.zoneContent(data=>{zoneContent=data||{};if(activeZone)renderZonePage(activeZone);}).catch(e=>console.warn("Zone content unavailable",e));
 // Load the same banner collection managed from the Admin panel.
 HIMData.banners(items=>{const track=document.getElementById("bannerTrack"),dots=document.getElementById("bannerDots");if(!track||!Array.isArray(items)||!items.length)return;const valid=items.filter(x=>x&&x.image);if(!valid.length)return;track.innerHTML=valid.map((x,i)=>{let link="";try{const u=new URL(String(x.link||""),location.href);if(x.link&&(u.protocol==="https:"||u.protocol==="http:"))link=u.href;}catch{}const img='<img src="'+esc(x.image)+'" alt="'+esc(x.title||"HIM APP banner")+'" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' decoding="async">';return '<div class="banner-slide">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer" aria-label="Open banner link in Chrome">'+img+'</a>':img)+'</div>';}).join("");if(dots&&valid.length>1){dots.innerHTML=valid.map((_,i)=>`<i class="dot ${i===0?"active":""}"></i>`).join("");let index=0;setInterval(()=>{if(document.hidden)return;index=(index+1)%valid.length;track.style.transform=`translateX(-${index*100}%)`;[...dots.children].forEach((d,n)=>d.classList.toggle("active",n===index));},4500);}}).catch(()=>{});
+// Block common in-page refresh shortcuts; overscroll-behavior suppresses pull-to-refresh where supported.
+document.addEventListener("keydown",e=>{if(e.key==="F5"||(e.key.toLowerCase()==="r"&&(e.ctrlKey||e.metaKey))){e.preventDefault();e.stopPropagation();}},true);
+// Warm DNS/TLS connections for visible site destinations so taps navigate sooner.
+function warmSiteConnections(rows){const hosts=[];(Array.isArray(rows)?rows:[]).forEach(x=>{try{const u=new URL(String(x&&x.url||""),location.href);if((u.protocol==="https:"||u.protocol==="http:")&&u.origin!==location.origin&&!hosts.includes(u.origin)&&hosts.length<8)hosts.push(u.origin);}catch(e){}});hosts.forEach(origin=>{if(document.querySelector('link[data-him-preconnect="'+origin+'"]'))return;const l=document.createElement("link");l.rel="preconnect";l.href=origin;l.crossOrigin="anonymous";l.dataset.himPreconnect=origin;document.head.appendChild(l);});}
 const list=document.getElementById("list"),search=document.getElementById("search");let items=null,t=null;
 let renderSeq=0,renderQueued=false,lastRenderKey="";
 function updateFavoriteButtons(){
@@ -820,8 +824,9 @@ function render(){
 bindApkList(list);
 search.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{lastRenderKey="";render()},100)});
 syncFavs(updateFavoriteButtons);
-HIMData.apks(d=>{items=d;lastRenderKey="";render()}).then(d=>{
+HIMData.apks(d=>{items=d;warmSiteConnections(d);lastRenderKey="";render()}).then(d=>{
   items=d;
+  warmSiteConnections(d);
   const st=window.__himReturnBatches;
   if(st){
     if(st.search)search.value=String(st.search);
