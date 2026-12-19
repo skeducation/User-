@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
             }
             try {
                 if (state == null || webView.restoreState(state) == null) {
-                    webView.loadUrl("https://himapps000122.vercel.app/index.html");
+                    webView.loadUrl(initialAppUrl(getIntent()));
                 }
             } catch (Exception restoreError) {
                 webView.loadUrl("https://himapps000122.vercel.app/index.html");
@@ -186,6 +186,18 @@ public class MainActivity extends Activity {
             fallback.setBackgroundColor(0xFF111322);
             setContentView(fallback);
         }
+    }
+
+    private String initialAppUrl(Intent intent) {
+        String candidate = intent == null ? null : intent.getStringExtra("himapp_start_url");
+        try {
+            Uri uri = candidate == null ? null : Uri.parse(candidate);
+            if (uri != null && "https".equalsIgnoreCase(uri.getScheme())
+                    && "himapps000122.vercel.app".equalsIgnoreCase(uri.getHost())) {
+                return uri.toString();
+            }
+        } catch (Exception ignored) { }
+        return "https://himapps000122.vercel.app/index.html";
     }
 
     private void hideSystemBars() {
