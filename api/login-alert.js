@@ -14,6 +14,20 @@ function keywordScore(keyword, input) {
   for(const part of k.split(" ")){const at=words.indexOf(part,cursor);if(at<0)return -1;cursor=at+1;}
   return 100+k.split(" ").length;
 }
+async function allowUserAiRequest(uid) {
+  const key=String(uid||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,128);
+  if(!key)return false;
+  const path="aiAssistant/rate/"+key;
+  const now=Date.now();
+  const current=await dbGet(path);
+  if(!current||now-Number(current.startedAt||0)>=60000){
+    await dbSet(path,{startedAt:now,count:1});
+    return true;
+  }
+  const count=Number(current.count||0)+1;
+  await dbSet(path,{...current,count});
+  return count<=8;
+}
 async function generateAiReply(user, body) {
   const room=body.room==="group"?"group":(body.room==="fast"?"fast":"private");
   const messageId=String(body.messageId||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,160);
@@ -23,6 +37,7 @@ async function generateAiReply(user, body) {
   if(!source||(room==="group"?source.uid!==user.uid:source.sender!=="user"))return{ok:false,error:"message_not_owned"};
   const replyKey="ai_"+messageId;
   if(await dbGet(path+"/"+replyKey))return{ok:true,duplicate:true};
+  if(!await allowUserAiRequest(user.uid))return{ok:false,error:"rate_limited",retryAfter:60};
   const [rulesRaw,promptRaw,stateRaw,history]=await Promise.all([dbGet("aiAssistant/rules"),dbGet("aiAssistant/prompt"),dbGet("aiAssistant/state"),dbGet(path)]);
   if(stateRaw&&stateRaw.enabled===false)return{ok:true,disabled:true};
   const keys={groq:String(process.env.GROQ_API_KEY||"").trim(),gemini:String(process.env.GEMINI_API_KEY||"").trim(),openai:String(process.env.OPENAI_API_KEY||"").trim(),deepseek:String(process.env.DEEPSEEK_API_KEY||"").trim()};
@@ -161,6 +176,7 @@ export default async function handler(req, res) {
         if(!match||inputImage.length>850000)return res.status(400).json({ok:false,error:"Please choose a valid compressed gallery photo first"});
       }
       try{
+        if(!await allowUserAiRequest(user.uid))return res.status(429).json({ok:false,error:"rate_limited",retryAfter:60});
         const model=isEdit?"@cf/runwayml/stable-diffusion-v1-5-img2img":"@cf/black-forest-labs/flux-1-schnell";
         const payload={prompt:"Create a safe, age-appropriate image. No sexual content, nudity, graphic violence, or dangerous activity. "+(isEdit?"Edit the provided image according to this instruction while keeping the main subject recognizable unless asked otherwise. ":"")+"Image request: "+prompt};
         if(isEdit){payload.image_b64=inputImage.slice(inputImage.indexOf(",")+1);payload.strength=0.65;payload.num_steps=12;payload.guidance=7.5;}
