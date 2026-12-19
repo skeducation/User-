@@ -113,7 +113,19 @@ public class MainActivity extends Activity {
         if ("about".equals(scheme) || "javascript".equals(scheme) || "data".equals(scheme) || "blob".equals(scheme)) return false;
 
         if ("http".equals(scheme) || "https".equals(scheme)) {
-            if (isPdfUrl(uri)) { downloadPdf(uri.toString(), web.getSettings().getUserAgentString(), null); return true; }
+            if (isPdfUrl(uri)) {
+                // Android WebView does not render PDFs reliably on many devices.
+                // Open PDF URLs in the system browser/PDF viewer instead of loading
+                // them in WebView; fall back to DownloadManager if no viewer exists.
+                try {
+                    Intent pdfViewer = new Intent(Intent.ACTION_VIEW, uri);
+                    pdfViewer.addCategory(Intent.CATEGORY_BROWSABLE);
+                    startActivity(pdfViewer);
+                } catch (Exception noViewer) {
+                    downloadPdf(uri.toString(), web.getSettings().getUserAgentString(), null);
+                }
+                return true;
+            }
             if (!shouldOpenOutsideApp(uri)) return false;
             try {
                 Intent browser = new Intent(Intent.ACTION_VIEW, uri);
