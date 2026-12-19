@@ -1067,10 +1067,11 @@ document.addEventListener("DOMContentLoaded",function(){
     update();
   }
   function authFetch(url,body){
-    return Promise.resolve(window.himToken?window.himToken():"").then(tok=>{
+    const request=Promise.resolve(window.himToken?window.himToken():"").then(tok=>{
       if(!tok)throw new Error("login_required");
       return fetch(url,{method:body?"POST":"GET",headers:Object.assign({Authorization:"Bearer "+tok},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined,cache:"no-store"});
     });
+    return Promise.race([request,new Promise((_,reject)=>setTimeout(()=>reject(new Error("community_timeout")),8000))]);
   }
   function update(){
     const n=names.filter(x=>done[x]).length;
@@ -1237,7 +1238,10 @@ document.addEventListener("DOMContentLoaded",function(){
       update();
     }
   });
-  Promise.resolve(window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null).then(async value=>{
+  showGate(true);
+  releasePending();
+  const socialRequest=Promise.resolve(window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null);
+  Promise.race([socialRequest,new Promise((_,reject)=>setTimeout(()=>reject(new Error("community_settings_timeout")),8000))]).then(async value=>{
     links=value||{};
     const savedBypass=sessionStorage.getItem(bypassKey);
     if(savedBypass){
