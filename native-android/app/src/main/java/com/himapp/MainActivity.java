@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
 
     private boolean routeNavigation(Uri uri) {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+        // Relative in-app links must stay in WebView, never ACTION_VIEW / Chrome.
+        if (scheme.isEmpty()) return false;
         if ("about".equals(scheme) || "javascript".equals(scheme) || "data".equals(scheme) || "blob".equals(scheme)) return false;
 
         if ("http".equals(scheme) || "https".equals(scheme)) {
