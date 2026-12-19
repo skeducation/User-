@@ -23,7 +23,7 @@ jobs:
       - name: Install original HIM APP launcher icon
         run: |
           mkdir -p android-pwa/app/src/main/res/drawable-nodpi
-          curl -fL --retry 3 https://raw.githubusercontent.com/skeducation/User-/android-pwa-app/icons/him-app-icon.webp -o android-pwa/app/src/main/res/drawable-nodpi/him_app_icon.webp
+          cp icons/him-app-icon.webp android-pwa/app/src/main/res/drawable-nodpi/him_app_icon.webp
       - name: Build debug APK
         working-directory: android-pwa
         run: gradle --no-daemon assembleDebug
