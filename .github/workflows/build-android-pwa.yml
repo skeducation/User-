@@ -31,6 +31,8 @@ jobs:
           cp android-pwa/app/build/outputs/apk/debug/app-debug.apk downloads/HIM-APP-Android.apk
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin android-pwa-app
+          git rebase origin/android-pwa-app
           git add downloads/HIM-APP-Android.apk
           git commit -m "Publish latest HIM APP Android APK"
           git push origin HEAD:android-pwa-app
