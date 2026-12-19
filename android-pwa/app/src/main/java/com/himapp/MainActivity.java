@@ -10,6 +10,11 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.SpeechRecognizer;
+import android.speech.RecognizerIntent;
+import java.util.Locale;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
@@ -29,11 +34,26 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingRequest;
+    private TextToSpeech tts;
+    private SpeechRecognizer speechRecognizer;
+    private boolean waitingForMicPermission = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(0xFF8B1028);
         getWindow().setNavigationBarColor(0xFF8B1028);
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) tts.setLanguage(Locale.getDefault());
+        });
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String id) { }
+            @Override public void onDone(String id) {
+                runOnUiThread(() -> webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-ended',{detail:" + org.json.JSONObject.quote(id) + "}));", null));
+            }
+            @Override public void onError(String id) {
+                runOnUiThread(() -> webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-error'));", null));
+            }
+        });
         webView = new WebView(this);
         setContentView(webView);
 
@@ -53,6 +73,7 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) { super.onPageFinished(view, url); installNativeSpeechBridge(view); }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return routeUrl(request.getUrl());
             }
@@ -120,7 +141,72 @@ public class MainActivity extends Activity {
         else webView.restoreState(state);
     }
 
+    private void installNativeSpeechBridge(WebView view) {
+        String js = "(function(){"
+          + "if(window.__himSpeechInstalled)return;window.__himSpeechInstalled=true;"
+          + "if(!window.SpeechSynthesisUtterance){window.SpeechSynthesisUtterance=function(t){this.text=t||'';this.lang='';this.rate=1;this.pitch=1;this.volume=1;this.onend=null;this.onerror=null;};}"
+          + "window.speechSynthesis={speaking:false,pending:false,paused:false,"
+          + "speak:function(u){var id='him-'+Date.now();this.speaking=true;window.__himUtterances=window.__himUtterances||{};window.__himUtterances[id]=u;HIMNative.speak(String(u.text||''),id);},"
+          + "cancel:function(){this.speaking=false;HIMNative.stopSpeaking();},pause:function(){HIMNative.stopSpeaking();this.speaking=false;},resume:function(){},getVoices:function(){return [];}};"
+          + "window.addEventListener('himapp-tts-ended',function(e){var u=window.__himUtterances&&window.__himUtterances[e.detail];if(u){window.speechSynthesis.speaking=false;if(typeof u.onend==='function')u.onend({type:'end'});delete window.__himUtterances[e.detail];}});"
+          + "var C=function(){this.lang='';this.continuous=false;this.interimResults=false;this.maxAlternatives=1;this.onresult=null;this.onerror=null;this.onstart=null;this.onend=null;};"
+          + "C.prototype.start=function(){window.__himRecognition=this;HIMNative.startListening();};C.prototype.stop=function(){HIMNative.stopListening();};C.prototype.abort=function(){HIMNative.stopListening();};"
+          + "window.SpeechRecognition=C;window.webkitSpeechRecognition=C;"
+          + "window.addEventListener('himapp-speech-result',function(e){var r=window.__himRecognition;if(r&&typeof r.onresult==='function'){var a=[{transcript:e.detail,confidence:0.95}];r.onresult({resultIndex:0,results:[a]});}if(r&&typeof r.onend==='function')r.onend();});"
+          + "window.addEventListener('himapp-speech-error',function(e){var r=window.__himRecognition;if(r&&typeof r.onerror==='function')r.onerror({error:e.detail||'not-allowed'});});"
+          + "})();";
+        view.evaluateJavascript(js, null);
+    }
+
+    private void beginSpeechRecognition() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-speech-error',{detail:'not-available'}));", null);
+            return;
+        }
+        if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; }
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+        speechRecognizer.setRecognitionListener(new android.speech.RecognitionListener() {
+            @Override public void onReadyForSpeech(Bundle params) { webView.evaluateJavascript("if(window.__himRecognition&&window.__himRecognition.onstart)window.__himRecognition.onstart();", null); }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onRmsChanged(float rmsdB) { }
+            @Override public void onBufferReceived(byte[] buffer) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onError(int error) { webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-speech-error',{detail:'recognition-error'}));", null); }
+            @Override public void onResults(Bundle results) {
+                java.util.ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (matches != null && !matches.isEmpty()) {
+                    String spoken = org.json.JSONObject.quote(matches.get(0));
+                    webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-speech-result',{detail:" + spoken + "}));", null);
+                }
+            }
+            @Override public void onPartialResults(Bundle partialResults) { }
+            @Override public void onEvent(int eventType, Bundle params) { }
+        });
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag());
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        speechRecognizer.startListening(intent);
+    }
+
     private class HimNativeBridge {
+        @JavascriptInterface public void speak(String value, String utteranceId) {
+            runOnUiThread(() -> { if (tts != null && value != null) tts.speak(value, TextToSpeech.QUEUE_FLUSH, null, utteranceId); });
+        }
+        @JavascriptInterface public void stopSpeaking() {
+            runOnUiThread(() -> { if (tts != null) tts.stop(); });
+        }
+        @JavascriptInterface public void startListening() {
+            runOnUiThread(() -> {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    waitingForMicPermission = true;
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, WEB_PERMISSION);
+                } else beginSpeechRecognition();
+            });
+        }
+        @JavascriptInterface public void stopListening() {
+            runOnUiThread(() -> { if (speechRecognizer != null) speechRecognizer.stopListening(); });
+        }
         @JavascriptInterface public void openExternalUrl(String value) {
             runOnUiThread(() -> {
                 try {
@@ -163,6 +249,11 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == WEB_PERMISSION && waitingForMicPermission) {
+            waitingForMicPermission = false;
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) beginSpeechRecognition();
+            else webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-speech-error',{detail:'not-allowed'}));", null);
+        }
         if (requestCode == WEB_PERMISSION && pendingRequest != null) {
             boolean ok = results.length > 0;
             for (int result : results) if (result != PackageManager.PERMISSION_GRANTED) ok = false;
@@ -184,6 +275,8 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (fileCallback != null) fileCallback.onReceiveValue(null);
+        if (speechRecognizer != null) { speechRecognizer.destroy(); speechRecognizer = null; }
+        if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
         if (webView != null) { webView.destroy(); webView = null; }
         super.onDestroy();
     }
