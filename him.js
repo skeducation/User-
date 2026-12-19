@@ -579,6 +579,17 @@ function bindApkList(list){
     if(vip&&typeof window.openVipPurchase==="function"){
       e.preventDefault();window.openVipPurchase(vip.dataset.apkId,vip.dataset.apkName||"VIP Batch");return;
     }
+    // In the native HIM APP, every Free Batches site URL (including third-party
+    // domains and generated /app/<id> links) must stay inside the app WebView.
+    // Only non-site/general links continue through Android's external browser route.
+    const site=e.target.closest("a.a-dl:not([data-vip='1'])");
+    if(site&&/HIMAPPWebView\/1\.0/i.test(navigator.userAgent||"")
+       &&window.HIMNative&&typeof window.HIMNative.openSite==="function"){
+      e.preventDefault();
+      try{window.HIMNative.openSite(new URL(site.href,location.href).toString())}
+      catch(err){console.warn("Could not open site in HIM APP WebView:",err)}
+      return;
+    }
     const m=e.target.closest(".a-more");
     if(m){const p=m.previousElementSibling;p.classList.toggle("open");m.textContent=p.classList.contains("open")?"Show less":"Read more"}
   });
