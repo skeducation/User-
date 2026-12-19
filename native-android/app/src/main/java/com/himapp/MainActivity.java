@@ -59,7 +59,10 @@ public class MainActivity extends Activity {
                 host.equals("whatsapp.com") || host.endsWith(".whatsapp.com") ||
                 host.equals("wa.me") ||
                 host.equals("whatsapp.net") || host.endsWith(".whatsapp.net");
-        return socialHost || path.endsWith(".txt");
+        boolean dedicatedSignup = host.equals("himapps000122.vercel.app")
+                && path.equals("/signup.html")
+                && "1".equals(uri.getQueryParameter("googleSignup"));
+        return socialHost || path.endsWith(".txt") || dedicatedSignup;
     }
 
     private boolean routeNavigation(Uri uri) {
@@ -106,6 +109,10 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(0xFF8B1028);
         FrameLayout root = new FrameLayout(this);
         web = new WebView(getApplicationContext());
+        web.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
+        if (Build.VERSION.SDK_INT >= 26) {
+            web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
+        }
         root.addView(web, new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
 
