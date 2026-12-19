@@ -34,3 +34,5 @@ jobs:
           git add downloads/HIM-APP-Android.apk
           git commit -m "Publish latest HIM APP Android APK"
           git push origin HEAD:android-pwa-app
+
+# Rebuild after native signup return-link fix.
