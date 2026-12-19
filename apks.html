@@ -1315,13 +1315,35 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <style id="him-pinned-site-style">
-/* Pinned sites are intentionally distinct from ordinary Free Batch cards. */
+/* Pinned cards: animated four-side multicolour border, without a TOP PINNED label. */
+@property --him-pin-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
 body.free-batches-neon .acard.pinned,
 html[data-theme] body.free-batches-neon .acard.pinned{
-  border:2px solid #d99a06!important;
-  background:linear-gradient(125deg,rgba(255,248,220,.98),rgba(255,255,255,.98) 58%,rgba(255,239,190,.72))!important;
+  position:relative!important;
+  isolation:isolate;
+  border:2px solid transparent!important;
+  background:linear-gradient(125deg,rgba(255,248,220,.98),rgba(255,255,255,.98) 58%,rgba(255,239,190,.72)) padding-box!important;
   box-shadow:0 7px 20px rgba(180,126,12,.16)!important;
 }
+body.free-batches-neon .acard.pinned::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  padding:3px;
+  pointer-events:none;
+  background:conic-gradient(from var(--him-pin-angle),#ff1744,#ff9100,#ffee00,#00e676,#00e5ff,#2979ff,#d500f9,#ff1744);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  animation:himPinnedRainbow 3.2s linear infinite;
+  z-index:2;
+}
+@keyframes himPinnedRainbow{to{--him-pin-angle:360deg}}
 body.free-batches-neon .acard.pinned::before{
   content:"★ FEATURED SITE";
   display:inline-flex;
@@ -1339,17 +1361,13 @@ body.free-batches-neon .acard.pinned::before{
   letter-spacing:.65px;
   line-height:1.2;
 }
-body.free-batches-neon .acard.pinned .pinned-chip{
-  background:#fff1c2!important;
-  color:#815300!important;
-  border:1px solid #e7b83f!important;
-  font-weight:950!important;
-}
 html[data-theme="dark"] body.free-batches-neon .acard.pinned{
-  background:linear-gradient(125deg,#342b15,#242018 58%,#3b3018)!important;
-  border-color:#d6a52c!important;
+  background:linear-gradient(125deg,#342b15,#242018 58%,#3b3018) padding-box!important;
   color:#fff!important;
 }
 html.him-low-perf body.free-batches-neon .acard.pinned{box-shadow:none!important}
+@media(prefers-reduced-motion:reduce){
+  body.free-batches-neon .acard.pinned::after{animation:none;background:linear-gradient(90deg,#ff1744,#ffee00,#00e5ff,#d500f9)}
+}
 </style>
 </body></html>
