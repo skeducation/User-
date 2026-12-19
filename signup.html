@@ -77,20 +77,44 @@ $("gBtn").onclick=async()=>{
     if(!err||err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request")toast("❌ Google sign-in failed"+(err&&err.code?" ("+err.code.replace("auth/","")+")":"")+". Try again.","error");
   }finally{b.disabled=false}
 };
-// Complete Google signup directly when Chrome opens the dedicated signup URL.
+// Complete Android Google signup in Chrome, then return to the installed HIM APP.
+async function finishAndroidGoogleSignup(u){
+  const accountRef=testDb.ref("accounts/"+u.uid);
+  let accountSnap=null;
+  try{accountSnap=await withTimeout(accountRef.once("value"),8000)}catch(e){}
+  let name=(u.displayName||"").trim().replace(/\\s+/g," ").slice(0,40);
+  if(accountSnap&&accountSnap.exists()){
+    const data=accountSnap.val()||{};
+    name=(data.name||data.displayName||name||((u.email||"").split("@")[0])).toString().slice(0,40);
+  }else{
+    if(!name)name=(u.email||"").split("@")[0].slice(0,40);
+    if(!name)throw new Error("Google account name is missing");
+    const token=await u.getIdToken(true);
+    const response=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||!result.ok)throw new Error(result.error||("register "+response.status));
+  }
+  setSession(u.email,name);
+  localStorage.setItem("him_user_id",u.uid);
+  try{if(await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(e){if(e.message==="BLOCKED")throw e}
+  const target="https://himapps000122.vercel.app/index.html";
+  const intent="intent://himapps000122.vercel.app/index.html#Intent;scheme=https;package=com.himapp;S.browser_fallback_url="+encodeURIComponent(target)+";end";
+  location.href=intent;
+}
 waitAuth().then(async ok=>{
   if(!ok)return;
+  const directGoogle=new URLSearchParams(location.search).get("googleSignup")==="1";
   let redirectUser=null;
   try{
     const result=await himAuth.getRedirectResult();
     if(result&&result.user)redirectUser=result.user;
   }catch(e){sessionStorage.removeItem("him_google_auto_started");console.warn("Google redirect result:",e)}
-  if(redirectUser){
+  if(directGoogle&&redirectUser){
     sessionStorage.removeItem("him_google_auto_started");
-    await afterGoogle(redirectUser);
+    try{await finishAndroidGoogleSignup(redirectUser)}
+    catch(e){toast(e.message==="BLOCKED"?"🚫 Your account is blocked.":"❌ Google signup could not finish. Please try again.","error")}
     return;
   }
-  const directGoogle=new URLSearchParams(location.search).get("googleSignup")==="1";
   if(directGoogle&&!himAuth.currentUser&&sessionStorage.getItem("him_google_auto_started")!=="1"){
     sessionStorage.setItem("him_google_auto_started","1");
     const prov=new firebase.auth.GoogleAuthProvider();
