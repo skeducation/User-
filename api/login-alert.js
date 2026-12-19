@@ -72,7 +72,7 @@ async function generateAiReply(user, body) {
       return String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
     }
     const groqModel=String(imageUrl?(process.env.AI_VISION_MODEL||"meta-llama/llama-4-scout-17b-16e-instruct"):(process.env.GROQ_MODEL||"openai/gpt-oss-120b"));
-    const groqProvider=["Groq",()=>compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",groqModel,!imageUrl&&/^openai\\/gpt-oss-(?:20b|120b)$/.test(groqModel)?{tools:[{type:"browser_search"}]}:{})];
+    const groqProvider=["Groq",()=>compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",groqModel,!imageUrl&&/^openai\/gpt-oss-(?:20b|120b)$/.test(groqModel)?{tools:[{type:"browser_search"}]}:{})];
     const geminiProvider=["Gemini",gemini];
     const openaiProvider=["OpenAI",()=>compatible("OpenAI",keys.openai,"https://api.openai.com/v1/chat/completions",String(process.env.OPENAI_CHAT_MODEL||"gpt-4o-mini"))];
     const deepseekProvider=["DeepSeek",()=>imageUrl?"":compatible("DeepSeek",keys.deepseek,"https://api.deepseek.com/chat/completions",String(process.env.DEEPSEEK_MODEL||"deepseek-chat"))];
