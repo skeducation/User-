@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     private static final int FILE_PICKER = 4101;
     private static final int WEB_PERMISSION = 4102;
     private static final int NOTIFICATION_PERMISSION = 4103;
+    private static final int SPEECH_PERMISSION = 4104;
     private static final String NOTIFICATION_CHANNEL = "himapp_updates";
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
@@ -251,6 +252,7 @@ public class MainActivity extends Activity {
     }
 
     private void beginSpeechRecognition() {
+        if (webView == null || isFinishing()) return;
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-speech-error',{detail:'not-available'}));", null);
             return;
@@ -292,7 +294,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     waitingForMicPermission = true;
-                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, WEB_PERMISSION);
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, SPEECH_PERMISSION);
                 } else beginSpeechRecognition();
             });
         }
@@ -386,17 +388,23 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode == WEB_PERMISSION && waitingForMicPermission) {
+        if (requestCode == SPEECH_PERMISSION && waitingForMicPermission) {
             waitingForMicPermission = false;
-            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) beginSpeechRecognition();
-            else webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-speech-error',{detail:'not-allowed'}));", null);
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+                if (webView != null) beginSpeechRecognition();
+            } else if (webView != null) {
+                webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-speech-error',{detail:'not-allowed'}));", null);
+            }
         }
         if (requestCode == WEB_PERMISSION && pendingRequest != null) {
+            PermissionRequest request = pendingRequest;
+            pendingRequest = null;
             boolean ok = results.length > 0;
             for (int result : results) if (result != PackageManager.PERMISSION_GRANTED) ok = false;
-            if (ok) pendingRequest.grant(pendingRequest.getResources());
-            else pendingRequest.deny();
-            pendingRequest = null;
+            try {
+                if (ok) request.grant(request.getResources());
+                else request.deny();
+            } catch (Exception ignored) { }
         }
     }
 
