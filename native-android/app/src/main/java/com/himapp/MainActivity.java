@@ -51,10 +51,13 @@ public class MainActivity extends Activity {
 
         if ("http".equals(scheme) || "https".equals(scheme)) {
             String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
-            // The app's own pages stay in WebView, except the dedicated signup page.
-            // Batch/site URLs are opened in WebView only through the explicit JS bridge.
+            // Keep the HIM APP origin (including its Vercel aliases/redirects) inside
+            // this WebView. Signup is intentionally an external Chrome flow.
             String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
-            if ("himapps000122.vercel.app".equals(host) && !path.endsWith("/signup.html")) return false;
+            boolean appHost = "himapps000122.vercel.app".equals(host)
+                    || host.endsWith(".himapps000122.vercel.app")
+                    || host.equals("himapps.vercel.app");
+            if (appHost && !path.endsWith("/signup.html")) return false;
             try {
                 Intent browser = new Intent(Intent.ACTION_VIEW, uri);
                 browser.addCategory(Intent.CATEGORY_BROWSABLE);
@@ -156,8 +159,9 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
         }
-        if (state==null) web.loadUrl("https://himapps000122.vercel.app/index.html");
-        else if (web.restoreState(state)==null) web.loadUrl("https://himapps000122.vercel.app/index.html");
+        // Always launch the app's own URL directly in WebView, never via ACTION_VIEW.
+        if (state==null) web.loadUrl("https://himapps000122.vercel.app/apks.html");
+        else if (web.restoreState(state)==null) web.loadUrl("https://himapps000122.vercel.app/apks.html");
     }
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
