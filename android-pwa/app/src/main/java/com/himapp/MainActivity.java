@@ -248,9 +248,15 @@ public class MainActivity extends Activity {
                     Uri uri = Uri.parse(value);
                     String scheme = uri.getScheme() == null ? "" : uri.getScheme();
                     if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return;
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri).setPackage("com.android.chrome"));
+                    Intent chromeIntent = new Intent(Intent.ACTION_VIEW, uri).setPackage("com.android.chrome");
+                    try {
+                        startActivity(chromeIntent);
+                    } catch (ActivityNotFoundException chromeMissing) {
+                        // Keep signup and external links usable on devices without Chrome.
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    }
                 } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "Could not open Chrome", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "Could not open link", Toast.LENGTH_SHORT).show();
                 }
             });
         }
