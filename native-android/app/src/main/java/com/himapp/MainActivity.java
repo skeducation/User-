@@ -34,30 +34,42 @@ public class MainActivity extends Activity {
                     Uri u = Uri.parse(value);
                     String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
                     if ("http".equals(scheme) || "https".equals(scheme)) {
-                        Intent i = new Intent(Intent.ACTION_VIEW, u);
-                        i.addCategory(Intent.CATEGORY_BROWSABLE);
-                        startActivity(i);
+                        if (shouldOpenOutsideApp(u)) {
+                            Intent i = new Intent(Intent.ACTION_VIEW, u);
+                            i.addCategory(Intent.CATEGORY_BROWSABLE);
+                            startActivity(i);
+                        } else {
+                            web.loadUrl(u.toString());
+                        }
                     }
                 } catch (Exception ignored) {}
             });
         }
     }
 
+    private boolean shouldOpenOutsideApp(Uri uri) {
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+        String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
+        boolean socialHost =
+                host.equals("t.me") || host.endsWith(".t.me") ||
+                host.equals("telegram.me") || host.endsWith(".telegram.me") ||
+                host.equals("telegram.org") || host.endsWith(".telegram.org") ||
+                host.equals("youtube.com") || host.endsWith(".youtube.com") ||
+                host.equals("youtu.be") ||
+                host.equals("whatsapp.com") || host.endsWith(".whatsapp.com") ||
+                host.equals("wa.me") ||
+                host.equals("whatsapp.net") || host.endsWith(".whatsapp.net");
+        return socialHost || path.endsWith(".txt");
+    }
+
     private boolean routeNavigation(Uri uri) {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
-        // Relative in-app links must stay in WebView, never ACTION_VIEW / Chrome.
+        // Relative links and ordinary HTTP(S) pages remain in the app WebView.
         if (scheme.isEmpty()) return false;
         if ("about".equals(scheme) || "javascript".equals(scheme) || "data".equals(scheme) || "blob".equals(scheme)) return false;
 
         if ("http".equals(scheme) || "https".equals(scheme)) {
-            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
-            // Keep the HIM APP website and its Vercel aliases inside this WebView.
-            // Only the dedicated signup page is intentionally opened outside the app.
-            String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
-            boolean appHost = "himapps000122.vercel.app".equals(host)
-                    || host.endsWith(".himapps000122.vercel.app")
-                    || "himapps.vercel.app".equals(host);
-            if (appHost && !path.endsWith("/signup.html")) return false;
+            if (!shouldOpenOutsideApp(uri)) return false;
             try {
                 Intent browser = new Intent(Intent.ACTION_VIEW, uri);
                 browser.addCategory(Intent.CATEGORY_BROWSABLE);
