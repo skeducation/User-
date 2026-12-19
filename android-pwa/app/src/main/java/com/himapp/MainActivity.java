@@ -224,11 +224,34 @@ public class MainActivity extends Activity {
     private boolean routeUrl(Uri uri) {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme();
         String host = uri.getHost() == null ? "" : uri.getHost();
-        if (("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) &&
-            (host.equalsIgnoreCase("himapps000122.vercel.app") || host.endsWith(".himapps000122.vercel.app"))) return false;
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        if ("himapp".equalsIgnoreCase(scheme) && "signup-complete".equalsIgnoreCase(host)) {
+            if (webView != null) webView.loadUrl("https://himapps000122.vercel.app/index.html");
+            return true;
+        }
+        if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
+            // Only the signup page is opened in Chrome for Google OAuth.
+            // Every other web link, including links to other domains, stays in the app WebView.
+            if (path.toLowerCase(Locale.ROOT).endsWith("/signup.html")) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+                catch (Exception ignored) { }
+                return true;
+            }
+            return false;
+        }
         try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
         catch (Exception ignored) { }
         return true;
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        Uri data = intent == null ? null : intent.getData();
+        if (data != null && "himapp".equalsIgnoreCase(data.getScheme())
+                && "signup-complete".equalsIgnoreCase(data.getHost()) && webView != null) {
+            webView.loadUrl("https://himapps000122.vercel.app/index.html");
+        }
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
