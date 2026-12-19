@@ -67,7 +67,8 @@ async function generateAiReply(user, body) {
         }else parts.push({text:String(m.content||"")});
         return {role:m.role==="assistant"?"model":"user",parts};
       });
-      const model=String(process.env.GEMINI_MODEL||"gemini-2.5-flash");
+      const configuredModel=String(process.env.GEMINI_MODEL||"").trim();
+      const model=!configuredModel||configuredModel==="gemini-2.5-flash"?"gemini-3.5-flash-lite":configuredModel;
       const data=await callJson("Gemini","https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(keys.gemini),keys.gemini,{contents,generationConfig:{temperature:0.25,maxOutputTokens:1800},systemInstruction:{parts:[{text:String(sys.content||"")}] }});
       return String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
     }
