@@ -1315,30 +1315,30 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <style id="him-pinned-site-style">
-/* Soft, continuously rotating rainbow border on pinned cards only. */
+/* Very subtle pastel border on pinned cards only — low contrast and slow motion. */
 body.free-batches-neon .acard.pinned,
 html[data-theme] body.free-batches-neon .acard.pinned{
   position:relative!important;
   isolation:isolate;
   overflow:hidden;
-  border:2px solid transparent!important;
-  background:linear-gradient(125deg,rgba(255,252,239,.98),rgba(255,255,255,.98) 58%,rgba(255,248,226,.92)) padding-box!important;
-  box-shadow:0 4px 14px rgba(180,150,80,.10)!important;
+  border:1.5px solid transparent!important;
+  background:linear-gradient(125deg,var(--surface,#12161f),var(--surface2,var(--surface,#12161f))) padding-box!important;
+  box-shadow:none!important;
 }
 body.free-batches-neon .acard.pinned::after{
   content:"";
   position:absolute;
   inset:0;
   border-radius:inherit;
-  padding:2px;
+  padding:1.5px;
   pointer-events:none;
-  background:conic-gradient(from 0deg,#ffb8c6,#ffd6a5,#fff0a8,#bcebd4,#b9e5ff,#d8c8ff,#f2c6ed,#ffb8c6);
-  opacity:.78;
+  background:conic-gradient(from 0deg,#f6d9df,#f8e5d2,#f5efcf,#d9eee3,#dcecf7,#e7e0f5,#f1deed,#f6d9df);
+  opacity:.38;
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;
   mask-composite:exclude;
   transform-origin:center;
-  animation:himPinnedRainbow 5s linear infinite;
+  animation:himPinnedRainbow 14s linear infinite;
   z-index:2;
 }
 @keyframes himPinnedRainbow{
@@ -1350,8 +1350,8 @@ body.free-batches-neon .acard.pinned::before{
   display:none!important;
 }
 html[data-theme="dark"] body.free-batches-neon .acard.pinned{
-  background:linear-gradient(125deg,#302b22,#25242a 58%,#332b31) padding-box!important;
-  color:#fff!important;
+  background:linear-gradient(125deg,var(--surface,#12161f),var(--surface2,#1b2230)) padding-box!important;
+  color:var(--text,#fff)!important;
 }
 html.him-low-perf body.free-batches-neon .acard.pinned{box-shadow:none!important}
 </style>
