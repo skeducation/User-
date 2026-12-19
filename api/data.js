@@ -275,7 +275,7 @@ export default async function handler(req, res) {
   if (isPublicZoneContent) {
     try {
       const content = await dbGet('zoneContent');
-      res.setHeader('Cache-Control', 'public, max-age=45, stale-while-revalidate=180');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
       return res.status(200).json(scrub(content || {}));
     } catch (e) {
       console.error('Public zone content lookup failed:', e?.message || e);
