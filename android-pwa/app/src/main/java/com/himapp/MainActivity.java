@@ -99,14 +99,33 @@ public class MainActivity extends Activity {
                 @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                     if (fileCallback != null) fileCallback.onReceiveValue(null);
                     fileCallback = callback;
-                    Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                    pick.addCategory(Intent.CATEGORY_OPENABLE);
-                    pick.setType("*/*");
-                    pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-                    pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*","video/*","audio/*","application/pdf","text/*"});
-                    pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    Intent pick;
+                    try {
+                        // Honour the website input's accept/capture hints so Android opens
+                        // the appropriate gallery/document picker instead of an unrelated file list.
+                        pick = params.createIntent();
+                        if (pick == null) throw new IllegalStateException("No file picker intent");
+                    } catch (Exception unsupportedParams) {
+                        pick = new Intent(Intent.ACTION_GET_CONTENT);
+                        pick.addCategory(Intent.CATEGORY_OPENABLE);
+                        pick.setType("*/*");
+                    }
+                    pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
                     try { startActivityForResult(pick, FILE_PICKER); }
-                    catch (ActivityNotFoundException e) { fileCallback = null; callback.onReceiveValue(null); return false; }
+                    catch (ActivityNotFoundException e) {
+                        try {
+                            Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+                            fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                            fallback.setType("*/*");
+                            fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivityForResult(fallback, FILE_PICKER);
+                        } catch (Exception ignored) {
+                            fileCallback = null;
+                            callback.onReceiveValue(null);
+                            return false;
+                        }
+                    }
                     return true;
                 }
     
