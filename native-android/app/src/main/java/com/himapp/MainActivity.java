@@ -51,12 +51,12 @@ public class MainActivity extends Activity {
 
         if ("http".equals(scheme) || "https".equals(scheme)) {
             String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
-            // Keep the HIM APP origin (including its Vercel aliases/redirects) inside
-            // this WebView. Signup is intentionally an external Chrome flow.
+            // Keep the HIM APP website and its Vercel aliases inside this WebView.
+            // Only the dedicated signup page is intentionally opened outside the app.
             String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
             boolean appHost = "himapps000122.vercel.app".equals(host)
                     || host.endsWith(".himapps000122.vercel.app")
-                    || host.equals("himapps.vercel.app");
+                    || "himapps.vercel.app".equals(host);
             if (appHost && !path.endsWith("/signup.html")) return false;
             try {
                 Intent browser = new Intent(Intent.ACTION_VIEW, uri);
