@@ -1,7 +1,7 @@
 import { guard } from '../lib/bot.js';
 import { randomBytes } from 'node:crypto';
 import { clientIp, isVpnIp, pushAdminAlert, pushAllUserAlert, tg } from '../lib/core.js';
-import { verifyIdToken, dbGet, dbSet, dbPatch } from '../lib/fb.js';
+import { verifyIdToken, dbGet, dbSet, dbPatch, dbDel } from '../lib/fb.js';
 
 
 function normalizeAiText(value) {
@@ -79,6 +79,22 @@ export default async function handler(req, res) {
     const name = String(account.name || user.email || 'User').slice(0, 60);
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     const type = String(b.type || 'login');
+    if (type === "ai-fast-delete") {
+      const messageId=String(b.messageId||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,160);
+      if(!messageId)return res.status(400).json({ok:false,error:"bad_message_id"});
+      const path="ai_fast_solution/"+user.uid+"/messages";
+      const existing=await dbGet(path+"/"+messageId);
+      if(!existing)return res.status(404).json({ok:false,error:"message_not_found"});
+      if(existing.sender!=="user"&&existing.sender!=="ai")return res.status(403).json({ok:false,error:"message_not_owned"});
+      await dbDel(path+"/"+messageId);
+      if(existing.sender==="user")await dbDel(path+"/ai_"+messageId);
+      else if(existing.reply_to)await dbDel(path+"/"+String(existing.reply_to).replace(/[^a-zA-Z0-9_-]/g,"").slice(0,160));
+      return res.status(200).json({ok:true});
+    }
+    if (type === "ai-fast-clear") {
+      await dbDel("ai_fast_solution/"+user.uid+"/messages");
+      return res.status(200).json({ok:true});
+    }
     if (type === "ai-fast-history") {
       try {
         const messages = await dbGet("ai_fast_solution/" + user.uid + "/messages");
