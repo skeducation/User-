@@ -5,7 +5,7 @@
 (function () {
   function dbUrl() { try { return String(firebaseConfig.databaseURL || "").replace(/\/$/, ""); } catch (e) { return ""; } }
   var VER = "4"; // bump to invalidate every user's cache
-  var TTL = { banners: 30 * 1e3, zoneContent: 30 * 1e3, apks: 45 * 1e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
+  var TTL = { banners: 30 * 1e3, zoneContent: 0, apks: 0, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
   var inflight = {};
   var sigCache = {};
   var socialLinksFlight = null;
@@ -44,7 +44,7 @@
     // /api/data needs the signed-in user's Firebase token; everything else is plain public REST
     var tokenP = isProt(path) && window.himToken ? window.himToken() : Promise.resolve("");
     var p = tokenP.then(function (tok) {
-      var opt = ctl ? { signal: ctl.signal } : {};
+      var opt = ctl ? { signal: ctl.signal, cache: "no-store" } : { cache: "no-store" };
       if (tok) opt.headers = { Authorization: "Bearer " + tok };
       return fetch(url, opt);
     })
