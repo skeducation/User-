@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
         }
         // Always launch the app's own URL directly in WebView, never via ACTION_VIEW.
-        if (state==null) web.loadUrl("https://himapps000122.vercel.app/apks.html");
+        if (state==null) web.loadUrl("https://himapps000122.vercel.app/index.html");
         else if (web.restoreState(state)==null) web.loadUrl("https://himapps000122.vercel.app/apks.html");
     }
 
