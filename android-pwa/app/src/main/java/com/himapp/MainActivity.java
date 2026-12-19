@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
             if (status == TextToSpeech.SUCCESS) tts.setLanguage(Locale.getDefault());
         });
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-            @Override public void onStart(String id) { }
+            @Override public void onStart(String id) { runOnUiThread(() -> webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-start'));", null)); }
             @Override public void onDone(String id) {
                 runOnUiThread(() -> webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('himapp-tts-ended',{detail:" + org.json.JSONObject.quote(id) + "}));", null));
             }
@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
           + "var C=function(){this.lang='';this.continuous=false;this.interimResults=false;this.maxAlternatives=1;this.onresult=null;this.onerror=null;this.onstart=null;this.onend=null;};"
           + "C.prototype.start=function(){window.__himRecognition=this;HIMNative.startListening();};C.prototype.stop=function(){HIMNative.stopListening();};C.prototype.abort=function(){HIMNative.stopListening();};"
           + "window.SpeechRecognition=C;window.webkitSpeechRecognition=C;"
-          + "window.addEventListener('himapp-speech-result',function(e){var r=window.__himRecognition;if(r&&typeof r.onresult==='function'){var a=[{transcript:e.detail,confidence:0.95}];r.onresult({resultIndex:0,results:[a]});}if(r&&typeof r.onend==='function')r.onend();});"
+          + "window.addEventListener('himapp-speech-result',function(e){var r=window.__himRecognition;if(r&&typeof r.onresult==='function'){var a=[[{transcript:e.detail,confidence:0.95}]];r.onresult({resultIndex:0,results:a});}if(r&&typeof r.onend==='function')r.onend();});"
           + "window.addEventListener('himapp-speech-error',function(e){var r=window.__himRecognition;if(r&&typeof r.onerror==='function')r.onerror({error:e.detail||'not-allowed'});});"
           + "})();";
         view.evaluateJavascript(js, null);
