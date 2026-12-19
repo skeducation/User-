@@ -806,7 +806,7 @@ function render(){
     let i=0;
     const paint=()=>{
       if(seq!==renderSeq)return;
-      const end=Math.min(i+20,r.length);
+      const end=Math.min(i+8,r.length);
       let html="";
       for(;i<end;i++)html+=apkCard(r[i],i<4);
       const template=document.createElement("template");
