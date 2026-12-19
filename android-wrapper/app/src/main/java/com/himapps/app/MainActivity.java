@@ -2,14 +2,22 @@ package com.himapps.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
+import android.webkit.URLUtil;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -23,14 +31,43 @@ public class MainActivity extends Activity {
     private static final String HOME_URL = "https://himapps000122.vercel.app/";
     private static final String PREFS = "him_native_push";
     private WebView webView;
+    private DownloadManager downloadManager;
+    private long pendingPdfDownload = -1L;
+    private boolean receiverRegistered = false;
+
+    private final BroadcastReceiver downloadReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) {
+                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L);
+                if (id != pendingPdfDownload) return;
+                pendingPdfDownload = -1L;
+                Uri fileUri = downloadManager.getUriForDownloadedFile(id);
+                if (fileUri == null) {
+                    Toast.makeText(MainActivity.this, "PDF download failed. Please try again.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Intent open = new Intent(Intent.ACTION_VIEW);
+                open.setDataAndType(fileUri, "application/pdf");
+                open.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try { startActivity(open); }
+                catch (Exception noViewer) {
+                    Toast.makeText(MainActivity.this, "PDF downloaded. Open it from Downloads.", Toast.LENGTH_LONG).show();
+                }
+            }
+        }
+    };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         createNotificationChannel();
         requestNotificationPermission();
+        downloadManager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(downloadReceiver, filter);
+        receiverRegistered = true;
+
         webView = new WebView(this);
-        // Register the native bridge before the first page starts loading so JavaScript
-        // can call it on the initial Free Batches page as well as after navigation.
         webView.addJavascriptInterface(new NativeBridge(), "HIMNative");
         setContentView(webView);
         WebSettings settings = webView.getSettings();
@@ -43,12 +80,21 @@ public class MainActivity extends Activity {
         settings.setLoadsImagesAutomatically(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         webView.setWebChromeClient(new WebChromeClient());
+        webView.setDownloadListener(new DownloadListener() {
+            @Override public void onDownloadStart(String url, String userAgent, String contentDisposition,
+                                                  String mimeType, long contentLength) {
+                enqueueDownload(url, userAgent, contentDisposition, mimeType);
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
-                // Admin-generated short links (/app/<id>) must always leave the
-                // in-app WebView and open in Chrome, where the redirecting site runs normally.
+                if (("http".equals(scheme) || "https".equals(scheme)) && isPdfUrl(uri)) {
+                    enqueueDownload(uri.toString(), view.getSettings().getUserAgentString(), null, "application/pdf");
+                    return true;
+                }
+                // Keep the existing short-link routing unchanged.
                 if (("http".equals(scheme) || "https".equals(scheme))
                         && "himapps000122.vercel.app".equalsIgnoreCase(uri.getHost())
                         && uri.getPath() != null && uri.getPath().startsWith("/app/")) {
@@ -60,10 +106,6 @@ public class MainActivity extends Activity {
                 catch (Exception ignored) { Toast.makeText(MainActivity.this, "Cannot open this link", Toast.LENGTH_SHORT).show(); }
                 return true;
             }
-            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
-                Uri uri = Uri.parse(url);
-                super.onPageStarted(view, url, favicon);
-            }
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 if ("himapps000122.vercel.app".equalsIgnoreCase(Uri.parse(url).getHost())) installAuthBridge();
@@ -73,6 +115,41 @@ public class MainActivity extends Activity {
         else webView.restoreState(state);
         FirebaseMessaging.getInstance().getToken().addOnSuccessListener(HimFirebaseMessagingService::saveFcmToken)
             .addOnSuccessListener(token -> HimFirebaseMessagingService.syncToken(this));
+    }
+
+    private boolean isPdfUrl(Uri uri) {
+        String path = uri.getPath();
+        return path != null && path.toLowerCase().endsWith(".pdf");
+    }
+
+    private void enqueueDownload(String url, String userAgent, String contentDisposition, String mimeType) {
+        if (downloadManager == null || url == null || url.isEmpty()) {
+            Toast.makeText(this, "Download is not available right now.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            Uri uri = Uri.parse(url);
+            String cookies = CookieManager.getInstance().getCookie(url);
+            String filename = URLUtil.guessFileName(url, contentDisposition, mimeType);
+            if (filename == null || filename.trim().isEmpty()) filename = "HIMAPP-" + System.currentTimeMillis() + ".pdf";
+            DownloadManager.Request request = new DownloadManager.Request(uri);
+            request.setTitle(filename);
+            request.setDescription("Downloading from HIM APP");
+            request.setMimeType(mimeType == null || mimeType.isEmpty() ? "application/octet-stream" : mimeType);
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(false);
+            if (userAgent != null && !userAgent.isEmpty()) request.addRequestHeader("User-Agent", userAgent);
+            if (cookies != null && !cookies.isEmpty()) request.addRequestHeader("Cookie", cookies);
+            String referer = webView == null ? HOME_URL : webView.getUrl();
+            if (referer != null) request.addRequestHeader("Referer", referer);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
+            long id = downloadManager.enqueue(request);
+            if ("application/pdf".equalsIgnoreCase(mimeType) || filename.toLowerCase().endsWith(".pdf")) pendingPdfDownload = id;
+            Toast.makeText(this, "Download started. Check Downloads.", Toast.LENGTH_SHORT).show();
+        } catch (Exception error) {
+            Toast.makeText(this, "Unable to download this file. Please try again.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void installAuthBridge() {
@@ -154,7 +231,11 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
     @Override protected void onDestroy() {
-        if (webView != null) { webView.stopLoading(); webView.setWebChromeClient(null); webView.setWebViewClient(null); webView.destroy(); webView = null; }
+        if (receiverRegistered) {
+            try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {}
+            receiverRegistered = false;
+        }
+        if (webView != null) { webView.stopLoading(); webView.setWebChromeClient(null); webView.setWebViewClient(null); webView.setDownloadListener(null); webView.destroy(); webView = null; }
         super.onDestroy();
     }
 }
