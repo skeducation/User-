@@ -6,6 +6,8 @@ on:
     paths:
       - 'android-pwa/**'
       - '.github/workflows/build-android-pwa.yml'
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,8 +23,14 @@ jobs:
       - name: Build debug APK
         working-directory: android-pwa
         run: gradle --no-daemon assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: HIM-APP-Android-debug
-          path: android-pwa/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      - name: Publish APK to repository branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p downloads
+          cp android-pwa/app/build/outputs/apk/debug/app-debug.apk downloads/HIM-APP-Android.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/HIM-APP-Android.apk
+          git commit -m "Publish latest HIM APP Android APK"
+          git push origin HEAD:android-pwa-app
