@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION);
         }
-        if (state == null) webView.loadUrl("https://himapps000122.vercel.app/apks.html");
+        if (state == null) webView.loadUrl("https://himapps000122.vercel.app/index.html");
         else webView.restoreState(state);
     }
 
@@ -248,7 +248,7 @@ public class MainActivity extends Activity {
                     Uri uri = Uri.parse(value);
                     String scheme = uri.getScheme() == null ? "" : uri.getScheme();
                     if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return;
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri).setPackage("com.android.chrome"));
                 } catch (Exception e) {
                     Toast.makeText(MainActivity.this, "Could not open Chrome", Toast.LENGTH_SHORT).show();
                 }
