@@ -9,8 +9,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.webkit.*;
 import android.widget.FrameLayout;
-import android.widget.ProgressBar;
-import android.view.ViewGroup;
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
@@ -125,6 +123,30 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return routeNavigation(Uri.parse(url));
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                try {
+                    Uri page = Uri.parse(url);
+                    String host = page.getHost() == null ? "" : page.getHost().toLowerCase();
+                    boolean appHost = "himapps000122.vercel.app".equals(host)
+                            || host.endsWith(".himapps000122.vercel.app")
+                            || "himapps.vercel.app".equals(host);
+                    if (appHost) {
+                        // Intercept only Free Batches site cards. All other links retain
+                        // the exact existing external-browser / installed-app behavior.
+                        String js = "(function(){if(window.__himAppSiteCardRoutingInstalled)return;"
+                                + "window.__himAppSiteCardRoutingInstalled=true;"
+                                + "document.addEventListener('click',function(e){"
+                                + "var a=e.target&&e.target.closest?e.target.closest('a.a-dl:not([data-vip=\\\"1\\\"])'):null;"
+                                + "if(!a)return;"
+                                + "e.preventDefault();e.stopPropagation();"
+                                + "if(window.HIMNative&&typeof window.HIMNative.openSite==='function')"
+                                + "window.HIMNative.openSite(a.href);"
+                                + "},true);})();";
+                        view.evaluateJavascript(js, null);
+                    }
+                } catch (Exception ignored) {}
             }
         });
 
