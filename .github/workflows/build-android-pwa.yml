@@ -5,6 +5,7 @@ on:
     branches: [android-pwa-app]
     paths:
       - 'android-pwa/**'
+      - '.github/workflows/build-android-pwa.yml'
 jobs:
   build:
     runs-on: ubuntu-latest
