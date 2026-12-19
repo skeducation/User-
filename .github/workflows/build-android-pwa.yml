@@ -27,28 +27,19 @@ jobs:
       - name: Build debug APK
         working-directory: android-pwa
         run: gradle --no-daemon assembleDebug
-      - name: Publish APK to repository branch
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HIM-APP-Android-APK
+          path: android-pwa/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish APK to stable release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Rebase before copying the generated APK so the working tree is clean.
-          git fetch origin android-pwa-app
-          git rebase origin/android-pwa-app
-          mkdir -p downloads
-          cp android-pwa/app/build/outputs/apk/debug/app-debug.apk downloads/HIM-APP-Android.apk
-          git add downloads/HIM-APP-Android.apk
-          git commit -m "Publish latest HIM APP Android APK"
-          for attempt in 1 2 3 4 5; do
-            if git push origin HEAD:android-pwa-app; then
-              exit 0
-            fi
-            git fetch origin android-pwa-app
-            git rebase origin/android-pwa-app
-            sleep 2
-          done
-          echo "Unable to publish APK after 5 push attempts"
-          exit 1
-
-# Rebuild after native signup return-link fix.
+          if gh release view him-app-android-latest >/dev/null 2>&1; then
+            gh release upload him-app-android-latest android-pwa/app/build/outputs/apk/debug/app-debug.apk --clobber
+          else
+            gh release create him-app-android-latest android-pwa/app/build/outputs/apk/debug/app-debug.apk --title "HIM APP Android Latest APK" --notes "Latest Android APK build. This release does not imply device-level crash testing."
+          fi
