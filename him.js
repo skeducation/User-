@@ -579,11 +579,13 @@ function bindApkList(list){
     if(vip&&typeof window.openVipPurchase==="function"){
       e.preventDefault();window.openVipPurchase(vip.dataset.apkId,vip.dataset.apkName||"VIP Batch");return;
     }
-    // Admin-provided Free Batch destinations are external resources. In the
-    // native app hand them to Android ACTION_VIEW so Drive/PDF and other links
-    // can open in their installed apps instead of being trapped in the WebView.
+    // Only Google Drive / Google Docs links should leave the WebView.
+    // All other Admin-provided destinations keep their normal in-app behavior.
     const site=e.target.closest("a.a-dl:not([data-vip='1'])");
-    if(site&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
+    let siteHost="";
+    try{siteHost=new URL(site&&site.href||"",location.href).hostname.toLowerCase()}catch(err){}
+    const isDriveLink=/(^|\\.)drive\\.google\\.com$|(^|\\.)docs\\.google\\.com$|(^|\\.)drive\\.usercontent\\.google\\.com$/.test(siteHost);
+    if(site&&isDriveLink&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
       e.preventDefault();
       try{window.HIMNative.openExternalUrl(new URL(site.href,location.href).toString())}
       catch(err){console.warn("Could not open external site link:",err)}
@@ -596,10 +598,9 @@ function bindApkList(list){
 
 
 
-/* In the Android HIM APP, links added by Admin in Book Zone and other
-   content sections must be handed to Android. ACTION_VIEW lets Android choose
-   the matching app (for example Google Drive for Drive/PDF URLs). Same-origin
-   navigation remains inside the app; normal mobile/desktop browsers are unchanged. */
+/* In the Android HIM APP, only Google Drive / Google Docs links added by
+   Admin are handed to Android ACTION_VIEW. Every other external link stays in
+   the existing WebView flow. */
 (function bindAdminExternalLinks(){
   if(!window.HIMNative||typeof window.HIMNative.openExternalUrl!=="function")return;
   document.addEventListener("click",function(e){
@@ -607,11 +608,12 @@ function bindApkList(list){
     if(!a||a.hasAttribute("data-vip"))return;
     let url;
     try{url=new URL(a.href,location.href)}catch(_){return}
-    if(!/^https?:$/.test(url.protocol)||url.origin===location.origin)return;
+    const driveHost=/(^|\\.)drive\\.google\\.com$|(^|\\.)docs\\.google\\.com$|(^|\\.)drive\\.usercontent\\.google\\.com$/.test(url.hostname.toLowerCase());
+    if(!driveHost||!/^https?:$/.test(url.protocol))return;
     if(!window.HIMNative||typeof window.HIMNative.openExternalUrl!=="function")return;
     e.preventDefault();
     try{window.HIMNative.openExternalUrl(url.toString())}
-    catch(err){console.warn("Could not open Admin-provided external link:",err)}
+    catch(err){console.warn("Could not open Google Drive link externally:",err)}
   },true);
 })();
 
