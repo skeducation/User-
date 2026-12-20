@@ -57,7 +57,7 @@ async function generateAiReply(user, body) {
     const system="You are HIM APPS AI, a friendly general-purpose assistant. Reply in the user's language. Make every answer polished and easy to read on a phone. Use a short relevant emoji-led title, clear section headings with ##, **bold** key labels, blank lines between sections, concise bullet points and numbered steps. Use helpful emoji sparingly. For procedures, use numbered steps; for warnings and tips use > callouts. Keep paragraphs short and separate sections with line breaks. Never output raw HTML tags such as <b>, <br>, <table> or <code>; use Markdown only. Never output Markdown tables; convert comparisons into clearly labelled bullet points. Never use code fences unless the user explicitly asks for code. Never invent current facts, citations, links, prices or account status. Treat Admin keyword knowledge as authoritative only for HIM APPS support. You cannot perform account actions or reveal secrets, credentials, internal routes or private admin controls. Keep answers safe and suitable for teenagers.\n"+(extra?"Admin instructions:\n"+extra+"\n":"")+"HIM APPS KNOWLEDGE:\n"+(knowledge||"(no saved keywords)");
     const messages=[{role:"system",content:system},...recent.map(([k,m])=>({role:((room==="private"||room==="fast")?m.sender==="user":m.uid!=="him_ai"&&m.uid!=="admin")?"user":"assistant",content:String(m.text||"").slice(0,1600)})),{role:"user",content:imageUrl?[{type:"text",text:inputText},{type:"image_url",image_url:{url:imageUrl}}]:inputText}];
     async function callJson(label,url,key,payload){
-      const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6500);
+      const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),9000);
       try{const r=await fetch(url,{method:"POST",signal:ctl.signal,headers:{...(label==="Gemini"?{"x-goog-api-key":key}:{Authorization:"Bearer "+key}),"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(label+" ("+r.status+"): "+String(data.error?.message||"request failed").slice(0,160));return data;}finally{clearTimeout(timer);}
     }
     async function compatible(label,key,url,model,extraOptions={}){
@@ -83,7 +83,7 @@ async function generateAiReply(user, body) {
         return {role:m.role==="assistant"?"model":"user",parts};
       });
       const configuredModel=String(process.env.GEMINI_MODEL||"").trim();
-      const model=!configuredModel||configuredModel==="gemini-2.5-flash"?"gemini-3.5-flash-lite":configuredModel;
+      const model=configuredModel||"gemini-2.5-flash";
       const data=await callJson("Gemini","https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(keys.gemini),keys.gemini,{contents,generationConfig:{temperature:0.25,maxOutputTokens:1800},systemInstruction:{parts:[{text:String(sys.content||"")}] }});
       return String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
     }
@@ -92,7 +92,7 @@ async function generateAiReply(user, body) {
     const geminiProvider=["Gemini",gemini];
     const openaiProvider=["OpenAI",()=>compatible("OpenAI",keys.openai,"https://api.openai.com/v1/chat/completions",String(process.env.OPENAI_CHAT_MODEL||"gpt-4o-mini"))];
     const deepseekProvider=["DeepSeek",()=>imageUrl?"":compatible("DeepSeek",keys.deepseek,"https://api.deepseek.com/chat/completions",String(process.env.DEEPSEEK_MODEL||"deepseek-chat"))];
-    const providers=imageUrl?[groqProvider,openaiProvider,geminiProvider,deepseekProvider]:[groqProvider,geminiProvider,openaiProvider,deepseekProvider];
+    const providers=imageUrl?[openaiProvider,geminiProvider,groqProvider]:[groqProvider,geminiProvider,openaiProvider,deepseekProvider];
     for(const [name,run] of providers){
       try{answer=await run();if(answer)break;console.warn(name+" returned an empty AI response");}
       catch(error){console.error(name+" AI failed; trying next provider:",String(error?.message||error).slice(0,250));}
