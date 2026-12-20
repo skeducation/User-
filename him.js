@@ -584,7 +584,7 @@ function bindApkList(list){
     const site=e.target.closest("a.a-dl:not([data-vip='1'])");
     let siteHost="";
     try{siteHost=new URL(site&&site.href||"",location.href).hostname.toLowerCase()}catch(err){}
-    const isDriveLink=/(^|\\.)drive\\.google\\.com$|(^|\\.)docs\\.google\\.com$|(^|\\.)drive\\.usercontent\\.google\\.com$/.test(siteHost);
+    const isDriveLink=siteHost==="drive.google.com";
     if(site&&isDriveLink&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
       e.preventDefault();
       try{window.HIMNative.openExternalUrl(new URL(site.href,location.href).toString())}
@@ -608,7 +608,7 @@ function bindApkList(list){
     if(!a||a.hasAttribute("data-vip"))return;
     let url;
     try{url=new URL(a.href,location.href)}catch(_){return}
-    const driveHost=/(^|\\.)drive\\.google\\.com$|(^|\\.)docs\\.google\\.com$|(^|\\.)drive\\.usercontent\\.google\\.com$/.test(url.hostname.toLowerCase());
+    const driveHost=url.hostname.toLowerCase()==="drive.google.com";
     if(!driveHost||!/^https?:$/.test(url.protocol))return;
     if(!window.HIMNative||typeof window.HIMNative.openExternalUrl!=="function")return;
     e.preventDefault();
