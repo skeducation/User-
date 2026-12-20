@@ -584,7 +584,7 @@ function bindApkList(list){
     const site=e.target.closest("a.a-dl:not([data-vip='1'])");
     let siteHost="";
     try{siteHost=new URL(site&&site.href||"",location.href).hostname.toLowerCase()}catch(err){}
-    const isDriveLink=siteHost==="drive.google.com";
+    const isDriveLink=isHimChromeHost(siteHost);
     if(site&&isDriveLink&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
       e.preventDefault();
       try{window.HIMNative.openExternalUrl(new URL(site.href,location.href).toString())}
@@ -598,9 +598,15 @@ function bindApkList(list){
 
 
 
-/* In the Android HIM APP, only Google Drive / Google Docs links added by
-   Admin are handed to Android ACTION_VIEW. Every other external link stays in
-   the existing WebView flow. */
+/* In the Android HIM APP, send Drive, Telegram, YouTube and WhatsApp links
+   to Android ACTION_VIEW (Chrome / the installed app). This also covers links
+   embedded in Admin text and bot/community verification text. Other hosts stay
+   inside the HIM APP WebView. */
+function isHimChromeHost(host){
+  host=String(host||"").toLowerCase().replace(/\\.$/,"");
+  return ["drive.google.com","t.me","telegram.me","youtube.com","youtu.be","whatsapp.com","wa.me"]
+    .some(domain=>host===domain||host.endsWith("."+domain));
+}
 (function bindAdminExternalLinks(){
   if(!window.HIMNative||typeof window.HIMNative.openExternalUrl!=="function")return;
   document.addEventListener("click",function(e){
@@ -608,12 +614,10 @@ function bindApkList(list){
     if(!a||a.hasAttribute("data-vip"))return;
     let url;
     try{url=new URL(a.href,location.href)}catch(_){return}
-    const driveHost=url.hostname.toLowerCase()==="drive.google.com";
-    if(!driveHost||!/^https?:$/.test(url.protocol))return;
-    if(!window.HIMNative||typeof window.HIMNative.openExternalUrl!=="function")return;
+    if(!isHimChromeHost(url.hostname)||!/^https?:$/.test(url.protocol))return;
     e.preventDefault();
     try{window.HIMNative.openExternalUrl(url.toString())}
-    catch(err){console.warn("Could not open Google Drive link externally:",err)}
+    catch(err){console.warn("Could not open approved external link:",err)}
   },true);
 })();
 
