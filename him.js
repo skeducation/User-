@@ -583,8 +583,7 @@ function bindApkList(list){
     // native app hand them to Android ACTION_VIEW so Drive/PDF and other links
     // can open in their installed apps instead of being trapped in the WebView.
     const site=e.target.closest("a.a-dl:not([data-vip='1'])");
-    if(site&&/HIMAPPWebView\/1\.0/i.test(navigator.userAgent||"")
-       &&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
+    if(site&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
       e.preventDefault();
       try{window.HIMNative.openExternalUrl(new URL(site.href,location.href).toString())}
       catch(err){console.warn("Could not open external site link:",err)}
@@ -602,7 +601,7 @@ function bindApkList(list){
    the matching app (for example Google Drive for Drive/PDF URLs). Same-origin
    navigation remains inside the app; normal mobile/desktop browsers are unchanged. */
 (function bindAdminExternalLinks(){
-  if(!/HIMAPPWebView\/1\.0/i.test(navigator.userAgent||""))return;
+  if(!window.HIMNative||typeof window.HIMNative.openExternalUrl!=="function")return;
   document.addEventListener("click",function(e){
     const a=e.target&&e.target.closest?e.target.closest("a[href]"):null;
     if(!a||a.hasAttribute("data-vip"))return;
