@@ -579,15 +579,15 @@ function bindApkList(list){
     if(vip&&typeof window.openVipPurchase==="function"){
       e.preventDefault();window.openVipPurchase(vip.dataset.apkId,vip.dataset.apkName||"VIP Batch");return;
     }
-    // In the native HIM APP, every Free Batches site URL (including third-party
-    // domains and generated /app/<id> links) must stay inside the app WebView.
-    // Only non-site/general links continue through Android's external browser route.
+    // Admin-provided Free Batch destinations are external resources. In the
+    // native app hand them to Android ACTION_VIEW so Drive/PDF and other links
+    // can open in their installed apps instead of being trapped in the WebView.
     const site=e.target.closest("a.a-dl:not([data-vip='1'])");
     if(site&&/HIMAPPWebView\/1\.0/i.test(navigator.userAgent||"")
-       &&window.HIMNative&&typeof window.HIMNative.openSite==="function"){
+       &&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
       e.preventDefault();
-      try{window.HIMNative.openSite(new URL(site.href,location.href).toString())}
-      catch(err){console.warn("Could not open site in HIM APP WebView:",err)}
+      try{window.HIMNative.openExternalUrl(new URL(site.href,location.href).toString())}
+      catch(err){console.warn("Could not open external site link:",err)}
       return;
     }
     const m=e.target.closest(".a-more");
@@ -597,9 +597,24 @@ function bindApkList(list){
 
 
 
-/* External links intentionally use their real <a href> + target="_blank".
-   Do not globally intercept clicks: browser-native navigation preserves the exact
-   destination URL and avoids rewriting a valid external URL into an app/404 URL. */
+/* In the Android HIM APP, links added by Admin in Book Zone and other
+   content sections must be handed to Android. ACTION_VIEW lets Android choose
+   the matching app (for example Google Drive for Drive/PDF URLs). Same-origin
+   navigation remains inside the app; normal mobile/desktop browsers are unchanged. */
+(function bindAdminExternalLinks(){
+  if(!/HIMAPPWebView\/1\.0/i.test(navigator.userAgent||""))return;
+  document.addEventListener("click",function(e){
+    const a=e.target&&e.target.closest?e.target.closest("a[href]"):null;
+    if(!a||a.hasAttribute("data-vip"))return;
+    let url;
+    try{url=new URL(a.href,location.href)}catch(_){return}
+    if(!/^https?:$/.test(url.protocol)||url.origin===location.origin)return;
+    if(!window.HIMNative||typeof window.HIMNative.openExternalUrl!=="function")return;
+    e.preventDefault();
+    try{window.HIMNative.openExternalUrl(url.toString())}
+    catch(err){console.warn("Could not open Admin-provided external link:",err)}
+  },true);
+})();
 
 
 /* ---------- SECURITY VERIFICATION (MATH ADDITION) LOGIC ---------- */
