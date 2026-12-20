@@ -8,11 +8,26 @@ function normalizeAiText(value) {
   return String(value || "").toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 }
 function keywordScore(keyword, input) {
-  const k=normalizeAiText(keyword),words=normalizeAiText(input).split(" ");
-  if(!k||!input)return -1;
-  let cursor=0;
-  for(const part of k.split(" ")){const at=words.indexOf(part,cursor);if(at<0)return -1;cursor=at+1;}
-  return 100+k.split(" ").length;
+  const k=normalizeAiText(keyword), q=normalizeAiText(input);
+  if(!k||!q)return -1;
+  const stop=new Set(["ka","ki","ke","ko","me","mein","par","se","hai","hain","do","de","dena","batao","bataye","please","plz","mujhe","mera","meri","kya","how","to","the","a","an","is","of","for","my","me","send","give","share","chahiye"]);
+  const aliases=[
+    ["link","url","website","invite","join","joining"],
+    ["whatsapp","wa"],
+    ["telegram","tg"],
+    ["youtube","yt"],
+    ["group","channel","community"]
+  ];
+  const expand=t=>new Set([t,...aliases.filter(g=>g.includes(t)).flat()]);
+  const keyTokens=[...new Set(k.split(" ").filter(t=>t&&!stop.has(t)))];
+  const queryTokens=[...new Set(q.split(" ").filter(t=>t&&!stop.has(t)))];
+  if(!keyTokens.length||!queryTokens.length)return -1;
+  const matched=keyTokens.filter(t=>queryTokens.some(qt=>expand(t).has(qt)||expand(qt).has(t))).length;
+  if(matched===keyTokens.length)return 200+keyTokens.length;
+  const ratio=matched/keyTokens.length;
+  if(keyTokens.length===1&&matched===1)return 150;
+  if(keyTokens.length>=2&&ratio>=0.75&&matched>=2)return 100+matched;
+  return -1;
 }
 async function allowUserAiRequest(uid) {
   const key=String(uid||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,128);
