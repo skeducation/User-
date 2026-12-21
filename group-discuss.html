@@ -85,6 +85,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  function tagFor(id){return roleMap[id]||""}
  let olderGroupMessages={},liveGroupMessages={},hasOlderGroup=true,loadingOlderGroup=false;
  function renderData(){
+  hydrateVisibleProfiles();
   const box=$("groupMessages"),firstRender=!box.dataset.chatRendered,wasAtBottom=firstRender||box.scrollHeight-box.scrollTop-box.clientHeight<180;
   box.dataset.chatRendered="1";
   const merged=Object.assign({},olderGroupMessages,liveGroupMessages);
@@ -120,7 +121,26 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
  function refreshTags(){const box=$("groupMessages");if(box)messages.orderByChild("timestamp").limitToLast(100).once("value").then(render).catch(()=>{})}
  roles.on("value",s=>{roleMap=s.val()||{};myRole=roleMap[uid]||"";$("groupStatus").textContent=myRole?("Your tag: "+myRole+" · Everyone can discuss"):"Everyone in one group";refreshTags()});
- testDb.ref("public_profiles").on("value",s=>{publicProfiles=s.val()||{};renderData()});
+ // Load only profiles referenced by displayed messages; do not subscribe to the full profile tree.
+ const profileLoads=new Map();
+ let profileRenderQueued=false;
+ function hydrateVisibleProfiles(){
+  const merged=Object.assign({},olderGroupMessages,liveGroupMessages);
+  const visible=Object.entries(merged).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||""))).slice(-100);
+  const ids=[...new Set(visible.map(([,m])=>String(m&&m.uid||"")).filter(id=>id&&id!=="admin"))];
+  const missing=ids.filter(id=>!Object.prototype.hasOwnProperty.call(publicProfiles,id)&&!profileLoads.has(id));
+  if(!missing.length)return;
+  const jobs=missing.map(id=>{
+   const task=testDb.ref("public_profiles/"+id).once("value").then(snap=>{const value=snap.val();if(value)publicProfiles[id]=value;}).catch(()=>{}).finally(()=>profileLoads.delete(id));
+   profileLoads.set(id,task);return task;
+  });
+  Promise.all(jobs).then(()=>{
+   if(profileRenderQueued)return;
+   profileRenderQueued=true;
+   requestAnimationFrame(()=>{profileRenderQueued=false;renderData()});
+  });
+ }
+
  const recent=messages.orderByChild("timestamp").limitToLast(100);
  let renderFrame=0,queuedSnapshot=null;
  function queueGroupRender(snapshot){queuedSnapshot=snapshot;if(renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;const s=queuedSnapshot;queuedSnapshot=null;render(s)});}
