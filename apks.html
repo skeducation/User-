@@ -1204,7 +1204,7 @@ document.addEventListener("DOMContentLoaded",function(){
         try{await refreshProgress();}
         catch(e){if(small)small.textContent="Check failed. Tap Open again to retry.";status.textContent="Progress save nahi hua. Internet check karke retry karein.";}
       }
-    },250);
+    },1000);
   }
   names.forEach(p=>{
     const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));
@@ -1247,7 +1247,7 @@ document.addEventListener("DOMContentLoaded",function(){
     ["telegram","youtube","whatsapp"].forEach(p=>{const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));if(urls[p])a.href=urls[p];else{a.removeAttribute("href");a.textContent="Link missing";a.style.opacity=".5";a.style.pointerEvents="none";}});
     if(!urls.youtube||!urls.whatsapp||(telegramRequired&&!urls.telegram)){
       status.textContent="Admin Panel me required community links save karein.";
-      showGate(true);releasePending();return;
+      showGate(false);releasePending();return;
     }
     try{
       await refreshProgress();
@@ -1259,7 +1259,9 @@ document.addEventListener("DOMContentLoaded",function(){
       releasePending();
     }catch(e){
       status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Progress load nahi hua. Internet check karke dobara try karein.";
-      showGate(true);releasePending();
+      // A failed background check must not cover the entire app with a false loading gate.
+      // A confirmed, active reminder is still enforced by the server on the next successful check.
+      showGate(false);releasePending();
     }
     // If the app is already open when Admin sends a reminder, pick up the new
     // reminder version and reopen the gate without requiring a manual refresh.
@@ -1285,8 +1287,8 @@ document.addEventListener("DOMContentLoaded",function(){
         }
       }catch(e){}
       finally{reminderPollBusy=false;}
-    },15000);
-  }).catch(e=>{console.warn("Community settings unavailable:",e);status.textContent="Community verification load nahi hua. Internet check karke retry karein.";showGate(true);releasePending();});
+    },30000);
+  }).catch(e=>{console.warn("Community settings unavailable:",e);status.textContent="Community verification check abhi unavailable hai; app ko block nahi kiya gaya.";showGate(false);releasePending();});
 });
 </script>
 
