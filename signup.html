@@ -1,190 +1,204 @@
-<!doctype html><html lang="en"><head>
+<!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sign Up - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/him-app-icon.webp?v=4"><link rel="apple-touch-icon" href="icons/him-app-icon.webp?v=4"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
-<script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<title>Sign Up - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="Create your HIM APP account.">
+<link rel="icon" href="icons/him-app-icon.webp?v=4"><link rel="apple-touch-icon" href="icons/him-app-icon.webp?v=4">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
+<script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
 .login-theme{position:fixed;right:15px;top:15px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(127,127,127,.35);background:var(--surface,#111827);color:var(--text,#fff);font-size:18px}
 .switch-link{display:block;margin-top:14px;font-size:12.5px;color:var(--muted)}
 .switch-link a{color:var(--brand1,#5b55e8);font-weight:700;text-decoration:none}
-</style></head>
-<body><button class="login-theme" id="themeBtn" type="button">☀️</button>
+#consentStep{display:none;text-align:center}#consentStep .consent-email{font-weight:800;overflow-wrap:anywhere;margin:16px 0}
+.consent-actions{display:flex;gap:10px;margin-top:18px}.consent-actions button{flex:1}
+.step-note{font-size:13px;line-height:1.55;color:var(--muted);margin:10px 0 16px}
+#signupForm{display:none}
+input[readonly]{opacity:.9;cursor:not-allowed}
+</style>
+</head>
+<body>
+<button class="login-theme" id="themeBtn" type="button">☀️</button>
 <div class="login-page"><div class="login-card">
 <img src="icons/him-app-icon.webp?v=4" width="96" height="96" alt="HIM APP">
 <h1>HIM APP</h1><p class="by">BY HIMANSHU</p>
 
-<div id="stepGoogle">
-<button class="primary" type="button" id="gBtn" style="display:flex;align-items:center;justify-content:center;gap:10px">
-<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6-6C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>
-Sign up with Google</button>
-<span class="switch-link">Already have an account? <a href="login.html">Login here</a></span>
+<div id="emailStep">
+  <p class="step-note">Enter your Gmail. We will send a confirmation link to verify that you own this email address.</p>
+  <form id="emailForm">
+    <div class="field"><label>Gmail</label><input id="emailInput" type="email" required autocomplete="email" inputmode="email" placeholder="Enter your Gmail"></div>
+    <button class="primary" type="submit" id="sendLinkBtn">Send a confirmation link on your Gmail</button>
+  </form>
+  <p class="switch-link">Already have an account? <a href="login.html">Login here</a></p>
+  <p class="step-note" id="emailStatus" aria-live="polite"></p>
 </div>
 
-<form id="signupForm" style="display:none">
-<div class="field"><label>Gmail</label><input id="suMail" readonly></div>
-<div class="field"><label>Name</label><input id="suName" required autocomplete="name" placeholder="Your name" maxlength="40"></div>
-<div class="field"><label>Create Password</label><div class="pw-wrap"><input id="suPassword" type="password" required autocomplete="new-password" maxlength="128" placeholder="At least 6 characters"><button type="button" class="pw-eye" id="pwEye" aria-label="Show password"></button></div><div class="pw-meter" id="pwMeter" data-s="0"><i></i><i></i><i></i><i></i></div></div>
-<div class="field"><label>Confirm Password</label><input id="suConfirm" type="password" required autocomplete="new-password" placeholder="Confirm password"></div>
-<button class="primary" type="submit" id="signupBtn">Create Account</button>
-<span class="switch-link"><a href="#" id="otherAcc">Use a different Google account</a></span>
+<div id="consentStep">
+  <h2>Confirm your Gmail</h2>
+  <p class="step-note">This Gmail has been verified. Do you want to use this Gmail to create your HIM APP account?</p>
+  <div class="consent-email" id="verifiedEmail"></div>
+  <div class="consent-actions">
+    <button class="primary" type="button" id="yesBtn">YES</button>
+    <button class="primary" type="button" id="noBtn">NO</button>
+  </div>
+</div>
+
+<form id="signupForm">
+  <div class="field"><label>Verified Gmail</label><input id="suMail" type="email" readonly aria-readonly="true" autocomplete="off"></div>
+  <div class="field"><label>Name</label><input id="suName" required autocomplete="name" placeholder="Your name" maxlength="40"></div>
+  <div class="field"><label>Create HIM APP Password</label><div class="pw-wrap"><input id="suPassword" type="password" required autocomplete="new-password" maxlength="128" placeholder="At least 6 characters"><button type="button" class="pw-eye" id="pwEye" aria-label="Show password"></button></div><div class="pw-meter" id="pwMeter" data-s="0"><i></i><i></i><i></i><i></i></div></div>
+  <div class="field"><label>Confirm Password</label><input id="suConfirm" type="password" required autocomplete="new-password" placeholder="Confirm password"></div>
+  <button class="primary" type="submit" id="signupBtn">Create Account</button>
+  <p class="step-note">Your verified Gmail cannot be changed in this signup process.</p>
 </form>
 </div></div><div id="toast"></div>
-<script src="nav.js" defer></script><script>
+<script src="nav.js" defer></script>
+<script>
 document.addEventListener("DOMContentLoaded",function(){
-themeInit();
-const themeBtn=document.getElementById("themeBtn");
-function syncTheme(){themeBtn.textContent=document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}
-syncTheme();themeBtn.onclick=()=>{toggleTheme();syncTheme()};
-const googleSignupMode=new URLSearchParams(location.search).get("googleSignup")==="1";
-// Chrome may already have a HIM APP session. Do not redirect away from the
-// dedicated Google OAuth callback page before Firebase can open the account chooser.
-if(isLoggedIn()&&!googleSignupMode) location.replace("index.html");
-const $=id=>document.getElementById(id);
-const eye=$("pwEye"),pi=$("suPassword");
-eye.innerHTML=icon("eye",18);eye.onclick=()=>{const h=pi.type==="password";pi.type=h?"text":"password";eye.innerHTML=icon(h?"eyeoff":"eye",18)};
-pi.addEventListener("input",()=>$("pwMeter").dataset.s=passwordStrength(pi.value));
+  themeInit();
+  const $=id=>document.getElementById(id);
+  const themeBtn=$("themeBtn");
+  function syncTheme(){themeBtn.textContent=document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}
+  syncTheme();themeBtn.onclick=()=>{toggleTheme();syncTheme()};
+  const waitAuth=async()=>{for(let i=0;i<60&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
+  let verifiedUser=null;
+  const emailStep=$("emailStep"),consentStep=$("consentStep"),signupForm=$("signupForm");
+  const pw=$("suPassword"),eye=$("pwEye");
+  eye.innerHTML=icon("eye",18);
+  eye.onclick=()=>{const show=pw.type==="password";pw.type=show?"text":"password";eye.innerHTML=icon(show?"eyeoff":"eye",18)};
+  pw.addEventListener("input",()=>$("pwMeter").dataset.s=passwordStrength(pw.value));
 
-let gUser=null;
-function showForm(u){gUser=u;$("suMail").value=u.email||"";if(u.displayName&&!$("suName").value)$("suName").value=u.displayName.slice(0,40);$("stepGoogle").style.display="none";$("signupForm").style.display="block"}
-function showGoogle(){gUser=null;$("signupForm").style.display="none";$("stepGoogle").style.display="block"}
-
-// a Google account that already finished registration -> send to login
-async function afterGoogle(u){
-  let done=false;
-  try{done=(await withTimeout(testDb.ref("accounts/"+u.uid).once("value"),8000)).exists()}catch(e){}
-  if(done){await himAuth.signOut();toast("✅ This Gmail is already registered. Please login.","ok");setTimeout(()=>location.replace("login.html"),1400);return}
-  showForm(u);
-}
-const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
-
-$("gBtn").onclick=async()=>{
-  // In the HIM Android app, move Google signup to Chrome so Google OAuth runs in a full browser.
-  // Chrome then loads this same dedicated signup page and executes the normal Firebase flow below.
-  try{
-    // The installed legacy WebView exposes HIMNative; do not depend on a custom
-    // user-agent string because older installed APKs do not set one.
-    if(window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
-      $("gBtn").disabled=true;
-      window.HIMNative.openExternalUrl("https://himapps000122.vercel.app/signup.html?googleSignup=1");
-      return;
-    }
-  }catch(nativeOpenError){console.warn("Could not open signup in Chrome:",nativeOpenError)}
-  if(!await waitAuth()){toast("⚠️ Could not connect. Check internet and reload.","error");return}
-  const b=$("gBtn");b.disabled=true;
-  try{
-    const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});
-    const r=await himAuth.signInWithPopup(prov);
-    await afterGoogle(r.user);
-  }catch(err){
-    if(err&&(err.code==="auth/popup-blocked"||err.code==="auth/operation-not-supported-in-this-environment")){
-      try{const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});await himAuth.signInWithRedirect(prov);return}catch(e2){}
-    }
-    if(!err||err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request")toast("❌ Google sign-in failed"+(err&&err.code?" ("+err.code.replace("auth/","")+")":"")+". Try again.","error");
-  }finally{b.disabled=false}
-};
-// Complete Android Google signup in Chrome, then return to the installed HIM APP.
-async function finishAndroidGoogleSignup(u){
-  const accountRef=testDb.ref("accounts/"+u.uid);
-  let accountSnap=null;
-  try{accountSnap=await withTimeout(accountRef.once("value"),8000)}catch(e){}
-  let name=(u.displayName||"").trim().replace(/\\s+/g," ").slice(0,40);
-  if(accountSnap&&accountSnap.exists()){
-    const data=accountSnap.val()||{};
-    name=(data.name||data.displayName||name||((u.email||"").split("@")[0])).toString().slice(0,40);
-  }else{
-    if(!name)name=(u.email||"").split("@")[0].slice(0,40);
-    if(!name)throw new Error("Google account name is missing");
-    const token=await u.getIdToken(true);
-    const response=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name})});
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok||!result.ok)throw new Error(result.error||("register "+response.status));
+  function cleanUrl(){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
+  function showEmailStep(message){
+    verifiedUser=null;consentStep.style.display="none";signupForm.style.display="none";emailStep.style.display="block";
+    if(message)$("emailStatus").textContent=message;
   }
-  setSession(u.email,name);
-  localStorage.setItem("him_user_id",u.uid);
-  try{if(await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(e){if(e.message==="BLOCKED")throw e}
-  const target="https://himapps000122.vercel.app/index.html";
-  const intent="intent://himapps000122.vercel.app/index.html#Intent;scheme=https;package=com.himapp;S.browser_fallback_url="+encodeURIComponent(target)+";end";
-  location.href=intent;
-}
-waitAuth().then(async ok=>{
-  if(!ok)return;
-  const directGoogle=new URLSearchParams(location.search).get("googleSignup")==="1";
-  let redirectUser=null;
-  try{
-    const result=await himAuth.getRedirectResult();
-    if(result&&result.user)redirectUser=result.user;
-  }catch(e){sessionStorage.removeItem("him_google_auto_started");console.warn("Google redirect result:",e)}
-  if(directGoogle&&redirectUser){
-    sessionStorage.removeItem("him_google_auto_started");
-    // Keep the old APK compatible: finish Google OAuth in Chrome, then show
-    // the same Gmail-locked name/password form used by normal signup.
-    // The submit handler saves the account and returns to the installed app.
-    await afterGoogle(redirectUser);
-    return;
+  function showConsent(user){
+    verifiedUser=user;
+    $("emailInput").value=user.email||"";
+    $("verifiedEmail").textContent=user.email||"";
+    emailStep.style.display="none";signupForm.style.display="none";consentStep.style.display="block";
   }
-  if(directGoogle&&!himAuth.currentUser&&sessionStorage.getItem("him_google_auto_started")!=="1"){
-    sessionStorage.setItem("him_google_auto_started","1");
-    const prov=new firebase.auth.GoogleAuthProvider();
-    prov.setCustomParameters({prompt:"select_account"});
-    try{await himAuth.signInWithRedirect(prov)}
-    catch(e){sessionStorage.removeItem("him_google_auto_started");toast("❌ Could not open Google signup. Please tap Sign up with Google again.","error")}
+  async function checkExisting(user){
+    try{return (await withTimeout(testDb.ref("accounts/"+user.uid).once("value"),8000)).exists()}
+    catch(e){throw new Error("Could not check account. Please check your internet and try again.")}
   }
-});
 
-$("otherAcc").onclick=async e=>{e.preventDefault();try{await himAuth.signOut()}catch(x){}showGoogle()};
+  $("emailForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!await waitAuth()){toast("⚠️ Firebase connection is not ready. Reload and try again.","error");return}
+    const email=$("emailInput").value.trim().toLowerCase();
+    if(!/^[^\s@]+@gmail\.com$/i.test(email)){toast("Please enter a valid Gmail address.","error");return}
+    const btn=$("sendLinkBtn");btn.disabled=true;btn.textContent="Sending confirmation link...";
+    $("emailStatus").textContent="";
+    try{
+      const continueUrl="https://himapps000122.vercel.app/signup.html?emailLink=1&email="+encodeURIComponent(email);
+      await himAuth.sendSignInLinkToEmail(email,{url:continueUrl,handleCodeInApp:true});
+      $("emailStatus").textContent="✅ Confirmation link sent. Open the link in your Gmail, then choose YES to continue. Check Spam if it is not in Inbox.";
+      toast("Confirmation link sent to your Gmail.","ok",6000);
+    }catch(err){
+      const c=err&&err.code||"";
+      const msg=c==="auth/unauthorized-continue-uri"||c==="auth/unauthorized-domain"
+        ?"Firebase setup is incomplete. The HIM APP domain must be authorized for email-link sign-in."
+        :(await authFailMsgAsync(err))||"Could not send the link. Please try again.";
+      toast("❌ "+msg,"error",9000);$("emailStatus").textContent=msg;
+    }finally{btn.disabled=false;btn.textContent="Send a confirmation link on your Gmail"}
+  });
 
-$("signupForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const u=gUser||(himAuth&&himAuth.currentUser);if(!u){showGoogle();return}
-  const name=$("suName").value.trim().replace(/\s+/g," ");
-  const pw=pi.value,confirm=$("suConfirm").value;
-  if(!name){toast("❌ Please enter your name.","error");return}
-  if(pw!==confirm){toast("❌ Passwords do not match.","error");return}
-  const issue=passwordIssue(pw,u.email,name);if(issue){toast("❌ "+issue,"error");return}
-  const btn=$("signupBtn");btn.disabled=true;btn.textContent="Creating...";
-  let stage="set-password";
-  try{
-    // 1) attach Gmail + password to this Google account (so the same Gmail + password works for login later)
-    if(!u.providerData.some(p=>p.providerId==="password")){
-      await u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));
-    }else{
-      await u.updatePassword(pw);
+  $("yesBtn").onclick=async()=>{
+    if(!verifiedUser||verifiedUser.emailVerified!==true){toast("Gmail verification is missing. Please open a fresh confirmation link.","error");return}
+    const btn=$("yesBtn");btn.disabled=true;
+    try{
+      if(await checkExisting(verifiedUser)){
+        await himAuth.signOut();cleanUrl();showEmailStep("This Gmail is already registered. Please login instead.");toast("This Gmail is already registered. Please login.","error");return;
+      }
+      $("suMail").value=verifiedUser.email;
+      consentStep.style.display="none";signupForm.style.display="block";
+    }catch(err){toast("❌ "+(err.message||"Could not continue. Try again."),"error")}
+    finally{btn.disabled=false}
+  };
+  $("noBtn").onclick=async()=>{
+    try{if(himAuth)await himAuth.signOut()}catch(e){}
+    cleanUrl();$("emailInput").value="";showEmailStep("Signup cancelled. Enter a Gmail if you want to start again.");
+  };
+
+  signupForm.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const u=verifiedUser;
+    if(!u||!himAuth||!himAuth.currentUser||himAuth.currentUser.uid!==u.uid||u.emailVerified!==true){
+      toast("Gmail verification expired. Please request a new confirmation link.","error");showEmailStep();return;
     }
-    try{await u.updateProfile({displayName:name})}catch(x){}
-    // 2) server saves the account + user record and sends the welcome email
-    stage="register";
-    const tok=await u.getIdToken(true);
-    const r=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({name})});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.ok)throw new Error(j.error||("register "+r.status));
-    setSession(u.email,name);
-    localStorage.setItem("him_user_id",u.uid);
-    stage="block-check";
-    try{if(await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(x){if(x.message==="BLOCKED")throw x}
-    // Android Google signup is completed in Chrome so Google OAuth uses a full browser.
-    // Return to the installed HIM APP after the account is saved; keep normal web signup unchanged.
-    if(new URLSearchParams(location.search).get("googleSignup")==="1"){
+    // Do not accept a client-edited email: the server reads the verified email from Firebase ID token.
+    if($("suMail").value!==u.email){$("suMail").value=u.email;toast("Verified Gmail cannot be changed.","error");return}
+    const name=$("suName").value.trim().replace(/\s+/g," ");
+    const password=pw.value,confirm=$("suConfirm").value;
+    if(!name){toast("Please enter your name.","error");return}
+    if(password!==confirm){toast("Passwords do not match.","error");return}
+    const issue=passwordIssue(password,u.email,name);if(issue){toast(issue,"error");return}
+    const btn=$("signupBtn");btn.disabled=true;btn.textContent="Creating account...";
+    let stage="set-password";
+    try{
+      const hasPassword=(u.providerData||[]).some(p=>p.providerId==="password");
+      if(hasPassword)await u.updatePassword(password);
+      else await u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,password));
+      try{await u.updateProfile({displayName:name})}catch(e){}
+      stage="register";
+      const token=await u.getIdToken(true);
+      const response=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||!result.ok)throw new Error(result.error||("register "+response.status));
+      setSession(u.email,name);localStorage.setItem("him_user_id",u.uid);
+      stage="block-check";
+      try{if(await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(err){if(err.message==="BLOCKED")throw err}
       const target="https://himapps000122.vercel.app/index.html";
       const intent="intent://himapps000122.vercel.app/index.html#Intent;scheme=https;package=com.himapp;S.browser_fallback_url="+encodeURIComponent(target)+";end";
-      location.href=intent;
-    }else{
-      location.replace("index.html");
+      if(/Android/i.test(navigator.userAgent))location.href=intent;
+      else location.replace(target);
+    }catch(err){
+      const c=err&&err.code||"";
+      if(err.message!=="BLOCKED"&&!/weak-password|requires-recent-login/.test(c)){
+        const ex=new Error("Signup failed at "+stage+": "+(err&&err.message||err));ex.code=c;
+        try{saveWebsiteError(ex,"signup","signup.html")}catch(e2){}
+      }
+      if(err.message!=="BLOCKED")try{localStorage.removeItem("him_logged_in")}catch(e){}
+      const message=err.message==="BLOCKED"?"Your account is blocked."
+        :c==="auth/weak-password"?"Password is too weak. Use at least 6 characters."
+        :c==="auth/requires-recent-login"?"Please request a new Gmail confirmation link and try again."
+        :c==="auth/email-already-in-use"?"This Gmail already has an account. Please login."
+        :(await authFailMsgAsync(err))||("Could not create account: "+(err.message||"Please try again."));
+      toast("❌ "+message,"error",9000);
+      btn.disabled=false;btn.textContent="Create Account";
     }
-  }catch(err){
-    const c=err&&err.code||"";
-    if(err.message!=="BLOCKED"&&!/weak-password|requires-recent-login|credential-already-in-use|email-already-in-use/.test(c)){
-      const ex=new Error("Signup failed at "+stage+": "+(err&&err.message||err));ex.code=c;
-      try{saveWebsiteError(ex,"signup","signup.html")}catch(e2){}
+  });
+
+  (async()=>{
+    if(!await waitAuth())return;
+    const params=new URLSearchParams(location.search);
+    const emailLink=params.get("emailLink")==="1";
+    if(isLoggedIn()&&!emailLink){location.replace("index.html");return}
+    if(himAuth.isSignInWithEmailLink(location.href)){
+      try{
+        let email=params.get("email")||$("emailInput").value.trim();
+        if(!email)email=prompt("Enter the same Gmail address where you received the confirmation link:")||"";
+        if(!email){showEmailStep("Enter the same Gmail address to complete verification.");return}
+        const result=await himAuth.signInWithEmailLink(email,location.href);
+        if(!result.user||result.user.emailVerified!==true)throw new Error("Gmail could not be verified.");
+        cleanUrl();
+        showConsent(result.user);
+      }catch(err){
+        console.warn("Email link verification:",err);
+        toast("❌ Confirmation link is invalid, expired, or already used. Request a new link.","error",9000);
+        showEmailStep("The link could not be verified. Request a new confirmation link.");
+      }
+      return;
     }
-    if(err.message!=="BLOCKED")try{localStorage.removeItem("him_logged_in")}catch(x){}
-    const msg=err.message==="BLOCKED"?"🚫 Your account is blocked.":
-      c==="auth/weak-password"?"❌ Password is too weak (minimum 6 characters).":
-      c==="auth/requires-recent-login"?"⏳ Please tap \"Sign up with Google\" again, then create your password.":
-      /credential-already-in-use|email-already-in-use/.test(c)?"❌ This Gmail already has a password. Please login.":
-      (await authFailMsgAsync(err))||"❌ Could not create the account. Please try again.";
-    toast(msg,"error");
-    if(c==="auth/requires-recent-login"){try{await himAuth.signOut()}catch(x){}showGoogle()}
-    btn.disabled=false;btn.textContent="Create Account";
-  }
+    const current=himAuth.currentUser;
+    if(current&&current.emailVerified===true&&params.get("emailLink")==="1"){
+      showConsent(current);return;
+    }
+    showEmailStep();
+  })();
 });
-});
-</script></body></html>
+</script>
+</body></html>
