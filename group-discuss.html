@@ -130,13 +130,20 @@ document.addEventListener("DOMContentLoaded",async function(){
   const ids=[...new Set(visible.map(([,m])=>String(m&&m.uid||"")).filter(id=>id&&id!=="admin"))];
   const missing=ids.filter(id=>!Object.prototype.hasOwnProperty.call(publicProfiles,id)&&!profileLoads.has(id));
   if(!missing.length)return;
-  const jobs=missing.map(id=>{
-   const task=testDb.ref("public_profiles/"+id).once("value").then(snap=>{publicProfiles[id]=snap.val()||{};}).catch(()=>{publicProfiles[id]={};}).finally(()=>profileLoads.delete(id));
-   profileLoads.set(id,task);return task;
-  });
-  // Keep Firebase fan-out bounded on low-memory phones.
+  // Mark queued IDs immediately so another render cannot enqueue duplicates.
+  missing.forEach(id=>profileLoads.set(id,true));
+  // Keep Firebase fan-out to six active reads on low-memory phones.
   (async()=>{
-   for(let i=0;i<jobs.length;i+=6)await Promise.all(jobs.slice(i,i+6));
+   let next=0;
+   const worker=async()=>{
+    while(next<missing.length){
+     const id=missing[next++];
+     try{const snap=await testDb.ref("public_profiles/"+id).once("value");publicProfiles[id]=snap.val()||{};}
+     catch(e){publicProfiles[id]={};}
+     finally{profileLoads.delete(id);}
+    }
+   };
+   await Promise.all(Array.from({length:Math.min(6,missing.length)},worker));
    if(profileRenderQueued)return;
    profileRenderQueued=true;
    requestAnimationFrame(()=>{profileRenderQueued=false;renderData()});
