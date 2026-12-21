@@ -21,10 +21,9 @@ function offlinePage() {
   return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;text-align:center;padding:40px 20px"><h3>No internet</h3><p>Check your connection and try again.</p><button onclick="location.reload()" style="padding:10px 22px">Retry</button>', { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 function timeoutFetch(req, ms) {
-  return new Promise((res, rej) => {
-    const t = setTimeout(() => rej(new Error("timeout")), ms);
-    fetch(req).then(r => { clearTimeout(t); res(r); }, err => { clearTimeout(t); rej(err); });
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return fetch(req, { signal: controller.signal }).finally(() => clearTimeout(timer));
 }
 
 self.addEventListener("fetch", event => {
@@ -45,14 +44,14 @@ self.addEventListener("fetch", event => {
   const isHTML = req.mode === "navigate" || /\.html?$/.test(url.pathname) || url.pathname.endsWith("/") || url.pathname.endsWith("/manifest.json");
   // The community gate must always load the latest production HTML, never an old offline cache.
   if (url.pathname === "/apks.html" || url.pathname === "/maintenance.html") {
-    event.respondWith(fetch(req, { cache: "no-store" }).catch(() => offlinePage()));
+    event.respondWith(timeoutFetch(req, 7000).catch(() => offlinePage()));
     return;
   }
 
   // Access-choice must never fall back to an old cached page.
   // These pages contain live access/block state and must always come from the current deployment.
   if (url.pathname === "/access-choice.html") {
-    event.respondWith(fetch(req, { cache: "no-store" }));
+    event.respondWith(timeoutFetch(req, 7000).catch(() => offlinePage()));
     return;
   }
 
