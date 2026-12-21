@@ -9,6 +9,7 @@ import { createHash, createHmac, timingSafeEqual, randomBytes, scryptSync, pbkdf
 import { guard } from '../lib/bot.js';
 import { verifyIdToken, allowedUid, dbGet, dbSet, dbDel, dbGetEtag, dbPutIfMatch } from '../lib/fb.js';
 import { clientIp, isVpnIp } from '../lib/core.js';
+import signupApprovalEndpoint from '../lib/signup-approval.js';
 
 
 async function configEndpoint(req, res) {
@@ -48,7 +49,7 @@ async function configEndpoint(req, res) {
   return res.status(200).send('window.__HIM_CONFIG=' + JSON.stringify(c) + ';');
 }
 
-const OK = { apks: 1, banners: 1, testMeta: 1, testSeries: 1, testQs: 1, socialLinks: 1, zoneContent: 1 };
+const OK = { apks: 1, banners: 1, testMeta: 1, testSeries: 1, testQs: 1, socialLinks: 1, zoneContent: 1, signupApproval: 1 };
 
 // Never send these kinds of fields to the browser. They are not needed by the
 // normal UI and are especially dangerous if an internal record is accidentally
@@ -224,6 +225,7 @@ export default async function handler(req, res) {
   const p = String((req.query && req.query.p) || '');
   if (p === 'config') return configEndpoint(req, res);
   const isMaintenance = p === 'maintenance';
+  const isSignupApproval = p === 'signupApproval';
   const isPublicBanners = req.method === 'GET' && p === 'banners';
   const isPublicZoneContent = req.method === 'GET' && p === 'zoneContent';
   // This endpoint is called only by the authenticated Telegram bot server.
@@ -232,7 +234,7 @@ export default async function handler(req, res) {
   const isTelegramCallback = req.method === 'POST' && p === 'telegramBotCallback';
   const isShortLink = req.method === 'GET' && p === 'shortLink';
   const isSiteProxy = ['GET','HEAD','POST'].includes(req.method) && p === 'siteProxy';
-  if (!isTelegramCallback && !isMaintenance && !isPublicBanners && !isPublicZoneContent && !guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
+  if (!isTelegramCallback && !isMaintenance && !isPublicBanners && !isPublicZoneContent && !isSignupApproval && !guard(req, res, { name: 'data', limit: +process.env.RATE_DATA || 120 })) return;
   const isClick = req.method === 'POST' && p === 'communityClick';
   const isCount = req.method === 'GET' && p === 'communityCount';
   const isJoinReminder = p === 'joinReminder';
@@ -248,10 +250,12 @@ export default async function handler(req, res) {
   // Network-level bot/VPN filtering is only an extra layer; authentication below
   // remains mandatory and is the real authorization check. The authenticated
   // server-to-server Telegram callback is exempt from the browser IP filter.
-  if (!isTelegramCallback && !isMaintenance && !isPublicBanners && !isPublicZoneContent && await isVpnIp(clientIp(req))) {
+  if (!isTelegramCallback && !isMaintenance && !isPublicBanners && !isPublicZoneContent && !isSignupApproval && await isVpnIp(clientIp(req))) {
     return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   }
   if (!(OK[p] || isMaintenance || isPublicZoneContent || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isCommunityBypassVerify || isCommunityBypassCheck || isTelegramCallback || isShortLink || isSiteProxy)) return res.status(400).json({ ok: false, error: 'bad_path' });
+
+  if (isSignupApproval) return signupApprovalEndpoint(req, res);
 
   if (isMaintenance) {
     try { return await maintenanceEndpoint(req, res); }
