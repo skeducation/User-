@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
         root.requestApplyInsets();
 
         webView = findViewById(R.id.webview);
+        WebView.setWebContentsDebuggingEnabled(false);
         webView.addJavascriptInterface(new HimNativeBridge(), "HIMNative");
         textToSpeech = new TextToSpeech(this, status -> {
             ttsReady = status == TextToSpeech.SUCCESS;
