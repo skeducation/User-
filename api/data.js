@@ -505,7 +505,8 @@ export default async function handler(req, res) {
           return res.status(200).json({ ok: true, verified: false, stale: true, version });
         }
         const currentProgress = Number(value.progressVersion ?? 0) === version && value.progress && typeof value.progress === 'object' ? value.progress : {};
-        const progress = { ...currentProgress, telegram: { verified: true, telegramId: String(pending.telegramId || ''), verifiedAt: Number(pending.verifiedAt || Date.now()) } };
+        const oldTelegram = currentProgress.telegram && typeof currentProgress.telegram === 'object' ? currentProgress.telegram : {};
+        const progress = { ...currentProgress, telegram: { ...oldTelegram, verified: true, telegramId: String(pending.telegramId || ''), verifiedAt: Number(pending.verifiedAt || Date.now()) } };
         const saved = await dbPutIfMatch(basePath, { ...value, progress, progressVersion: version, updatedAt: Date.now() }, current.etag);
         if (!saved.ok) return res.status(409).json({ ok: false, error: 'retry' });
         return res.status(200).json({ ok: true, verified: true, telegramId: String(pending.telegramId || '') });
@@ -550,7 +551,8 @@ export default async function handler(req, res) {
         const value = current.value && typeof current.value === 'object' ? current.value : {};
         const version = Math.max(0, Number(value.version) || 0);
         const currentProgress = Number(value.progressVersion ?? 0) === version && value.progress && typeof value.progress === 'object' ? value.progress : {};
-        const progress = { ...currentProgress, telegram: { verified: true, telegramId, verifiedAt: Date.now() } };
+        const oldTelegram = currentProgress.telegram && typeof currentProgress.telegram === 'object' ? currentProgress.telegram : {};
+        const progress = { ...currentProgress, telegram: { ...oldTelegram, verified: true, telegramId, verifiedAt: Date.now() } };
         const saved = await dbPutIfMatch(basePath, { ...value, progress, progressVersion: version, updatedAt: Date.now() }, current.etag);
         if (saved.ok) return res.status(200).json({ ok: true, verified: true });
       }
@@ -574,16 +576,32 @@ export default async function handler(req, res) {
 
     if (isJoinReminderDismiss) {
       const basePath = 'joinReminders/' + u.uid;
+      const links = await dbGet('settings/socialLinks/main') || {};
+      const required = ['youtube', 'whatsapp'];
+      if (links.telegramRequired === true) required.unshift('telegram');
       for (let i = 0; i < 5; i++) {
         const current = await dbGetEtag(basePath);
         const value = current.value && typeof current.value === 'object' ? current.value : {};
         const version = Math.max(0, Number(value.version) || 0);
+        const progressIsCurrent = Number(value.progressVersion ?? 0) === version;
+        const progress = progressIsCurrent && value.progress && typeof value.progress === 'object' ? value.progress : {};
+        const now = Date.now();
+        for (const name of required) {
+          const item = progress[name];
+          const startedAt = Number(item && item.startedAt || 0);
+          if (!item || !Number.isFinite(startedAt) || startedAt <= 0 || now - startedAt < 10000) {
+            return res.status(403).json({ ok: false, error: 'community_incomplete', platform: name });
+          }
+          if (name === 'telegram' && item.verified !== true) {
+            return res.status(403).json({ ok: false, error: 'community_incomplete', platform: name });
+          }
+        }
         const saved = await dbPutIfMatch(basePath, {
           ...value,
           dismissedVersion: version,
-          dismissedAt: Date.now(),
+          dismissedAt: now,
           dismissedBy: 'user',
-          updatedAt: Date.now()
+          updatedAt: now
         }, current.etag);
         if (saved.ok) return res.status(200).json({ ok: true, version, dismissedVersion: version });
       }
