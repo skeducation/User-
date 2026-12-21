@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sign Up - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="Create your HIM APP account.">
+<link rel="icon" href="icons/him-app-icon.webp?v=4"><link rel="apple-touch-icon" href="icons/him-app-icon.webp?v=4">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
+<script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+.login-theme{position:fixed;right:15px;top:15px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(127,127,127,.35);background:var(--surface,#111827);color:var(--text,#fff);font-size:18px}
+.switch-link{display:block;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.switch-link a{color:var(--brand1,#5b55e8);font-weight:700;text-decoration:none}
+#consentStep{display:none;text-align:center}#consentStep .consent-email{font-weight:800;overflow-wrap:anywhere;margin:16px 0}
+.consent-actions{display:flex;gap:10px;margin-top:18px}.consent-actions button{flex:1}
+.step-note{font-size:13px;line-height:1.55;color:var(--muted);margin:10px 0 16px}
+#signupForm{display:none}
+input[readonly]{opacity:.9;cursor:not-allowed}
+/* Signup screen: light inner panel with deep-purple action */
+body:has(.login-page){background:#080d1d!important;color:#172033!important;color-scheme:light}
+.login-page{background:radial-gradient(ellipse at 50% 8%,rgba(83,58,170,.24),transparent 48%),linear-gradient(145deg,#080d1d 0%,#111a31 55%,#080d1d 100%)!important}
+.login-card{background:linear-gradient(160deg,#ffffff 0%,#f3f5fb 100%)!important;border:1px solid #d5dced!important;box-shadow:0 24px 70px rgba(0,0,0,.42)!important;color:#172033!important}
+.login-card h1,.login-card h2,.login-card p,.login-card label,.login-card .step-note,.login-card .switch-link{color:#263247!important}
+.login-card .by{color:#4b46a8!important}
+.login-card .field label{color:#263247!important}
+.login-card .field input{background:#fff!important;color:#111827!important;border:1px solid #b9c3d6!important;box-shadow:inset 0 1px 2px rgba(17,24,39,.06)!important}
+.login-card .field input::placeholder{color:#68758b!important;opacity:1}
+.login-card .field input:focus{border-color:#6d28d9!important;box-shadow:0 0 0 3px rgba(109,40,217,.14)!important}
+.login-card .primary{background:linear-gradient(110deg,#3b0764,#581c87)!important;color:#fff!important;border:1px solid #6b21a8!important;box-shadow:0 8px 22px rgba(76,29,149,.24)!important}
+.login-card .primary:disabled{opacity:.58!important}
+.login-card .switch-link a{color:#5b21b6!important;text-decoration:underline}
+.login-card .consent-email{color:#24113d!important;background:#f3e8ff;border:1px solid #c4b5fd;border-radius:12px;padding:12px}
+.login-theme{background:#fff!important;color:#4c1d95!important;border:1px solid #c4b5fd!important;box-shadow:0 5px 18px rgba(0,0,0,.25)}
+#toast{background:#fff!important;color:#172033!important;border:1px solid #c4b5fd!important}
+#toast.error{background:#9f2636!important;color:#fff!important}
+</style>
+</head>
+<body>
+<button class="login-theme" id="themeBtn" type="button">☀️</button>
+<div class="login-page"><div class="login-card">
+<img src="icons/him-app-icon.webp?v=4" width="96" height="96" alt="HIM APP">
+<h1>HIM APP</h1><p class="by">BY HIMANSHU</p>
+
+<div id="emailStep">
+  <p class="step-note">Enter your Gmail. We will send a confirmation link to verify that you own this email address.</p>
+  <form id="emailForm">
+    <div class="field"><label>Gmail</label><input id="emailInput" type="email" required autocomplete="email" inputmode="email" placeholder="Enter your Gmail"></div>
+    <button class="primary" type="submit" id="sendLinkBtn">Send a confirmation link on your Gmail</button>
+  </form>
+  <button class="primary" type="button" id="checkApprovalBtn" style="display:none;margin-top:10px">Check Gmail Approval</button>
+  <p class="switch-link">Already have an account? <a href="login.html">Login here</a></p>
+  <p class="step-note" id="emailStatus" aria-live="polite"></p>
+</div>
+
+<div id="approvedStep" style="display:none;text-align:center">
+  <h2>Gmail Approved</h2>
+  <p class="step-note">Your Gmail approval is saved. Return to HIM APP manually and tap the button below. No app will open automatically from Gmail.</p>
+  <div class="consent-email" id="approvedEmail"></div>
+  <button class="primary" type="button" id="confirmApprovalBtn">Gmail Approved – Confirm & Continue</button>
+</div>
+
+
+
+<form id="signupForm">
+  <div class="field"><label>Verified Gmail</label><input id="suMail" type="email" readonly aria-readonly="true" autocomplete="off"></div>
+  <div class="field"><label>Name</label><input id="suName" required autocomplete="name" placeholder="Your name" maxlength="40"></div>
+  <div class="field"><label>Create HIM APP Password</label><div class="pw-wrap"><input id="suPassword" type="password" required autocomplete="new-password" maxlength="128" placeholder="At least 6 characters"><button type="button" class="pw-eye" id="pwEye" aria-label="Show password"></button></div><div class="pw-meter" id="pwMeter" data-s="0"><i></i><i></i><i></i><i></i></div></div>
+  <div class="field"><label>Confirm Password</label><input id="suConfirm" type="password" required autocomplete="new-password" placeholder="Confirm password"></div>
+  <button class="primary" type="submit" id="signupBtn">Create Account</button>
+  <p class="step-note">Your verified Gmail cannot be changed in this signup process.</p>
+</form>
+</div></div><div id="toast"></div>
+<script src="nav.js" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+  themeInit();
+  const $=id=>document.getElementById(id);
+  const themeBtn=$("themeBtn");
+  function syncTheme(){themeBtn.textContent=document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}
+  syncTheme();themeBtn.onclick=()=>{toggleTheme();syncTheme()};
+  const waitAuth=async()=>{for(let i=0;i<60&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
+  const STORE="him_gmail_approval_v1";
+  let approval=null;
+  try{approval=JSON.parse(localStorage.getItem(STORE)||"null")}catch(e){}
+  const emailStep=$("emailStep"),approvedStep=$("approvedStep"),signupForm=$("signupForm");
+  const pw=$("suPassword"),eye=$("pwEye");
+  eye.innerHTML=icon("eye",18);
+  eye.onclick=()=>{const show=pw.type==="password";pw.type=show?"text":"password";eye.innerHTML=icon(show?"eyeoff":"eye",18)};
+  pw.addEventListener("input",()=> $("pwMeter").dataset.s=passwordStrength(pw.value));
+  function saveApproval(value){approval=value;try{localStorage.setItem(STORE,JSON.stringify(value))}catch(e){}}
+  function clearApproval(){approval=null;try{localStorage.removeItem(STORE)}catch(e){}}
+  function showEmail(message){
+    emailStep.style.display="block";approvedStep.style.display="none";signupForm.style.display="none";
+    $("checkApprovalBtn").style.display=approval?"block":"none";
+    if(message)$("emailStatus").textContent=message;
+  }
+  function showApproved(email){
+    $("approvedEmail").textContent=email||"";
+    emailStep.style.display="none";signupForm.style.display="none";approvedStep.style.display="block";
+  }
+  async function checkApproval(){
+    if(!approval||!approval.requestId||!approval.pollToken){showEmail("Enter your Gmail and request a new confirmation email.");return}
+    const btn=$("checkApprovalBtn");btn.disabled=true;
+    try{
+      const r=await fetch("/api/data?p=signupApproval&mode=status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId:approval.requestId,pollToken:approval.pollToken}),cache:"no-store"});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.ok)throw new Error(j.error||"Could not check approval.");
+      if(j.status==="approved"){approval.email=j.email;saveApproval(approval);showApproved(j.email);return}
+      if(j.status==="cancelled"||j.status==="expired"||j.status==="finalized"){
+        clearApproval();showEmail(j.status==="cancelled"?"Signup request was cancelled. You can request a new confirmation email.":"This confirmation request expired. Please request a new one.");return;
+      }
+      $("emailStatus").textContent="⏳ Gmail approval is still pending. Open the email and tap ALLOW, then confirm on the page.";
+      $("checkApprovalBtn").style.display="block";
+    }catch(e){$("emailStatus").textContent="⚠️ "+(e.message||"Could not check approval. Try again.");}
+    finally{btn.disabled=false}
+  }
+  $("emailForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!await waitAuth()){toast("⚠️ Firebase connection is not ready. Reload and try again.","error");return}
+    const email=$("emailInput").value.trim().toLowerCase();
+    if(!/^[^\s@]+@gmail\.com$/i.test(email)){toast("Please enter a valid Gmail address.","error");return}
+    const btn=$("sendLinkBtn");btn.disabled=true;btn.textContent="Checking Gmail...";
+    $("emailStatus").textContent="";
+    try{
+      const r=await fetch("/api/data?p=signupApproval&mode=start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email}),cache:"no-store"});
+      const j=await r.json().catch(()=>({}));
+      if(r.status===409||j.error==="already_registered"){clearApproval();$("emailStatus").textContent="This Gmail is already registered. Please login instead.";toast("This Gmail is already registered. Please login.","error",7000);return}
+      if(!r.ok||!j.ok)throw new Error(j.error||"Could not send the confirmation email.");
+      saveApproval({requestId:j.requestId,pollToken:j.pollToken,email,expiresAt:j.expiresAt});
+      $("checkApprovalBtn").style.display="block";
+      $("emailStatus").textContent="✅ Approval email sent. Open Gmail, tap ALLOW, then tap ALLOW again on the confirmation page. Return to HIM APP manually and check approval.";
+      toast("Gmail approval email sent.","ok",6000);
+    }catch(err){
+      const msg=err.message==="email_send_failed"?"Could not send the email. Please try again later.":err.message==="account_check_unavailable"?"Could not securely check whether this Gmail is registered. Please try again later.":(err.message||"Could not send the email.");
+      $("emailStatus").textContent="❌ "+msg;toast("❌ "+msg,"error",9000);
+    }finally{btn.disabled=false;btn.textContent="Send a confirmation link on your Gmail"}
+  });
+  $("checkApprovalBtn").onclick=checkApproval;
+  $("confirmApprovalBtn").onclick=async()=>{
+    await checkApproval();
+    if(approval&&approval.email&&approvedStep.style.display==="block"){
+      $("suMail").value=approval.email;
+      approvedStep.style.display="none";signupForm.style.display="block";
+    }
+  };
+  signupForm.addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!approval||!approval.email){toast("Please approve your Gmail first.","error");showEmail();return}
+    if(!await waitAuth()){toast("Firebase connection is not ready. Reload and try again.","error");return}
+    const email=String(approval.email).toLowerCase(),name=$("suName").value.trim().replace(/\s+/g," ");
+    const password=pw.value,confirm=$("suConfirm").value;
+    if($("suMail").value!==email){$("suMail").value=email;toast("Verified Gmail cannot be changed.","error");return}
+    if(!name){toast("Please enter your name.","error");return}
+    if(password!==confirm){toast("Passwords do not match.","error");return}
+    const issue=passwordIssue(password,email,name);if(issue){toast(issue,"error");return}
+    const btn=$("signupBtn");btn.disabled=true;btn.textContent="Creating account...";
+    let user=null;
+    try{
+      user=himAuth.currentUser;
+      if(!user||String(user.email||"").toLowerCase()!==email){
+        const credential=await himAuth.createUserWithEmailAndPassword(email,password);user=credential.user;
+      }
+      try{await user.updateProfile({displayName:name})}catch(e){}
+      let token=await user.getIdToken(true);
+      const finalize=await fetch("/api/data?p=signupApproval&mode=finalize",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({requestId:approval.requestId,pollToken:approval.pollToken,name}),cache:"no-store"});
+      const finalized=await finalize.json().catch(()=>({}));
+      if(!finalize.ok||!finalized.ok)throw new Error(finalized.error||"Could not confirm Gmail approval.");
+      token=await user.getIdToken(true);
+      const response=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name}),cache:"no-store"});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||!result.ok)throw new Error(result.error||("register "+response.status));
+      setSession(email,name);localStorage.setItem("him_user_id",user.uid);clearApproval();
+      try{if(await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(err){if(err.message==="BLOCKED")throw err}
+      location.replace("index.html");
+    }catch(err){
+      const c=err&&err.code||"";
+      if(c==="auth/email-already-in-use"||c==="EMAIL_EXISTS"){
+        toast("This Gmail is already registered. Please login.","error",9000);
+        return;
+      }
+      if(err.message!=="BLOCKED"){
+        const message=err.message==="BLOCKED"?"Your account is blocked.":c==="auth/weak-password"?"Password is too weak. Use at least 6 characters.":(err.message||"Could not create account. Please try again.");
+        toast("❌ "+message,"error",9000);
+      }
+    }finally{btn.disabled=false;btn.textContent="Create Account"}
+  });
+  if(isLoggedIn()&&!approval){location.replace("index.html");return}
+  if(approval){
+    $("emailInput").value=approval.email||"";
+    $("checkApprovalBtn").style.display="block";
+    $("emailStatus").textContent="A Gmail confirmation request is saved. Tap Check Gmail Approval after approving in Gmail.";
+    checkApproval();
+  }else showEmail();
+  window.addEventListener("focus",()=>{if(approval&&approvedStep.style.display!=="block"&&signupForm.style.display!=="block")checkApproval()});
+});
+</script>
+</body></html>
