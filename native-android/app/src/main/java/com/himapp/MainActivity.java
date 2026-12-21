@@ -31,6 +31,8 @@ public class MainActivity extends Activity {
     private SpeechRecognizer speechRecognizer;
     private TextToSpeech textToSpeech;
     private boolean ttsReady = false;
+    private String pendingTtsText = null;
+    private String pendingTtsLanguage = "hi-IN";
 
     private class HimAppBridge {
         @JavascriptInterface public void openSite(String value) {
@@ -62,17 +64,20 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void speakText(String text, String language) {
             runOnUiThread(() -> {
-                if (!isTrustedAppPage() || textToSpeech == null || !ttsReady) return;
+                if (!isTrustedAppPage() || textToSpeech == null) {
+                    dispatchVoiceEvent("ttsError", "Android Text-to-Speech engine is not ready.");
+                    return;
+                }
                 String clean = text == null ? "" : text.trim();
                 if (clean.isEmpty()) return;
                 if (clean.length() > 3500) clean = clean.substring(0, 3500);
-                try {
-                    Locale locale = language != null && language.toLowerCase().startsWith("hi")
-                            ? new Locale("hi", "IN") : new Locale("en", "IN");
-                    textToSpeech.setLanguage(locale);
-                    textToSpeech.speak(clean, TextToSpeech.QUEUE_FLUSH, null,
-                            "himapp-" + System.currentTimeMillis());
-                } catch (Exception ignored) {}
+                if (!ttsReady) {
+                    pendingTtsText = clean;
+                    pendingTtsLanguage = language == null ? "hi-IN" : language;
+                    dispatchVoiceEvent("ttsPending", "Preparing Android voice…");
+                    return;
+                }
+                speakNativeText(clean, language);
             });
         }
         @JavascriptInterface public void stopSpeaking() {
@@ -109,10 +114,30 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
     }
 
+    private void speakNativeText(String text, String language) {
+        if (textToSpeech == null || !ttsReady) return;
+        try {
+            Locale requested = language != null && language.toLowerCase().startsWith("hi")
+                    ? new Locale("hi", "IN") : new Locale("en", "IN");
+            int result = textToSpeech.setLanguage(requested);
+            if (result < TextToSpeech.LANG_AVAILABLE) {
+                result = textToSpeech.setLanguage(new Locale("en", "IN"));
+            }
+            if (result < TextToSpeech.LANG_AVAILABLE) {
+                dispatchVoiceEvent("ttsError", "No compatible Android voice is installed. Install a voice in Android Text-to-Speech settings.");
+                return;
+            }
+            textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null,
+                    "himapp-" + System.currentTimeMillis());
+        } catch (Exception error) {
+            dispatchVoiceEvent("ttsError", "Android speaker could not start.");
+        }
+    }
+
     private void startNativeVoiceInput() {
         if (!isTrustedAppPage()) return;
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            dispatchVoiceEvent("error", "Speech recognition service is not available on this device.");
+            dispatchVoiceEvent("error", "Android speech service unavailable. Enable Google speech recognition in Android settings.");
             return;
         }
         if (Build.VERSION.SDK_INT >= 23 &&
@@ -130,7 +155,19 @@ public class MainActivity extends Activity {
                     @Override public void onBufferReceived(byte[] buffer) {}
                     @Override public void onEndOfSpeech() {}
                     @Override public void onError(int error) {
-                        dispatchVoiceEvent("error", "Voice input error (" + error + ")");
+                        String message;
+                        switch (error) {
+                            case SpeechRecognizer.ERROR_AUDIO: message = "Microphone audio error."; break;
+                            case SpeechRecognizer.ERROR_CLIENT: message = "Voice input was stopped. Tap the mic and try again."; break;
+                            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: message = "Allow microphone permission for HIM APP in Android settings."; break;
+                            case SpeechRecognizer.ERROR_NETWORK:
+                            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: message = "Speech service network unavailable. Check internet and Google speech service."; break;
+                            case SpeechRecognizer.ERROR_NO_MATCH:
+                            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: message = "No speech detected. Tap mic and speak again."; break;
+                            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: message = "Speech service is busy. Try again in a moment."; break;
+                            default: message = "Android voice input error (" + error + ").";
+                        }
+                        dispatchVoiceEvent("error", message);
                         dispatchVoiceEvent("end", "");
                     }
                     @Override public void onResults(Bundle results) {
@@ -278,9 +315,26 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
         textToSpeech = new TextToSpeech(this, status -> {
-            ttsReady = status == TextToSpeech.SUCCESS;
-            if (ttsReady && textToSpeech != null) {
-                try { textToSpeech.setLanguage(new Locale("hi", "IN")); } catch (Exception ignored) {}
+            ttsReady = false;
+            if (status == TextToSpeech.SUCCESS && textToSpeech != null) {
+                try {
+                    int languageStatus = textToSpeech.setLanguage(new Locale("hi", "IN"));
+                    if (languageStatus < TextToSpeech.LANG_AVAILABLE) {
+                        languageStatus = textToSpeech.setLanguage(new Locale("en", "IN"));
+                    }
+                    ttsReady = languageStatus >= TextToSpeech.LANG_AVAILABLE;
+                } catch (Exception ignored) { ttsReady = false; }
+            }
+            if (ttsReady) {
+                dispatchVoiceEvent("ttsReady", "Android speaker ready.");
+                if (pendingTtsText != null) {
+                    String queued = pendingTtsText;
+                    String queuedLanguage = pendingTtsLanguage;
+                    pendingTtsText = null;
+                    speakNativeText(queued, queuedLanguage);
+                }
+            } else {
+                dispatchVoiceEvent("ttsError", "Android Text-to-Speech engine is unavailable or has no installed voice data.");
             }
         });
 
