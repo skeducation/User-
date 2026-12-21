@@ -574,16 +574,41 @@ export default async function handler(req, res) {
 
     if (isJoinReminderDismiss) {
       const basePath = 'joinReminders/' + u.uid;
+      const links = await dbGet('settings/socialLinks/main') || {};
+      const required = ['youtube', 'whatsapp'];
+      if (links.telegramRequired === true) required.unshift('telegram');
+      if (required.some(name => !String(links[name] || '').trim())) {
+        return res.status(503).json({ ok: false, error: 'community_links_not_configured' });
+      }
       for (let i = 0; i < 5; i++) {
         const current = await dbGetEtag(basePath);
         const value = current.value && typeof current.value === 'object' ? current.value : {};
         const version = Math.max(0, Number(value.version) || 0);
+        const progressIsCurrent = Number(value.progressVersion ?? 0) === version;
+        const progress = progressIsCurrent && value.progress && typeof value.progress === 'object'
+          ? { ...value.progress } : {};
+        const now = Date.now();
+        // Server-side enforcement: a client cannot dismiss the gate by calling
+        // this endpoint directly. Each required channel must have a server-recorded
+        // start that has remained active for at least 10 seconds.
+        for (const name of required) {
+          const item = progress[name];
+          if (name === 'telegram' && !(item && item.verified === true)) {
+            return res.status(403).json({ ok: false, error: 'community_incomplete', platform: name });
+          }
+          if (!item || !(item.completed === true || (Number(item.startedAt) > 0 && now - Number(item.startedAt) >= 10000))) {
+            return res.status(403).json({ ok: false, error: 'community_incomplete', platform: name });
+          }
+          if (item.completed !== true) progress[name] = { ...item, completed: true, completedAt: now };
+        }
         const saved = await dbPutIfMatch(basePath, {
           ...value,
+          progress,
+          progressVersion: version,
           dismissedVersion: version,
-          dismissedAt: Date.now(),
+          dismissedAt: now,
           dismissedBy: 'user',
-          updatedAt: Date.now()
+          updatedAt: now
         }, current.etag);
         if (saved.ok) return res.status(200).json({ ok: true, version, dismissedVersion: version });
       }
