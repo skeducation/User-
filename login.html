@@ -11,7 +11,7 @@
 <div class="login-page"><div class="login-card">
 <img src="icons/him-app-icon.webp" width="96" height="96" alt="HIM APP">
 <h1>HIM APP</h1><p class="by">BY HIMANSHU</p>
-<form id="loginForm">
+<button class="primary" id="googleLoginBtn" type="button">🌐 Continue with Google</button><p class="step-note" id="googleStatus"></p><p class="switch-link">Or use your existing password below.</p><form id="loginForm">
 <div class="field"><label>Gmail</label><input id="loginId" type="email" required autocomplete="username" placeholder="yourname@gmail.com" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
 <div class="field"><label>Password</label><div class="pw-wrap"><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Password" maxlength="128"><button type="button" class="pw-eye" id="pwEye" aria-label="Show password"></button></div></div>
 <button class="primary" type="submit" id="loginBtn">Login</button>
@@ -19,7 +19,7 @@
 </form>
 <span class="switch-link">New user? <a href="signup.html">Create an account</a></span>
 </div></div><div id="toast"></div>
-<script src="nav.js" defer></script><script>
+<script src="nav.js" defer></script><script src="google-auth.js?v=20261221"></script><script>
 document.addEventListener("DOMContentLoaded",function(){
 themeInit();
 const themeBtn=document.getElementById("themeBtn");
@@ -29,7 +29,7 @@ if(isLoggedIn()) location.replace("index.html");
 const $=id=>document.getElementById(id);
 const eye=$("pwEye"),pi=$("loginPassword");
 eye.innerHTML=icon("eye",18);eye.onclick=()=>{const h=pi.type==="password";pi.type=h?"text":"password";eye.innerHTML=icon(h?"eyeoff":"eye",18)};
-const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
+const gb=$("googleLoginBtn"),gs=$("googleStatus");gb.onclick=async()=>{gb.disabled=true;gb.textContent="Opening Google...";try{await himGoogleLogin()}catch(e){gs.textContent="❌ "+(e.message||"Google login failed");toast(gs.textContent,"error",8000)}finally{gb.disabled=false;gb.textContent="🌐 Continue with Google"}};\nconst waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
 
 $("forgot").onclick=async e=>{
   e.preventDefault();
