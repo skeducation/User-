@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sign Up - HIM APP</title><meta name="theme-color" content="#0A0A18"><meta name="description" content="HIM APP by Himanshu - best Mod APKs in one place."><link rel="icon" href="icons/him-app-icon.webp?v=4"><link rel="apple-touch-icon" href="icons/him-app-icon.webp?v=4"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
-<script src="/api/config"></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="/api/config"></script><script src="https://accounts.google.com/gsi/client" async defer></script><script src="him.js"></script><script src="data.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
 .login-theme{position:fixed;right:15px;top:15px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(127,127,127,.35);background:var(--surface,#111827);color:var(--text,#fff);font-size:18px}
 .switch-link{display:block;margin-top:14px;font-size:12.5px;color:var(--muted)}
@@ -89,15 +89,39 @@ $("gBtn").onclick=async()=>{
     return;
   }
   try{
-    const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});
-    const r=await himAuth.signInWithPopup(prov);
-    await afterGoogle(r.user);
+    // Browser OAuth uses Google's in-page popup/FedCM account chooser; never redirect
+    // the signup page to accounts.google.com or a separate signup URL.
+    await new Promise((resolve,reject)=>{
+      const started=Date.now();
+      const waitForGoogle=()=>{
+        if(window.google&&google.accounts&&google.accounts.oauth2){
+          try{
+            const client=google.accounts.oauth2.initTokenClient({
+              client_id:"709583427121-rkucf4cbr5rmn6bhb11pou45ivn6aj9d.apps.googleusercontent.com",
+              scope:"openid email profile",
+              callback:async response=>{
+                try{
+                  if(response.error||!response.access_token)throw new Error(response.error||"Google did not return an access token.");
+                  const credential=firebase.auth.GoogleAuthProvider.credential(null,response.access_token);
+                  const result=await himAuth.signInWithCredential(credential);
+                  await afterGoogle(result.user);
+                  resolve();
+                }catch(e){reject(e)}
+              },
+              error_callback:error=>reject(new Error(error&&error.type||"Google account selection was not completed."))
+            });
+            client.requestAccessToken({prompt:"select_account"});
+          }catch(e){reject(e)}
+          return;
+        }
+        if(Date.now()-started>10000){reject(new Error("Google account chooser did not load. Check your internet and try again."));return}
+        setTimeout(waitForGoogle,100);
+      };
+      waitForGoogle();
+    });
   }catch(err){
-    if(err&&(err.code==="auth/popup-blocked"||err.code==="auth/operation-not-supported-in-this-environment")){
-      try{const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});await himAuth.signInWithRedirect(prov);return}catch(e2){}
-    }
-    if(!err||err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request")
-      toast("❌ Google sign-in failed"+(err&&err.code?" ("+err.code.replace("auth/","")+")":"")+". Try again.","error");
+    if(!err||!/popup_closed|cancel|dismiss/i.test(String(err.message||"")))
+      toast("❌ Google sign-in failed: "+(err&&err.message||"Please try again."),"error");
   }finally{b.disabled=false}
 };
 // Browser-only redirect fallback. Android uses the native account chooser above.
@@ -132,15 +156,9 @@ $("signupForm").addEventListener("submit",async e=>{
     localStorage.setItem("him_user_id",u.uid);
     stage="block-check";
     try{if(await isBlocked()){logoutSession();throw new Error("BLOCKED")}}catch(x){if(x.message==="BLOCKED")throw x}
-    // Android Google signup is completed in Chrome so Google OAuth uses a full browser.
-    // Return to the installed HIM APP after the account is saved; keep normal web signup unchanged.
-    if(new URLSearchParams(location.search).get("googleSignup")==="1"){
-      const target="https://himapps000122.vercel.app/index.html";
-      const intent="intent://signup-complete#Intent;scheme=himapp;package=com.himapp.newapp;S.browser_fallback_url="+encodeURIComponent(target)+";end";
-      location.href=intent;
-    }else{
-      location.replace("index.html");
-    }
+    // Finish signup in the same HIM APP page/WebView. Do not launch Chrome,
+    // an intent URL, or any external signup-completion link.
+    location.replace("index.html");
   }catch(err){
     const c=err&&err.code||"";
     if(err.message!=="BLOCKED"&&!/weak-password|requires-recent-login|credential-already-in-use|email-already-in-use/.test(c)){
