@@ -876,37 +876,49 @@ document.addEventListener("DOMContentLoaded", () => {
 /* Route prefetch removed: it caused unnecessary network/CPU pressure on mobile devices. */
 
 
-/* Water-drop / small splash touch sound. Replaces the earlier flute tones. */
+/* Fuller water-plop with layered ripples and splash waves. */
 (function(){
  const key="him_sound_preferences_v1",defaults={enabled:true};
- let audio=null,last=0;
+ let audio=null,last=0,master=null;
  function prefs(){try{return Object.assign({},defaults,JSON.parse(localStorage.getItem(key)||"{}"))}catch(e){return Object.assign({},defaults)}}
  function save(v){try{localStorage.setItem(key,JSON.stringify(Object.assign({},prefs(),{enabled:!!v.enabled})))}catch(e){}}
  function hashOf(s){let h=0;for(let i=0;i<s.length;i++)h=((h<<5)-h+s.charCodeAt(i))|0;return Math.abs(h)}
+ function setup(AC){
+  if(!audio){audio=new AC();master=audio.createDynamicsCompressor();master.threshold.value=-16;master.knee.value=18;master.ratio.value=4;master.attack.value=.004;master.release.value=.16;master.connect(audio.destination);}
+ }
  function play(kind){
   if(Date.now()-last<65)return;last=Date.now();
   if(prefs().enabled===false||document.hidden)return;
   try{
    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-   if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume().catch(()=>{});
-   const now=audio.currentTime,label=String(kind||"tap"),variation=hashOf(label)%5;
-   const base=430+variation*24,duration=.24;
-   // Rounded water-plunk body: quick downward pitch bend.
+   setup(AC);if(audio.state==="suspended")audio.resume().catch(()=>{});
+   const now=audio.currentTime,label=String(kind||"tap"),v=hashOf(label)%6;
+   const base=390+v*22,duration=.34;
+   // Deep, rounded impact; compressor raises perceived presence without unsafe peak boosting.
    const body=audio.createOscillator(),bodyGain=audio.createGain(),bodyFilter=audio.createBiquadFilter();
-   body.type="sine";body.frequency.setValueAtTime(base*1.8,now);
-   body.frequency.exponentialRampToValueAtTime(base*.48,now+.105);
-   body.frequency.exponentialRampToValueAtTime(base*.24,now+duration);
-   bodyFilter.type="lowpass";bodyFilter.frequency.setValueAtTime(1700,now);bodyFilter.frequency.exponentialRampToValueAtTime(520,now+duration);
-   bodyGain.gain.setValueAtTime(.0001,now);bodyGain.gain.exponentialRampToValueAtTime(.34,now+.009);bodyGain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-   body.connect(bodyFilter);bodyFilter.connect(bodyGain);bodyGain.connect(audio.destination);
-   // Brief filtered noise splash gives the soft "plop / splash" edge.
-   const length=Math.max(1,Math.floor(audio.sampleRate*.11)),buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);
-   for(let i=0;i<length;i++){const fade=1-i/length;data[i]=(Math.random()*2-1)*fade*fade;}
-   const noise=audio.createBufferSource(),noiseFilter=audio.createBiquadFilter(),noiseGain=audio.createGain();
-   noise.buffer=buffer;noiseFilter.type="bandpass";noiseFilter.frequency.setValueAtTime(1250+variation*80,now);noiseFilter.Q.value=.8;
-   noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.13,now+.006);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.105);
-   noise.connect(noiseFilter);noiseFilter.connect(noiseGain);noiseGain.connect(audio.destination);
-   body.start(now);body.stop(now+duration+.01);noise.start(now);noise.stop(now+.12);
+   body.type="sine";body.frequency.setValueAtTime(base*1.65,now);
+   body.frequency.exponentialRampToValueAtTime(base*.42,now+.12);
+   body.frequency.exponentialRampToValueAtTime(base*.2,now+duration);
+   bodyFilter.type="lowpass";bodyFilter.frequency.setValueAtTime(1900,now);bodyFilter.frequency.exponentialRampToValueAtTime(430,now+duration);
+   bodyGain.gain.setValueAtTime(.0001,now);bodyGain.gain.exponentialRampToValueAtTime(.48,now+.008);bodyGain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+   body.connect(bodyFilter);bodyFilter.connect(bodyGain);bodyGain.connect(master);
+   // Three small delayed ripples make the water movement audible.
+   [.075,.145,.225].forEach((delay,i)=>{
+    const osc=audio.createOscillator(),g=audio.createGain(),f=audio.createBiquadFilter(),t=now+delay;
+    osc.type="sine";osc.frequency.setValueAtTime(720-i*135+v*12,t);
+    osc.frequency.exponentialRampToValueAtTime(260-i*28,t+.13);
+    f.type="lowpass";f.frequency.value=1150-i*170;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.17-i*.025,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+.14);
+    osc.connect(f);f.connect(g);g.connect(master);osc.start(t);osc.stop(t+.15);
+   });
+   // Broad splash wave with a short airy tail.
+   const length=Math.floor(audio.sampleRate*.23),buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);
+   for(let i=0;i<length;i++){const x=i/length;data[i]=(Math.random()*2-1)*Math.pow(1-x,1.25)*(0.65+0.35*Math.sin(x*Math.PI*5));}
+   const noise=audio.createBufferSource(),nf=audio.createBiquadFilter(),ng=audio.createGain();
+   noise.buffer=buffer;nf.type="bandpass";nf.frequency.setValueAtTime(1450+v*95,now);nf.frequency.exponentialRampToValueAtTime(650,now+.22);nf.Q.value=.65;
+   ng.gain.setValueAtTime(.0001,now);ng.gain.exponentialRampToValueAtTime(.2,now+.008);ng.gain.exponentialRampToValueAtTime(.0001,now+.23);
+   noise.connect(nf);nf.connect(ng);ng.connect(master);
+   body.start(now);body.stop(now+duration+.01);noise.start(now);noise.stop(now+.24);
   }catch(e){}
  }
  window.HIMSounds={play:play,preferences:prefs,save:save};
@@ -916,4 +928,4 @@ document.addEventListener("DOMContentLoaded", () => {
   const kind=el.getAttribute("data-sound")||el.id||el.getAttribute("aria-label")||el.textContent.trim().slice(0,40)||"tap";
   play(kind);
  },{capture:true,passive:true});
-})();;;
+})();;
