@@ -1301,24 +1301,26 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <script id="him-pwa-register">if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).catch(function(e){console.warn("HIM APP service worker registration failed:",e);});});}</script>
 
-<script id="him-admin-hidden-shortcut">
-(function () {
-  var logo = document.querySelector(".topbar .brand img");
-  if (!logo) return;
-  var taps = 0, resetTimer = null;
-  logo.style.cursor = "pointer";
-  logo.title = "HIM APP";
-  logo.addEventListener("click", function (event) {
-    taps++;
-    if (resetTimer) clearTimeout(resetTimer);
-    if (taps >= 8) {
-      event.preventDefault();
-      taps = 0;
-      window.location.href = "https://adminpennal.vercel.app";
-      return;
-    }
-    resetTimer = setTimeout(function () { taps = 0; }, 2500);
+<style id="him-admin-banner-entry-style">
+.batches-banner{position:relative}
+.him-admin-banner-entry{position:absolute;right:7px;bottom:7px;z-index:8;width:19px;height:19px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(10,20,35,.16);color:rgba(255,255,255,.28);font-size:11px;line-height:1;opacity:.16;cursor:pointer}
+.him-admin-banner-entry:focus-visible{opacity:.9;outline:2px solid currentColor;outline-offset:2px}
+html[data-theme] .him-admin-banner-entry{display:none!important}
+</style>
+<script id="him-admin-banner-entry">
+(function(){
+  var banner=document.querySelector(".batches-banner");
+  if(!banner||banner.querySelector(".him-admin-banner-entry"))return;
+  var entry=document.createElement("button");
+  entry.type="button";
+  entry.className="him-admin-banner-entry";
+  entry.setAttribute("aria-label","Admin panel");
+  entry.title="Admin";
+  entry.textContent="•";
+  entry.addEventListener("click",function(){
+    window.location.href="https://adminpennal.vercel.app";
   });
+  banner.appendChild(entry);
 })();
 </script>
 
