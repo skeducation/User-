@@ -110,12 +110,16 @@ document.addEventListener("DOMContentLoaded",function(){
     const btn=$("sendLinkBtn");btn.disabled=true;btn.textContent="Checking Gmail...";
     $("emailStatus").textContent="";
     try{
-      // Existing password accounts should go straight to Login; do not send another email-link.
+      // Any existing Firebase provider (Google, password, phone, etc.) means this email already has an account.
+      // Fail closed if the lookup errors: never send a signup link when account status is unknown.
       let methods=[];
-      try{methods=await withTimeout(himAuth.fetchSignInMethodsForEmail(email),8000)}catch(checkErr){
-        console.warn("HIM APP existing-email precheck:",checkErr&&checkErr.code,checkErr&&checkErr.message);
+      try{
+        methods=await withTimeout(himAuth.fetchSignInMethodsForEmail(email),8000);
+      }catch(checkErr){
+        console.warn("HIM APP existing-email precheck failed:",checkErr&&checkErr.code,checkErr&&checkErr.message);
+        throw new Error("Could not check whether this Gmail is already registered. Please try again.");
       }
-      if(Array.isArray(methods)&&methods.includes("password")){
+      if(Array.isArray(methods)&&methods.length>0){
         $("emailStatus").textContent="This Gmail is already registered. Please login instead.";
         toast("This Gmail is already registered. Please login.", "error",7000);
         btn.disabled=false;btn.textContent="Send a confirmation link on your Gmail";
