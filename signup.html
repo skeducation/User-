@@ -53,8 +53,7 @@ async function afterGoogle(u){
 }
 const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
 
-const isNativeHimApp = /HIMAPPWebView\/1\.0/.test(navigator.userAgent||"")
-  && window.HIMNative && typeof window.HIMNative.startGoogleSignIn === "function";
+const isNativeHimApp = !!(window.HIMNative && typeof window.HIMNative.startGoogleSignIn === "function");
 
 window.addEventListener("himapp:google-signin", async event => {
   const detail=event.detail||{};
