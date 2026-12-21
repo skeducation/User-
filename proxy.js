@@ -39,7 +39,7 @@ export default async function proxy(request) {
     ]);
     const enabled = maintenance?.enabled === true || maintenance?.enabled === 'true';
 
-    if (!enabled && !admin) {
+    if (enabled && !admin) {
       if (path.startsWith('/api/')) {
         return new Response(JSON.stringify({ ok: false, error: 'maintenance' }), {
           status: 503,
