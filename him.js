@@ -874,3 +874,43 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("scroll",markScrolling,{passive:true});
 })();
 /* Route prefetch removed: it caused unnecessary network/CPU pressure on mobile devices. */
+
+
+/* Lightweight tap sound engine; uses WebAudio tones, no downloaded assets. */
+(function(){
+ const key="him_sound_preferences_v1", defaults={enabled:true,style:"soft",volume:.45};
+ let admin={enabled:true,style:"soft",volume:1},audio=null,last=0;
+ function prefs(){try{return Object.assign({},defaults,JSON.parse(localStorage.getItem(key)||"{}"))}catch(e){return Object.assign({},defaults)}}
+ function save(v){try{localStorage.setItem(key,JSON.stringify(Object.assign({},prefs(),v)))}catch(e){}}
+ function play(kind){
+  if(Date.now()-last<55)return;last=Date.now();
+  const p=prefs();if(!p.enabled||!admin.enabled||document.hidden)return;
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+   if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume().catch(()=>{});
+   const volume=Math.max(0,Math.min(1,Number(p.volume)||0))*Math.max(0,Math.min(1,Number(admin.volume??1)));
+   if(!volume)return;
+   const tones={tap:620,open:760,send:880,receive:720,success:1040,error:240,toggle:480};
+   const osc=audio.createOscillator(),gain=audio.createGain(),style=p.style||admin.style||"soft";
+   osc.type=style==="retro"?"square":"sine";osc.frequency.value=tones[kind]||tones.tap;
+   gain.gain.setValueAtTime(volume*.055,audio.currentTime);
+   gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+(kind==="success"?.12:.055));
+   osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+.14);
+  }catch(e){}
+ }
+ async function refresh(){try{const base=String(firebaseConfig.databaseURL||"").replace(/\/$/,"");if(!base)return;const r=await fetch(base+"/settings/tapSounds.json",{cache:"no-store"});if(r.ok){const s=await r.json();if(s&&typeof s==="object")admin=Object.assign(admin,s)}}catch(e){}}
+ window.HIMSounds={play:play,preferences:prefs,save:save,refresh:refresh};
+ document.addEventListener("click",function(e){
+  const el=e.target&&e.target.closest?e.target.closest("button,a,[role=button],input[type=button],input[type=submit]"):null;
+  if(!el||el.disabled||el.closest("[data-no-tap-sound]"))return;
+  let kind=el.getAttribute("data-sound")||"tap";
+  if(!el.hasAttribute("data-sound")){
+   const s=((el.id||"")+" "+(el.className||"")+" "+(el.textContent||"")).toLowerCase();
+   if(/send|submit message/.test(s))kind="send";
+   else if(/favorite|favourite|bookmark/.test(s))kind="toggle";
+   else if(/vip|access/.test(s))kind="open";
+  }
+  play(kind);
+ },{capture:true,passive:true});
+ refresh();
+})();
