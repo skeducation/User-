@@ -1086,16 +1086,26 @@ document.addEventListener("DOMContentLoaded",function(){
     else if(n===names.length)status.textContent="All "+names.length+" steps completed. Ab continue kar sakte hain.";
     else status.textContent=n+"/"+names.length+" steps completed. Baaki links bhi open karein.";
   }
+  // Prepare the one-time Telegram URL in the background while the user is
+  // completing the other community steps, so the tap does not wait on RTDB.
+  let telegramStartCache=null;
+  async function prepareTelegramStart(){
+    if(telegramStartCache&&Date.now()-telegramStartCache.createdAt<60000)return telegramStartCache;
+    const r=await authFetch("/api/data?p=telegramStart",{});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok||!j.botUrl)throw new Error(j.error||"start_failed");
+    telegramStartCache={...j,createdAt:Date.now()};
+    return telegramStartCache;
+  }
   async function startBotVerification(){
     if(busy)return;
     busy=true;
     const inAndroidApp=!!(window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function");
     const tab=inAndroidApp?null:window.open("about:blank","_blank");
-    status.textContent="Telegram bot verification link ban raha hai…";
+    status.textContent="Telegram khul raha hai…";
     try{
-      const r=await authFetch("/api/data?p=telegramStart",{});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok||!j.ok||!j.botUrl)throw new Error(j.error||"start_failed");
+      const j=await prepareTelegramStart();
+      telegramStartCache=null;
       const token=new URL(j.botUrl).searchParams.get("start");
       if(inAndroidApp){
         window.HIMNative.openExternalUrl(j.botUrl);
@@ -1255,6 +1265,8 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     try{
       await refreshProgress();
+      // Warm the signed, short-lived verification link without delaying the UI.
+      if(telegramRequired&&!telegramVerified)prepareTelegramStart().catch(()=>{});
       const allRequiredDone=names.every(p=>done[p])&&(!telegramRequired||telegramVerified);
       // Never unlock protected content while any required community step is incomplete.
       const shouldShow=reminderVersion>0&&dismissedVersion!==reminderVersion;
