@@ -12,16 +12,27 @@ import android.widget.Toast;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
+import org.json.JSONObject;
 import android.webkit.*;
 import android.widget.FrameLayout;
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
-    private static final int PICK_FILE = 1001, WEB_PERMS = 1002, NOTIFY = 1003;
+    private static final int PICK_FILE = 1001, WEB_PERMS = 1002, NOTIFY = 1003, VOICE_PERMS = 1004;
     private WebView web;
     private ValueCallback<Uri[]> fileResult;
     private PermissionRequest pendingWebPermission;
     private final ArrayList<String> pendingAndroidPermissions = new ArrayList<>();
+    private SpeechRecognizer speechRecognizer;
+    private TextToSpeech textToSpeech;
+    private boolean ttsReady = false;
+    private String pendingTtsText = null;
+    private String pendingTtsLanguage = "hi-IN";
 
     private class HimAppBridge {
         @JavascriptInterface public void openSite(String value) {
@@ -49,6 +60,140 @@ public class MainActivity extends Activity {
                     }
                 } catch (Exception ignored) {}
             });
+        }
+
+        @JavascriptInterface public void speakText(String text, String language) {
+            runOnUiThread(() -> {
+                if (!isTrustedAppPage() || textToSpeech == null) {
+                    dispatchVoiceEvent("ttsError", "Android Text-to-Speech engine is not ready.");
+                    return;
+                }
+                String clean = text == null ? "" : text.trim();
+                if (clean.isEmpty()) return;
+                if (clean.length() > 3500) clean = clean.substring(0, 3500);
+                if (!ttsReady) {
+                    pendingTtsText = clean;
+                    pendingTtsLanguage = language == null ? "hi-IN" : language;
+                    dispatchVoiceEvent("ttsPending", "Preparing Android voice…");
+                    return;
+                }
+                speakNativeText(clean, language);
+            });
+        }
+        @JavascriptInterface public void stopSpeaking() {
+            runOnUiThread(() -> { if (textToSpeech != null) textToSpeech.stop(); });
+        }
+        @JavascriptInterface public void startVoiceInput() {
+            runOnUiThread(() -> startNativeVoiceInput());
+        }
+        @JavascriptInterface public void stopVoiceInput() {
+            runOnUiThread(() -> {
+                if (speechRecognizer != null) {
+                    try { speechRecognizer.stopListening(); } catch (Exception ignored) {}
+                }
+            });
+        }
+    }
+
+
+    private boolean isTrustedAppPage() {
+        try {
+            if (web == null || web.getUrl() == null) return false;
+            Uri current = Uri.parse(web.getUrl());
+            String host = current.getHost() == null ? "" : current.getHost().toLowerCase();
+            return "https".equalsIgnoreCase(current.getScheme()) &&
+                    ("himapps000122.vercel.app".equals(host) || "himapps.vercel.app".equals(host));
+        } catch (Exception ignored) { return false; }
+    }
+
+    private void dispatchVoiceEvent(String type, String value) {
+        if (web == null) return;
+        String js = "window.dispatchEvent(new CustomEvent('himapp:voice',{detail:{type:"
+                + JSONObject.quote(type) + ",text:" + JSONObject.quote(value == null ? "" : value)
+                + "}}));";
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
+
+    private void speakNativeText(String text, String language) {
+        if (textToSpeech == null || !ttsReady) return;
+        try {
+            Locale requested = language != null && language.toLowerCase().startsWith("hi")
+                    ? new Locale("hi", "IN") : new Locale("en", "IN");
+            int result = textToSpeech.setLanguage(requested);
+            if (result < TextToSpeech.LANG_AVAILABLE) {
+                result = textToSpeech.setLanguage(new Locale("en", "IN"));
+            }
+            if (result < TextToSpeech.LANG_AVAILABLE) {
+                dispatchVoiceEvent("ttsError", "No compatible Android voice is installed. Install a voice in Android Text-to-Speech settings.");
+                return;
+            }
+            textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null,
+                    "himapp-" + System.currentTimeMillis());
+        } catch (Exception error) {
+            dispatchVoiceEvent("ttsError", "Android speaker could not start.");
+        }
+    }
+
+    private void startNativeVoiceInput() {
+        if (!isTrustedAppPage()) return;
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            dispatchVoiceEvent("error", "Android speech service unavailable. Enable Google speech recognition in Android settings.");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 23 &&
+                checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, VOICE_PERMS);
+            return;
+        }
+        try {
+            if (speechRecognizer == null) {
+                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+                speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                    @Override public void onReadyForSpeech(Bundle params) { dispatchVoiceEvent("start", ""); }
+                    @Override public void onBeginningOfSpeech() {}
+                    @Override public void onRmsChanged(float rmsdB) {}
+                    @Override public void onBufferReceived(byte[] buffer) {}
+                    @Override public void onEndOfSpeech() {}
+                    @Override public void onError(int error) {
+                        String message;
+                        switch (error) {
+                            case SpeechRecognizer.ERROR_AUDIO: message = "Microphone audio error."; break;
+                            case SpeechRecognizer.ERROR_CLIENT: message = "Voice input was stopped. Tap the mic and try again."; break;
+                            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: message = "Allow microphone permission for HIM APP in Android settings."; break;
+                            case SpeechRecognizer.ERROR_NETWORK:
+                            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: message = "Speech service network unavailable. Check internet and Google speech service."; break;
+                            case SpeechRecognizer.ERROR_NO_MATCH:
+                            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: message = "No speech detected. Tap mic and speak again."; break;
+                            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: message = "Speech service is busy. Try again in a moment."; break;
+                            default: message = "Android voice input error (" + error + ").";
+                        }
+                        dispatchVoiceEvent("error", message);
+                        dispatchVoiceEvent("end", "");
+                    }
+                    @Override public void onResults(Bundle results) {
+                        ArrayList<String> matches = results == null ? null :
+                                results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (matches != null && !matches.isEmpty()) dispatchVoiceEvent("result", matches.get(0));
+                        dispatchVoiceEvent("end", "");
+                    }
+                    @Override public void onPartialResults(Bundle results) {
+                        ArrayList<String> matches = results == null ? null :
+                                results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (matches != null && !matches.isEmpty()) dispatchVoiceEvent("partial", matches.get(0));
+                    }
+                    @Override public void onEvent(int eventType, Bundle params) {}
+                });
+            }
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN");
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            speechRecognizer.startListening(intent);
+        } catch (Exception error) {
+            dispatchVoiceEvent("error", "Voice input could not start.");
+            dispatchVoiceEvent("end", "");
         }
     }
 
@@ -169,6 +314,29 @@ public class MainActivity extends Activity {
         }
         root.addView(web, new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
+        textToSpeech = new TextToSpeech(this, status -> {
+            ttsReady = false;
+            if (status == TextToSpeech.SUCCESS && textToSpeech != null) {
+                try {
+                    int languageStatus = textToSpeech.setLanguage(new Locale("hi", "IN"));
+                    if (languageStatus < TextToSpeech.LANG_AVAILABLE) {
+                        languageStatus = textToSpeech.setLanguage(new Locale("en", "IN"));
+                    }
+                    ttsReady = languageStatus >= TextToSpeech.LANG_AVAILABLE;
+                } catch (Exception ignored) { ttsReady = false; }
+            }
+            if (ttsReady) {
+                dispatchVoiceEvent("ttsReady", "Android speaker ready.");
+                if (pendingTtsText != null) {
+                    String queued = pendingTtsText;
+                    String queuedLanguage = pendingTtsLanguage;
+                    pendingTtsText = null;
+                    speakNativeText(queued, queuedLanguage);
+                }
+            } else {
+                dispatchVoiceEvent("ttsError", "Android Text-to-Speech engine is unavailable or has no installed voice data.");
+            }
+        });
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -286,6 +454,12 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results) {
         super.onRequestPermissionsResult(requestCode,permissions,results);
+        if (requestCode == VOICE_PERMS) {
+            boolean granted = results != null && results.length > 0 &&
+                    results[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted) startNativeVoiceInput();
+            else { dispatchVoiceEvent("error", "Microphone permission denied."); dispatchVoiceEvent("end", ""); }
+        }
         if(requestCode==WEB_PERMS && pendingWebPermission!=null) {
             boolean ok=true; for(int r:results) if(r!=PackageManager.PERMISSION_GRANTED) ok=false;
             try { if(ok) pendingWebPermission.grant(pendingWebPermission.getResources()); else pendingWebPermission.deny(); } catch(Exception ignored) {}
@@ -297,6 +471,8 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if(fileResult!=null) { fileResult.onReceiveValue(null); fileResult=null; }
         if(pendingWebPermission!=null) { try{pendingWebPermission.deny();}catch(Exception ignored){} pendingWebPermission=null; }
+        if (speechRecognizer != null) { try { speechRecognizer.destroy(); } catch (Exception ignored) {} speechRecognizer = null; }
+        if (textToSpeech != null) { try { textToSpeech.stop(); textToSpeech.shutdown(); } catch (Exception ignored) {} textToSpeech = null; }
         if(web!=null) { web.stopLoading(); web.setWebChromeClient(null); web.setWebViewClient(null); web.destroy(); web=null; }
         super.onDestroy();
     }

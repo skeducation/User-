@@ -82,16 +82,19 @@ document.addEventListener("DOMContentLoaded",async function(){
  const micBtn=$("aiMicBtn"),voiceToggle=$("aiVoiceToggle");
  const micPermissionDialog=$("aiMicPermission"),micAllow=$("aiMicAllow"),micCancel=$("aiMicCancel");
  let microphoneGranted=false;try{microphoneGranted=localStorage.getItem("himAiMicAllowed")==="1";}catch(e){}
- const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const nativeVoice=!!(window.HIMNative&&typeof window.HIMNative.startVoiceInput==="function"&&typeof window.HIMNative.speakText==="function");
+ const BrowserSpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const SpeechRecognition=nativeVoice?function(){this.start=()=>window.HIMNative.startVoiceInput();this.stop=()=>window.HIMNative.stopVoiceInput();}:BrowserSpeechRecognition;
  const SpeechUtterance=window.SpeechSynthesisUtterance||window.webkitSpeechSynthesisUtterance;
- const canSpeak=!!(window.speechSynthesis&&SpeechUtterance);
+ const canSpeak=nativeVoice||!!(window.speechSynthesis&&SpeechUtterance);
  let recognition=null,listening=false,autoSpeak=false,lastSpokenId="";
  function speakText(text,id){
-  if(!canSpeak){if(typeof toast==="function")toast("Is app browser mein text-to-speech available nahi hai. HIM APP ko Chrome mein kholkar try karein.","error");return;}
+  if(!canSpeak){if(typeof toast==="function")toast("Is app browser mein text-to-speech available nahi hai. Device ka TTS engine check karein.","error");return;}
   const clean=String(text||"").trim();if(!clean)return;
+  if(nativeVoice){try{window.HIMNative.speakText(clean.slice(0,3500),/[\u0900-\u097F]/.test(clean)?"hi-IN":"en-IN");lastSpokenId=String(id||"");}catch(e){if(typeof toast==="function")toast("Speaker playback start nahi hua.","error");}return;}
   window.speechSynthesis.cancel();
   const utterance=new SpeechUtterance(clean.slice(0,3500));
-  utterance.lang=/[\\u0900-\\u097F]/.test(clean)?"hi-IN":"en-IN";
+  utterance.lang=/[\u0900-\u097F]/.test(clean)?"hi-IN":"en-IN";
   utterance.rate=1;utterance.pitch=1;
   utterance.onerror=()=>{if(typeof toast==="function")toast("Speaker playback start nahi hua. Device ka Text-to-Speech engine check karein.","error");};
   window.speechSynthesis.speak(utterance);
@@ -101,10 +104,14 @@ document.addEventListener("DOMContentLoaded",async function(){
  else{
   recognition=new SpeechRecognition();recognition.lang="hi-IN";recognition.continuous=false;recognition.interimResults=true;
   recognition.onstart=()=>{listening=true;micBtn.classList.add("active");micBtn.textContent="⏹️";micBtn.title="Stop listening";const st=$("aiStatus");if(st)st.textContent="Listening… boliye";};
-  recognition.onresult=e=>{let finalText="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part;}if(finalText)input.value=(input.value.trim()?input.value.trim()+" ":"")+finalText;else if(interim)input.placeholder=interim;};
-  recognition.onerror=e=>{const st=$("aiStatus");if(st)st.textContent=e.error==="not-allowed"?"Microphone permission denied":"Voice input unavailable";if(typeof toast==="function"&&e.error!=="no-speech")toast("Mic error: "+e.error,"error");};
+  recognition.onresult=e=>{let finalText="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part;}if(finalText){input.value=(input.value.trim()?input.value.trim()+" ":"")+finalText;if(nativeVoice){listening=false;micBtn.classList.remove("active");micBtn.textContent="🎙️";autoSpeak=true;voiceToggle.textContent="🔊";voiceToggle.classList.add("active");voiceToggle.title="Auto-speak AI replies: on";voiceToggle.setAttribute("aria-label","Auto-speak AI replies on");Promise.resolve().then(()=>send());}}else if(interim)input.placeholder=interim;};
+  recognition.onerror=e=>{const st=$("aiStatus");if(st)st.textContent=e.error==="not-allowed"?"Microphone permission denied":"Voice input unavailable";if(typeof toast==="function"&&e.error!=="no-speech")toast("Mic: "+(e.message||e.error),"error");};
   recognition.onend=()=>{listening=false;micBtn.classList.remove("active");micBtn.textContent="🎙️";micBtn.title="Speak your question";input.placeholder="Ask anything or describe an image…";const st=$("aiStatus");if(st&&st.textContent==="Listening… boliye")st.textContent="Ready for your question";};
+  if(nativeVoice){
+   window.addEventListener("himapp:voice",event=>{const detail=event.detail||{};if(detail.type==="start"){recognition.onstart&&recognition.onstart();}else if(detail.type==="partial"){input.placeholder=detail.text||input.placeholder;}else if(detail.type==="result"){const result=[{transcript:String(detail.text||"")}];result.isFinal=true;recognition.onresult&&recognition.onresult({resultIndex:0,results:[result]});}else if(detail.type==="error"){recognition.onerror&&recognition.onerror({error:"network",message:String(detail.text||"Voice input unavailable")});}else if(detail.type==="ttsError"){const st=$("aiStatus");if(st)st.textContent="Speaker unavailable";if(typeof toast==="function")toast(String(detail.text||"Android speaker unavailable"),"error");}else if(detail.type==="ttsPending"){const st=$("aiStatus");if(st)st.textContent=String(detail.text||"Preparing speaker…");}else if(detail.type==="ttsReady"){const st=$("aiStatus");if(st)st.textContent="Android speaker ready";}else if(detail.type==="end"){recognition.onend&&recognition.onend();}});
+  }
   async function startMicCapture(){
+   if(nativeVoice){micBtn.disabled=true;try{recognition.start();}catch(error){if(typeof toast==="function")toast("Mic start nahi hua.","error");}finally{micBtn.disabled=false;}return;}
    if(!window.isSecureContext){if(typeof toast==="function")toast("Mic ke liye secure HTTPS page zaroori hai.","error");return;}
    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){if(typeof toast==="function")toast("Is app browser mein microphone permission API available nahi hai.","error");return;}
    micBtn.disabled=true;
@@ -121,13 +128,14 @@ document.addEventListener("DOMContentLoaded",async function(){
   }
   micBtn.onclick=()=>{
    if(listening){try{recognition.stop();}catch(e){}return;}
+   if(nativeVoice){startMicCapture();return;}
    if(microphoneGranted){startMicCapture();return;}
    micPermissionDialog.hidden=false;
   };
   micAllow.onclick=()=>{micPermissionDialog.hidden=true;startMicCapture();};
   micCancel.onclick=()=>{micPermissionDialog.hidden=true;};
  }
- voiceToggle.onclick=()=>{autoSpeak=!autoSpeak;voiceToggle.textContent=autoSpeak?"🔊":"🔇";voiceToggle.classList.toggle("active",autoSpeak);voiceToggle.title="Auto-speak AI replies: "+(autoSpeak?"on":"off");voiceToggle.setAttribute("aria-label","Auto-speak AI replies "+(autoSpeak?"on":"off"));if(!autoSpeak&&window.speechSynthesis)window.speechSynthesis.cancel();};
+ voiceToggle.onclick=()=>{autoSpeak=!autoSpeak;voiceToggle.textContent=autoSpeak?"🔊":"🔇";voiceToggle.classList.toggle("active",autoSpeak);voiceToggle.title="Auto-speak AI replies: "+(autoSpeak?"on":"off");voiceToggle.setAttribute("aria-label","Auto-speak AI replies "+(autoSpeak?"on":"off"));if(!autoSpeak){if(window.speechSynthesis)window.speechSynthesis.cancel();if(nativeVoice)window.HIMNative.stopSpeaking();}};
  $("aiJumpBottom").onclick=()=>{box.scrollTo({top:box.scrollHeight,behavior:"smooth"});requestAnimationFrame(()=>box.scrollTo({top:box.scrollHeight,behavior:"smooth"}));};
  $("aiClearAllBtn").onclick=async()=>{if(busy)return;if(!Object.keys(rows).length){if(typeof toast==="function")toast("Chat pehle se khaali hai.");return;}if(!confirm("Puri AI conversation permanently clear kar dein?"))return;const button=$("aiClearAllBtn");button.disabled=true;try{await request("ai-fast-clear","");rows={};render();if(typeof toast==="function")toast("AI chat clear ho gayi.");}catch(error){if(typeof toast==="function")toast(error.message||"Chat clear nahi hui","error");}finally{button.disabled=false;}};
  const escapeText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
@@ -288,7 +296,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   }
  }
  generateBtn.onclick=generateImage;
- window.addEventListener("beforeunload",()=>{try{recognition&&recognition.stop();if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}});
+ window.addEventListener("beforeunload",()=>{try{recognition&&recognition.stop();if(window.speechSynthesis)window.speechSynthesis.cancel();if(nativeVoice)window.HIMNative.stopSpeaking();}catch(e){}});
  sendBtn.onclick=send;
  input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
  try{await loadHistory();}catch(e){box.innerHTML='<div class="empty">AI chat could not load. Please try again.</div>';if(typeof toast==="function")toast(e.message||"AI chat could not load","error");}

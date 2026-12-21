@@ -1,0 +1,58 @@
+# Isolated test build; publishes a separate prerelease and never replaces the public APK.
+name: HIM APP voice test build
+
+on:
+  push:
+    branches:
+      - fix/himapp-native-voice
+    paths:
+      - 'native-android/**'
+      - 'ai-fast-solution.html'
+      - '.github/workflows/himapp-voice-test.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-test-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout voice test branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/himapp-native-voice
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Install HIM APP launcher icon
+        run: |
+          mkdir -p native-android/app/src/main/res/drawable-nodpi
+          cp icons/him-app-icon.webp native-android/app/src/main/res/drawable-nodpi/him_app_icon.webp
+
+      - name: Build debug APK only
+        working-directory: native-android
+        run: gradle --no-daemon assembleDebug
+
+      - name: Verify APK exists
+        run: test -s native-android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish separate test prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="himapp-voice-test-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" native-android/app/build/outputs/apk/debug/app-debug.apk#HIM-APP-voice-test.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "HIM APP voice test build $GITHUB_RUN_NUMBER" \
+            --notes "Isolated microphone and Hindi text-to-speech test build. This is not the production APK and does not replace the latest public release."
