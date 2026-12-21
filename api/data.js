@@ -248,7 +248,7 @@ export default async function handler(req, res) {
   // Network-level bot/VPN filtering is only an extra layer; authentication below
   // remains mandatory and is the real authorization check. The authenticated
   // server-to-server Telegram callback is exempt from the browser IP filter.
-  if (!isTelegramCallback && !isMaintenance && !isPublicBanners && !isPublicZoneContent && !isSignupApproval && await isVpnIp(clientIp(req))) {
+  if (!isTelegramCallback && !isMaintenance && !isPublicBanners && !isPublicZoneContent && await isVpnIp(clientIp(req))) {
     return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   }
   if (!(OK[p] || isMaintenance || isPublicZoneContent || isClick || isCount || isJoinReminder || isJoinReminderDismiss || isJoinReminderReset || isTelegramVerify || isTelegramStart || isTelegramStatus || isCommunityBypassVerify || isCommunityBypassCheck || isTelegramCallback || isShortLink || isSiteProxy)) return res.status(400).json({ ok: false, error: 'bad_path' });
