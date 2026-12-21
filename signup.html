@@ -102,7 +102,7 @@ document.addEventListener("DOMContentLoaded",function(){
     if(!approval||!approval.requestId||!approval.pollToken){showEmail("Enter your Gmail and request a new confirmation email.");return}
     const btn=$("checkApprovalBtn");btn.disabled=true;
     try{
-      const r=await fetch("/api/signup-status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId:approval.requestId,pollToken:approval.pollToken}),cache:"no-store"});
+      const r=await fetch("/api/signup-approval?mode=status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId:approval.requestId,pollToken:approval.pollToken}),cache:"no-store"});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok)throw new Error(j.error||"Could not check approval.");
       if(j.status==="approved"){approval.email=j.email;saveApproval(approval);showApproved(j.email);return}
@@ -122,7 +122,7 @@ document.addEventListener("DOMContentLoaded",function(){
     const btn=$("sendLinkBtn");btn.disabled=true;btn.textContent="Checking Gmail...";
     $("emailStatus").textContent="";
     try{
-      const r=await fetch("/api/signup-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email}),cache:"no-store"});
+      const r=await fetch("/api/signup-approval?mode=start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email}),cache:"no-store"});
       const j=await r.json().catch(()=>({}));
       if(r.status===409||j.error==="already_registered"){clearApproval();$("emailStatus").textContent="This Gmail is already registered. Please login instead.";toast("This Gmail is already registered. Please login.","error",7000);return}
       if(!r.ok||!j.ok)throw new Error(j.error||"Could not send the confirmation email.");
@@ -162,7 +162,7 @@ document.addEventListener("DOMContentLoaded",function(){
       }
       try{await user.updateProfile({displayName:name})}catch(e){}
       let token=await user.getIdToken(true);
-      const finalize=await fetch("/api/signup-finalize",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({requestId:approval.requestId,pollToken:approval.pollToken,name}),cache:"no-store"});
+      const finalize=await fetch("/api/signup-approval?mode=finalize",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({requestId:approval.requestId,pollToken:approval.pollToken,name}),cache:"no-store"});
       const finalized=await finalize.json().catch(()=>({}));
       if(!finalize.ok||!finalized.ok)throw new Error(finalized.error||"Could not confirm Gmail approval.");
       token=await user.getIdToken(true);
