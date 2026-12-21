@@ -33,13 +33,15 @@ export default async function proxy(request) {
   if (path === '/maintenance.html' || path === '/api/maintenance') return next();
 
   try {
-    const [maintenance, admin] = await Promise.all([
-      dbGet('settings/maintenance'),
-      hasMaintenanceSession(request)
-    ]);
+    const maintenance = await dbGet('settings/maintenance');
     const enabled = maintenance?.enabled === true || maintenance?.enabled === 'true';
 
-    if (!enabled && !admin) {
+    // Normal traffic must pass immediately when Admin has not enabled maintenance.
+    // Only validate the private session when maintenance is explicitly enabled.
+    if (!enabled) return next();
+    const admin = await hasMaintenanceSession(request);
+
+    if (!admin) {
       if (path.startsWith('/api/')) {
         return new Response(JSON.stringify({ ok: false, error: 'maintenance' }), {
           status: 503,
@@ -51,12 +53,8 @@ export default async function proxy(request) {
     return next();
   } catch (error) {
     console.error('HIM maintenance gate could not verify state:', error?.message || error);
-    if (path.startsWith('/api/')) {
-      return new Response(JSON.stringify({ ok: false, error: 'maintenance_check_unavailable' }), {
-        status: 503,
-        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
-      });
-    }
-    return Response.redirect(new URL('/maintenance.html?status=unavailable', url), 307);
+    // A temporary Firebase read failure is not proof that maintenance is enabled.
+    // Continue; protected API routes still enforce their own authentication.
+    return next();
   }
 }
