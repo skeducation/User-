@@ -1014,6 +1014,8 @@ document.addEventListener("DOMContentLoaded",function(){
   let reminderVersion=0,dismissedVersion=null,progressRequestSeq=0;
   const byId=id=>document.getElementById(id);
   const bypassKey="him_community_admin_session";
+  const reminderCacheKey="him_community_reminder_cache_v1";
+  try{const cached=JSON.parse(localStorage.getItem(reminderCacheKey)||"null");if(cached&&Number(cached.version)>0&&Number(cached.dismissedVersion)!==Number(cached.version)){reminderVersion=Number(cached.version);dismissedVersion=cached.dismissedVersion==null?null:Number(cached.dismissedVersion);showGate(true);status.textContent="Community reminder active — checking your saved progress…";}}catch(_){}
   let secretTapCount=0,secretTapTimer=null;
   const secretModal=byId("himCommunitySecret"),secretForm=byId("himCommunitySecretForm"),secretInput=byId("himCommunitySecretInput"),secretStatus=byId("himCommunitySecretStatus"),secretSubmit=byId("himCommunitySecretSubmit");
   function openSecret(){secretTapCount=0;if(secretTapTimer)clearTimeout(secretTapTimer);secretModal.style.display="flex";secretModal.setAttribute("aria-hidden","false");secretStatus.textContent="";secretInput.value="";secretInput.focus();}
@@ -1182,6 +1184,7 @@ document.addEventListener("DOMContentLoaded",function(){
     });
     reminderVersion=nextVersion;
     dismissedVersion=j.dismissedVersion==null?null:Math.max(0,Number(j.dismissedVersion)||0);
+    try{localStorage.setItem(reminderCacheKey,JSON.stringify({version:reminderVersion,dismissedVersion}));}catch(_){}
     const tg=currentProgress.telegram;telegramVerified=!!(tg&&tg.verified===true);
     progressReady=true;update();
     names.forEach(p=>{
@@ -1228,6 +1231,7 @@ document.addEventListener("DOMContentLoaded",function(){
       if(!r.ok||!j.ok)throw new Error(j.error||"dismiss_failed");
       reminderVersion=Math.max(0,Number(j.version)||0);
       dismissedVersion=reminderVersion;
+      try{localStorage.setItem(reminderCacheKey,JSON.stringify({version:reminderVersion,dismissedVersion}));}catch(_){}
       showGate(false);
     }catch(e){
       status.textContent="Confirmation save nahi hua. Internet check karke dobara try karein.";
