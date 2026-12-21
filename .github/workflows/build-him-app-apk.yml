@@ -1,5 +1,10 @@
 name: Build HIM APP WebView APK
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'android-wrapper/**'
+      - '.github/workflows/build-him-app-apk.yml'
   workflow_dispatch:
 permissions:
   contents: write
