@@ -1,1 +1,14 @@
-[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.himapp","sha256_cert_fingerprints":["7A:85:4E:96:EB:A6:08:BB:8B:B0:52:94:15:95:AA:E1:C6:ED:D1:4B:8A:11:6F:9E:A5:59:02:73:9F:67:12:B6"]}}]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.himapp",
+      "sha256_cert_fingerprints": [
+        "F1:FB:48:67:5A:6E:C7:37:5D:74:22:16:92:56:0B:83:33:B6:F9:A1:AF:03:62:3E:8B:F2:E5:8A:3B:87:FB:18"
+      ]
+    }
+  }
+]
