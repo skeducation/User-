@@ -1298,22 +1298,24 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <script id="him-admin-hidden-shortcut">
 (function () {
-  var logo = document.querySelector(".topbar .brand img");
-  if (!logo) return;
-  var taps = 0, resetTimer = null;
-  logo.style.cursor = "pointer";
-  logo.title = "HIM APP";
-  logo.addEventListener("click", function (event) {
-    taps++;
-    if (resetTimer) clearTimeout(resetTimer);
-    if (taps >= 8) {
-      event.preventDefault();
-      taps = 0;
+  function install() {
+    var banner = document.querySelector(".batches-banner");
+    if (!banner || document.getElementById("himQuietAdminEntry")) return;
+    banner.style.position = "relative";
+    var entry = document.createElement("button");
+    entry.id = "himQuietAdminEntry";
+    entry.type = "button";
+    entry.setAttribute("aria-label", "Admin panel");
+    entry.title = "Admin";
+    entry.textContent = "⌑";
+    entry.style.cssText = "position:absolute;right:7px;bottom:6px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text);opacity:.055;font:700 16px/22px system-ui;z-index:4;cursor:pointer;-webkit-tap-highlight-color:transparent";
+    entry.addEventListener("click", function () {
       window.location.href = "https://adminpennal.vercel.app";
-      return;
-    }
-    resetTimer = setTimeout(function () { taps = 0; }, 2500);
-  });
+    });
+    banner.appendChild(entry);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install, {once:true});
+  else install();
 })();
 </script>
 
