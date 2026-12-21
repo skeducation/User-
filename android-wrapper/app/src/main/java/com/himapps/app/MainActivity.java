@@ -1,6 +1,7 @@
 package com.himapps.app;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.app.Activity;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -9,6 +10,12 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
+import android.speech.tts.TextToSpeech;
+import android.webkit.PermissionRequest;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.Locale;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -22,12 +29,21 @@ import com.google.firebase.messaging.FirebaseMessaging;
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://himapps000122.vercel.app/";
     private static final String PREFS = "him_native_push";
+    private static final int WEB_AUDIO_PERMISSION = 7101, NATIVE_SPEECH_REQUEST = 7102;
     private WebView webView;
+    private PermissionRequest pendingWebPermission;
+    private final ArrayList<String> pendingRuntimePermissions = new ArrayList<>();
+    private TextToSpeech textToSpeech;
+    private boolean ttsReady = false;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         createNotificationChannel();
         requestNotificationPermission();
+        textToSpeech = new TextToSpeech(this, status -> {
+            ttsReady = status == TextToSpeech.SUCCESS;
+            if (ttsReady) textToSpeech.setLanguage(new Locale("hi", "IN"));
+        });
         webView = new WebView(this);
         // Register the native bridge before the first page starts loading so JavaScript
         // can call it on the initial Free Batches page as well as after navigation.
@@ -42,7 +58,35 @@ public class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setLoadsImagesAutomatically(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> {
+                    ArrayList<String> missing = new ArrayList<>();
+                    for (String resource : request.getResources()) {
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)
+                                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+                                && !missing.contains(Manifest.permission.RECORD_AUDIO)) missing.add(Manifest.permission.RECORD_AUDIO);
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)
+                                && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+                                && !missing.contains(Manifest.permission.CAMERA)) missing.add(Manifest.permission.CAMERA);
+                    }
+                    if (missing.isEmpty()) {
+                        try { request.grant(request.getResources()); } catch (Exception ignored) {}
+                    } else {
+                        if (pendingWebPermission != null) {
+                            try { pendingWebPermission.deny(); } catch (Exception ignored) {}
+                        }
+                        pendingWebPermission = request;
+                        pendingRuntimePermissions.clear();
+                        pendingRuntimePermissions.addAll(missing);
+                        requestPermissions(missing.toArray(new String[0]), WEB_AUDIO_PERMISSION);
+                    }
+                });
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingWebPermission == request) pendingWebPermission = null;
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -122,6 +166,38 @@ public class MainActivity extends Activity {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("id_token", token).apply();
             HimFirebaseMessagingService.syncToken(MainActivity.this);
         }
+        @JavascriptInterface public void speakText(String text, String language) {
+            if (text == null || text.trim().isEmpty() || text.length() > 12000) return;
+            runOnUiThread(() -> {
+                try {
+                    if (textToSpeech == null || !ttsReady) return;
+                    Locale locale = language != null && language.toLowerCase().startsWith("en")
+                            ? new Locale("en", "IN") : new Locale("hi", "IN");
+                    textToSpeech.setLanguage(locale);
+                    textToSpeech.setSpeechRate(1.0f);
+                    textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null, "him-ai-" + System.currentTimeMillis());
+                } catch (Exception ignored) {}
+            });
+        }
+        @JavascriptInterface public void stopSpeaking() {
+            runOnUiThread(() -> { try { if (textToSpeech != null) textToSpeech.stop(); } catch (Exception ignored) {} });
+        }
+        @JavascriptInterface public void startSpeechRecognition() {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
+                    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN");
+                    intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your question");
+                    startActivityForResult(intent, NATIVE_SPEECH_REQUEST);
+                } catch (ActivityNotFoundException e) {
+                    dispatchNativeSpeechResult("", "unavailable");
+                } catch (Exception e) {
+                    dispatchNativeSpeechResult("", "error");
+                }
+            });
+        }
         @JavascriptInterface public void openExternalUrl(String rawUrl) {
             if (rawUrl == null || rawUrl.length() > 4096) return;
             Uri uri = Uri.parse(rawUrl);
@@ -141,6 +217,40 @@ public class MainActivity extends Activity {
         return HOME_URL;
     }
 
+    private void dispatchNativeSpeechResult(String text, String error) {
+        if (webView == null) return;
+        String payload = JSONObject.quote(text == null ? "" : text);
+        String errorValue = JSONObject.quote(error == null ? "" : error);
+        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('him-native-speech-result',{detail:{text:" + payload + ",error:" + errorValue + "}}));", null);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == NATIVE_SPEECH_REQUEST) {
+            String spoken = "";
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (matches != null && !matches.isEmpty()) spoken = matches.get(0);
+            }
+            dispatchNativeSpeechResult(spoken, spoken.isEmpty() ? "no-speech" : "");
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == WEB_AUDIO_PERMISSION && pendingWebPermission != null) {
+            boolean granted = true;
+            for (String required : pendingRuntimePermissions) {
+                if (checkSelfPermission(required) != PackageManager.PERMISSION_GRANTED) granted = false;
+            }
+            PermissionRequest request = pendingWebPermission;
+            pendingWebPermission = null;
+            pendingRuntimePermissions.clear();
+            try { if (granted) request.grant(request.getResources()); else request.deny(); }
+            catch (Exception ignored) {}
+        }
+    }
+
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (webView != null) webView.loadUrl(resolveLaunchUrl(intent));
@@ -154,6 +264,8 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
     @Override protected void onDestroy() {
+        if (pendingWebPermission != null) { try { pendingWebPermission.deny(); } catch (Exception ignored) {} pendingWebPermission = null; }
+        if (textToSpeech != null) { try { textToSpeech.stop(); textToSpeech.shutdown(); } catch (Exception ignored) {} textToSpeech = null; }
         if (webView != null) { webView.stopLoading(); webView.setWebChromeClient(null); webView.setWebViewClient(null); webView.destroy(); webView = null; }
         super.onDestroy();
     }
