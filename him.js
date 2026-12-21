@@ -876,70 +876,44 @@ document.addEventListener("DOMContentLoaded", () => {
 /* Route prefetch removed: it caused unnecessary network/CPU pressure on mobile devices. */
 
 
-/* Original bansuri-inspired touch sounds: distinct short motifs for app actions.
-   These are synthesized notes, not samples or a reproduction of any film/theme music. */
+/* Water-drop / small splash touch sound. Replaces the earlier flute tones. */
 (function(){
  const key="him_sound_preferences_v1",defaults={enabled:true};
  let audio=null,last=0;
- const motifs={
-  tap:[587],open:[659,784],send:[784,880,988],receive:[784,659],
-  success:[659,784,988],error:[392,349],toggle:[587,698],back:[698,587],
-  favorite:[784,659,784],share:[659,880],save:[698,880,988],
-  delete:[440,392],close:[587,494],profile:[659,784],chat:[784,988],
-  theme:[698,880],vip:[784,988,1175],batch:[587,784],book:[659,880],
-  zone:[698,784]
- };
  function prefs(){try{return Object.assign({},defaults,JSON.parse(localStorage.getItem(key)||"{}"))}catch(e){return Object.assign({},defaults)}}
  function save(v){try{localStorage.setItem(key,JSON.stringify(Object.assign({},prefs(),{enabled:!!v.enabled})))}catch(e){}}
  function hashOf(s){let h=0;for(let i=0;i<s.length;i++)h=((h<<5)-h+s.charCodeAt(i))|0;return Math.abs(h)}
  function play(kind){
-  if(Date.now()-last<42)return;last=Date.now();
+  if(Date.now()-last<65)return;last=Date.now();
   if(prefs().enabled===false||document.hidden)return;
   try{
    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
    if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume().catch(()=>{});
-   const label=String(kind||"tap").toLowerCase();
-   const notes=motifs[label]||(()=>{const h=hashOf(label),base=523+(h%7)*35;return [base,base*(h%2?1.189:1.122)]})();
-   const now=audio.currentTime;
-   notes.slice(0,3).forEach((frequency,index)=>{
-    const at=now+index*.105,duration=.145;
-    const osc=audio.createOscillator(),breath=audio.createOscillator();
-    const gain=audio.createGain(),breathGain=audio.createGain();
-    osc.type="sine";osc.frequency.setValueAtTime(frequency,at);
-    osc.frequency.exponentialRampToValueAtTime(frequency*.985,at+duration);
-    breath.type="sine";breath.frequency.setValueAtTime(frequency*2.01,at);
-    breathGain.gain.setValueAtTime(.0001,at);breathGain.gain.exponentialRampToValueAtTime(.012,at+.025);breathGain.gain.exponentialRampToValueAtTime(.0001,at+duration);
-    gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.105,at+.025);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
-    osc.connect(gain);gain.connect(audio.destination);breath.connect(breathGain);breathGain.connect(audio.destination);
-    osc.start(at);breath.start(at);osc.stop(at+duration+.01);breath.stop(at+duration+.01);
-   });
+   const now=audio.currentTime,label=String(kind||"tap"),variation=hashOf(label)%5;
+   const base=430+variation*24,duration=.24;
+   // Rounded water-plunk body: quick downward pitch bend.
+   const body=audio.createOscillator(),bodyGain=audio.createGain(),bodyFilter=audio.createBiquadFilter();
+   body.type="sine";body.frequency.setValueAtTime(base*1.8,now);
+   body.frequency.exponentialRampToValueAtTime(base*.48,now+.105);
+   body.frequency.exponentialRampToValueAtTime(base*.24,now+duration);
+   bodyFilter.type="lowpass";bodyFilter.frequency.setValueAtTime(1700,now);bodyFilter.frequency.exponentialRampToValueAtTime(520,now+duration);
+   bodyGain.gain.setValueAtTime(.0001,now);bodyGain.gain.exponentialRampToValueAtTime(.34,now+.009);bodyGain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+   body.connect(bodyFilter);bodyFilter.connect(bodyGain);bodyGain.connect(audio.destination);
+   // Brief filtered noise splash gives the soft "plop / splash" edge.
+   const length=Math.max(1,Math.floor(audio.sampleRate*.11)),buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);
+   for(let i=0;i<length;i++){const fade=1-i/length;data[i]=(Math.random()*2-1)*fade*fade;}
+   const noise=audio.createBufferSource(),noiseFilter=audio.createBiquadFilter(),noiseGain=audio.createGain();
+   noise.buffer=buffer;noiseFilter.type="bandpass";noiseFilter.frequency.setValueAtTime(1250+variation*80,now);noiseFilter.Q.value=.8;
+   noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.13,now+.006);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.105);
+   noise.connect(noiseFilter);noiseFilter.connect(noiseGain);noiseGain.connect(audio.destination);
+   body.start(now);body.stop(now+duration+.01);noise.start(now);noise.stop(now+.12);
   }catch(e){}
  }
  window.HIMSounds={play:play,preferences:prefs,save:save};
  document.addEventListener("click",function(e){
   const el=e.target&&e.target.closest?e.target.closest("button,a,[role=button],input[type=button],input[type=submit]"):null;
   if(!el||el.disabled||el.closest("[data-no-tap-sound]"))return;
-  let kind=el.getAttribute("data-sound");
-  if(!kind){
-   const s=((el.id||"")+" "+(el.className||"")+" "+(el.textContent||el.getAttribute("aria-label")||"")).toLowerCase();
-   if(/back|return|previous/.test(s))kind="back";
-   else if(/send|submit message/.test(s))kind="send";
-   else if(/favorite|favourite|bookmark/.test(s))kind="favorite";
-   else if(/switch|toggle/.test(s))kind="toggle";
-   else if(/success|save|done|confirm/.test(s))kind="success";
-   else if(/error|delete|remove|logout/.test(s))kind=/delete|remove/.test(s)?"delete":"error";
-   else if(/share|invite/.test(s))kind="share";
-   else if(/close|cancel/.test(s))kind="close";
-   else if(/profile/.test(s))kind="profile";
-   else if(/chat/.test(s))kind="chat";
-   else if(/theme/.test(s))kind="theme";
-   else if(/vip|premium/.test(s))kind="vip";
-   else if(/batch/.test(s))kind="batch";
-   else if(/book/.test(s))kind="book";
-   else if(/zone/.test(s))kind="zone";
-   else if(/open|access|navigate/.test(s))kind="open";
-   else kind=el.id||el.getAttribute("aria-label")||el.textContent.trim().slice(0,40)||"tap";
-  }
+  const kind=el.getAttribute("data-sound")||el.id||el.getAttribute("aria-label")||el.textContent.trim().slice(0,40)||"tap";
   play(kind);
  },{capture:true,passive:true});
-})();;
+})();;;
