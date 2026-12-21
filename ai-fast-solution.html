@@ -128,7 +128,9 @@ document.addEventListener("DOMContentLoaded",async function(){
      recognition.onerror&&recognition.onerror({error:detail.error});
     }
     recognition.onend&&recognition.onend();
-   });recognition.lang="hi-IN";recognition.continuous=false;recognition.interimResults=true;
+   });
+  }
+  recognition.lang="hi-IN";recognition.continuous=false;recognition.interimResults=true;
   recognition.onstart=()=>{listening=true;micBtn.classList.add("active");micBtn.textContent="⏹️";micBtn.title="Stop listening";const st=$("aiStatus");if(st)st.textContent="Listening… boliye";};
   recognition.onresult=e=>{let finalText="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part;}if(finalText)input.value=(input.value.trim()?input.value.trim()+" ":"")+finalText;else if(interim)input.placeholder=interim;};
   recognition.onerror=e=>{const st=$("aiStatus");if(st)st.textContent=e.error==="not-allowed"?"Microphone permission denied":"Voice input unavailable";if(typeof toast==="function"&&e.error!=="no-speech")toast("Mic error: "+e.error,"error");};
