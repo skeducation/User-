@@ -1,0 +1,57 @@
+name: HIM APP native Google picker test build
+
+on:
+  push:
+    branches:
+      - fix/himapp-native-google-picker
+    paths:
+      - 'native-android/**'
+      - 'signup.html'
+      - '.github/workflows/himapp-google-picker-test.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-google-picker-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Google picker test branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Install HIM APP launcher icon
+        run: |
+          mkdir -p native-android/app/src/main/res/drawable-nodpi
+          cp icons/him-app-icon.webp native-android/app/src/main/res/drawable-nodpi/him_app_icon.webp
+
+      - name: Build debug APK
+        working-directory: native-android
+        run: gradle --no-daemon assembleDebug
+
+      - name: Verify APK
+        run: test -s native-android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish isolated test prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="himapp-google-picker-test-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" native-android/app/build/outputs/apk/debug/app-debug.apk#HIM-APP-google-picker-test.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "HIM APP Google account picker test ${GITHUB_RUN_NUMBER}" \
+            --notes "Isolated test build for native Google account selection in HIM APP. Not a production APK."
