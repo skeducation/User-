@@ -57,8 +57,9 @@ $("gBtn").onclick=async()=>{
   // In the HIM Android app, move Google signup to Chrome so Google OAuth runs in a full browser.
   // Chrome then loads this same dedicated signup page and executes the normal Firebase flow below.
   try{
-    const ua=navigator.userAgent||"";
-    if(ua.indexOf("HIMAPPWebView/1.0")!==-1&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
+    // The installed legacy WebView exposes HIMNative; do not depend on a custom
+    // user-agent string because older installed APKs do not set one.
+    if(window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
       $("gBtn").disabled=true;
       window.HIMNative.openExternalUrl("https://himapps000122.vercel.app/signup.html?googleSignup=1");
       return;
