@@ -32,29 +32,8 @@ export default async function proxy(request) {
   // Maintenance page and its own password/status endpoint must remain reachable.
   if (path === '/maintenance.html' || path === '/api/maintenance') return next();
 
-  try {
-    const maintenance = await dbGet('settings/maintenance');
-    const enabled = maintenance?.enabled === true || maintenance?.enabled === 'true';
-
-    // Normal traffic must pass immediately when Admin has not enabled maintenance.
-    // Only validate the private session when maintenance is explicitly enabled.
-    if (!enabled) return next();
-    const admin = await hasMaintenanceSession(request);
-
-    if (!admin) {
-      if (path.startsWith('/api/')) {
-        return new Response(JSON.stringify({ ok: false, error: 'maintenance' }), {
-          status: 503,
-          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
-        });
-      }
-      return Response.redirect(new URL('/maintenance.html', url), 307);
-    }
-    return next();
-  } catch (error) {
-    console.error('HIM maintenance gate could not verify state:', error?.message || error);
-    // A temporary Firebase read failure is not proof that maintenance is enabled.
-    // Continue; protected API routes still enforce their own authentication.
-    return next();
-  }
-}
+  // TEMPORARY RECOVERY: do not redirect the whole app based on the
+  // stale/incorrect maintenance flag. The Admin setting is not confirmed ON.
+  // Keep maintenance status/login endpoints reachable while the Firebase
+  // project setting is audited. This does not bypass user/community auth.
+  return next();}
