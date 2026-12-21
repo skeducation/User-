@@ -101,8 +101,11 @@ document.addEventListener("DOMContentLoaded",function(){
       const c=err&&err.code||"";
       const msg=c==="auth/unauthorized-continue-uri"||c==="auth/unauthorized-domain"
         ?"Firebase setup is incomplete. The HIM APP domain must be authorized for email-link sign-in."
-        :(await authFailMsgAsync(err))||"Could not send the link. Please try again.";
-      toast("❌ "+msg,"error",9000);$("emailStatus").textContent=msg;
+        :((await authFailMsgAsync(err))||"Could not send the link. Please try again.");
+      const detail=[c,err&&err.message].filter(Boolean).join(" — ");
+      const visibleMsg=detail?msg+" (Error: "+detail+")":msg;
+      console.error("HIM APP email-link send failed:",c,err&&err.message);
+      toast("❌ "+visibleMsg,"error",12000);$("emailStatus").textContent=visibleMsg;
     }finally{btn.disabled=false;btn.textContent="Send a confirmation link on your Gmail"}
   });
 
