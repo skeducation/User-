@@ -1274,10 +1274,16 @@ document.addEventListener("DOMContentLoaded",function(){
   // Start the authenticated reminder check as soon as the token is ready,
   // while social links are still loading. This overlaps network work instead
   // of waiting for both requests sequentially before checking progress.
-  const communityLinksPromise=Promise.resolve().then(()=>window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null);
+  // Resolve Firebase auth once and share that exact token between the
+  // reminder check and social-links request. Previously HIMData.socialLinks()
+  // called himToken() independently, creating duplicate auth work at startup.
   Promise.resolve().then(()=>window.himToken?window.himToken():"").then(async tok=>{
     communityAuthToken=tok||"";
+    if(!communityAuthToken)throw new Error("login_required");
+    const authHeaders={Authorization:"Bearer "+communityAuthToken};
     const initialProgressPromise=authFetch("/api/data?p=joinReminder");
+    const communityLinksPromise=fetch("/api/data?p=socialLinks",{headers:authHeaders,cache:"no-store"})
+      .then(r=>{if(!r.ok)throw new Error("social_links_http_"+r.status);return r.json();});
     const savedBypass=sessionStorage.getItem(bypassKey);
     if(savedBypass){
       try{const check=await fetch("/api/data?p=communityBypassCheck",{headers:{Authorization:"Bearer "+tok,"X-HIM-Community-Bypass":savedBypass},cache:"no-store"});const cj=await check.json().catch(()=>({}));if(cj.valid){showGate(false);releasePending();return;}sessionStorage.removeItem(bypassKey);}
