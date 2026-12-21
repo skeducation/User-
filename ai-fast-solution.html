@@ -95,7 +95,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  let microphoneGranted=false;try{microphoneGranted=localStorage.getItem("himAiMicAllowed")==="1";}catch(e){}
  const nativeSpeech=!!(window.HIMNative&&typeof window.HIMNative.startSpeechRecognition==="function");
  const NativeSpeechRecognition=nativeSpeech?function(){this.start=()=>{if(this.onstart)this.onstart();window.HIMNative.startSpeechRecognition();};this.stop=()=>{};}:null;
- const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition||NativeSpeechRecognition;
+ const SpeechRecognition=nativeSpeech?NativeSpeechRecognition:(window.SpeechRecognition||window.webkitSpeechRecognition);
  const SpeechUtterance=window.SpeechSynthesisUtterance||window.webkitSpeechSynthesisUtterance;
  const canSpeak=!!((window.speechSynthesis&&SpeechUtterance)||(window.HIMNative&&typeof window.HIMNative.speakText==="function"));
  let recognition=null,listening=false,autoSpeak=false,lastSpokenId="";
