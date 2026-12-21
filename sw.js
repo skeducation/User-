@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v69-fast-cache";
+const CACHE = "him-app-v70-network-html-cache";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "maintenance.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "ai-fast-solution.html", "test-series.html", "test-play.html", "access-choice.html", "vip-access.html", "ts.js", "quiz-parser.js",
   "style.css", "silky-theme.css", "data.js", "him.js", "nav.js", "theme-picker.js", "manifest.json",
@@ -56,18 +56,18 @@ self.addEventListener("fetch", event => {
   }
 
   if (isHTML) {
-    // Fast navigation: return a cached page immediately and refresh it in the
-    // background. Auth-sensitive/live routes are handled above.
-    const refresh=caches.open(CACHE).then(cache=>fetch(req).then(r=>{
-      if(r&&r.status===200) cache.put(req,r.clone());
-      return r;
-    }).catch(()=>null));
-    event.waitUntil(refresh);
+    // Always prefer the current production HTML. Use cached HTML only when
+    // the device is offline or the network request fails; this prevents old
+    // signup/login pages from masking a newly deployed authentication flow.
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE);
-      const cached=await cache.match(req);
-      if(cached)return cached;
-      return (await refresh)||offlinePage();
+      try {
+        const response=await fetch(req,{cache:"no-store"});
+        if(response&&response.status===200) await cache.put(req,response.clone());
+        return response;
+      } catch(error) {
+        return (await cache.match(req)) || offlinePage();
+      }
     })());
     return;
   }
