@@ -1197,9 +1197,9 @@ document.addEventListener("DOMContentLoaded",function(){
       window.location.replace("/");
     }catch(e){logoutBtn.disabled=false;status.textContent="Logout nahi hua. Dobara try karein."}
   });
-  async function refreshProgress(){
+  async function refreshProgress(prefetchedResponse){
     const requestSeq=++progressRequestSeq;
-    const r=await authFetch("/api/data?p=joinReminder"),j=await r.json().catch(()=>({}));
+    const r=await (prefetchedResponse||authFetch("/api/data?p=joinReminder")),j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error("progress_load_failed");
     const nextVersion=Math.max(0,Number(j.version)||0);
     // Ignore responses from requests that started earlier or belong to an older round.
@@ -1271,19 +1271,20 @@ document.addEventListener("DOMContentLoaded",function(){
       update();
     }
   });
-  // Load settings and auth once in parallel; reuse the same auth token for
-  // the first progress request and subsequent reminder checks.
-  Promise.all([
-    Promise.resolve().then(()=>window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null),
-    Promise.resolve().then(()=>window.himToken?window.himToken():"")
-  ]).then(async ([value,tok])=>{
-    links=value||{};
+  // Start the authenticated reminder check as soon as the token is ready,
+  // while social links are still loading. This overlaps network work instead
+  // of waiting for both requests sequentially before checking progress.
+  const communityLinksPromise=Promise.resolve().then(()=>window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null);
+  Promise.resolve().then(()=>window.himToken?window.himToken():"").then(async tok=>{
     communityAuthToken=tok||"";
+    const initialProgressPromise=authFetch("/api/data?p=joinReminder");
     const savedBypass=sessionStorage.getItem(bypassKey);
     if(savedBypass){
       try{const check=await fetch("/api/data?p=communityBypassCheck",{headers:{Authorization:"Bearer "+tok,"X-HIM-Community-Bypass":savedBypass},cache:"no-store"});const cj=await check.json().catch(()=>({}));if(cj.valid){showGate(false);releasePending();return;}sessionStorage.removeItem(bypassKey);}
       catch(e){sessionStorage.removeItem(bypassKey);}
-    }telegramRequired=links.telegramRequired===true;
+    }
+    links=await communityLinksPromise||{};
+    telegramRequired=links.telegramRequired===true;
     if(telegramRequired)prepareBotVerification(false).catch(()=>{});
     names=telegramRequired?["telegram","youtube","whatsapp"]:["youtube","whatsapp"];
     const telegramCard=gate.querySelector('.join-step[data-platform="telegram"]');if(telegramCard)telegramCard.style.display=telegramRequired?"":"none";const gateNote=gate.querySelector(".join-note");if(gateNote)gateNote.textContent=telegramRequired?"Har channel ko Follow / Join / Subscribe karein. Telegram membership bot se verify hoti hai.":"YouTube aur WhatsApp channels par Follow / Join / Subscribe karein.";
@@ -1294,9 +1295,8 @@ document.addEventListener("DOMContentLoaded",function(){
       showGate(true);releasePending();return;
     }
     try{
-      await refreshProgress();
+      await refreshProgress(initialProgressPromise);
       const allRequiredDone=names.every(p=>done[p])&&(!telegramRequired||telegramVerified);
-      // Never unlock protected content while any required community step is incomplete.
       const shouldShow=reminderVersion>0&&(dismissedVersion!==reminderVersion||!allRequiredDone);
       showGate(shouldShow);
       if(shouldShow&&allRequiredDone)update();
@@ -1305,10 +1305,6 @@ document.addEventListener("DOMContentLoaded",function(){
       status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Progress load nahi hua. Internet check karke dobara try karein.";
       showGate(true);releasePending();
     }
-    // If the app is already open when Admin sends a reminder, pick up the new
-    // reminder version and reopen the gate without requiring a manual refresh.
-    // Check for new Admin reminders less frequently and never poll in a
-    // background tab. This avoids repeated authenticated requests while hidden.
     let reminderPollBusy=false;
     setInterval(async()=>{
       if(document.visibilityState==="hidden"||reminderPollBusy)return;
