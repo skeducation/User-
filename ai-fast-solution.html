@@ -86,8 +86,8 @@ body .app>.topbar{flex:0 0 auto}
  window.jumpToChatComposer=function(id){const input=document.getElementById(id);if(!input)return;input.scrollIntoView({behavior:"smooth",block:"center"});try{input.focus({preventScroll:true})}catch(e){input.focus()} };
 document.addEventListener("DOMContentLoaded",async function(){
  if(typeof requireApp==="function"&&!requireApp())return;
- try{await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,12000))]);}catch(e){}
- if(!himAuth||!himAuth.currentUser){document.getElementById("aiMessages").innerHTML='<div class="empty">Login session is still connecting. Please reload once.</div>';return;}
+ try{if(!(himAuth&&himAuth.currentUser))await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,3500))]);}catch(e){}
+ if(!himAuth||!himAuth.currentUser){document.getElementById("aiMessages").innerHTML='<div class="empty">Login session is connecting. Please wait a moment…</div>';const st=document.getElementById("aiStatus");if(st)st.textContent="Connecting…";if(himAuth&&himAuth.onAuthStateChanged){let stop=himAuth.onAuthStateChanged(user=>{if(user){stop&&stop();location.reload();}});}return;}
  const $=id=>document.getElementById(id),box=$("aiMessages"),input=$("aiText"),sendBtn=$("aiSend");
  const micBtn=$("aiMicBtn"),voiceToggle=$("aiVoiceToggle");
  const micPermissionDialog=$("aiMicPermission"),micAllow=$("aiMicAllow"),micCancel=$("aiMicCancel");
