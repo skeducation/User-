@@ -1,4 +1,4 @@
-# Isolated build workflow; does not publish or replace the public APK.
+# Isolated test build; publishes a separate prerelease and never replaces the public APK.
 name: HIM APP voice test build
 
 on:
@@ -11,7 +11,7 @@ on:
       - '.github/workflows/himapp-voice-test.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-test-apk:
@@ -45,10 +45,14 @@ jobs:
       - name: Verify APK exists
         run: test -s native-android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload test APK as workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: him-app-voice-test-apk
-          path: native-android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
+      - name: Publish separate test prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="himapp-voice-test-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" native-android/app/build/outputs/apk/debug/app-debug.apk#HIM-APP-voice-test.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "HIM APP voice test build $GITHUB_RUN_NUMBER" \
+            --notes "Isolated microphone and Hindi text-to-speech test build. This is not the production APK and does not replace the latest public release."
