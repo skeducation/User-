@@ -93,13 +93,19 @@ document.addEventListener("DOMContentLoaded",async function(){
  const micBtn=$("aiMicBtn"),voiceToggle=$("aiVoiceToggle");
  const micPermissionDialog=$("aiMicPermission"),micAllow=$("aiMicAllow"),micCancel=$("aiMicCancel");
  let microphoneGranted=false;try{microphoneGranted=localStorage.getItem("himAiMicAllowed")==="1";}catch(e){}
- const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const nativeSpeech=!!(window.HIMNative&&typeof window.HIMNative.startSpeechRecognition==="function");
+ const NativeSpeechRecognition=nativeSpeech?function(){this.start=()=>{if(this.onstart)this.onstart();window.HIMNative.startSpeechRecognition();};this.stop=()=>{};}:null;
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition||NativeSpeechRecognition;
  const SpeechUtterance=window.SpeechSynthesisUtterance||window.webkitSpeechSynthesisUtterance;
- const canSpeak=!!(window.speechSynthesis&&SpeechUtterance);
+ const canSpeak=!!((window.speechSynthesis&&SpeechUtterance)||(window.HIMNative&&typeof window.HIMNative.speakText==="function"));
  let recognition=null,listening=false,autoSpeak=false,lastSpokenId="";
  function speakText(text,id){
-  if(!canSpeak){if(typeof toast==="function")toast("Is app browser mein text-to-speech available nahi hai. HIM APP ko Chrome mein kholkar try karein.","error");return;}
+  if(!canSpeak){if(typeof toast==="function")toast("Text-to-speech is not available on this device.","error");return;}
   const clean=String(text||"").trim();if(!clean)return;
+  if(window.HIMNative&&typeof window.HIMNative.speakText==="function"){
+   try{window.HIMNative.speakText(clean.slice(0,3500),/[\\u0900-\\u097F]/.test(clean)?"hi-IN":"en-IN");lastSpokenId=String(id||"");return;}
+   catch(error){if(typeof toast==="function")toast("Speaker playback start nahi hua.","error");return;}
+  }
   window.speechSynthesis.cancel();
   const utterance=new SpeechUtterance(clean.slice(0,3500));
   utterance.lang=/[\\u0900-\\u097F]/.test(clean)?"hi-IN":"en-IN";
@@ -110,12 +116,31 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
  if(!SpeechRecognition){micBtn.disabled=true;micBtn.title="Speech input is not supported in this browser";}
  else{
-  recognition=new SpeechRecognition();recognition.lang="hi-IN";recognition.continuous=false;recognition.interimResults=true;
+  recognition=new SpeechRecognition();
+  if(nativeSpeech){
+   window.addEventListener("him-native-speech-result",event=>{
+    const detail=event.detail||{};
+    if(!recognition)return;
+    if(detail.text){
+     const result=Object.assign([{transcript:detail.text}],{isFinal:true});
+     recognition.onresult&&recognition.onresult({resultIndex:0,results:[result]});
+    }else if(detail.error&&detail.error!=="no-speech"){
+     recognition.onerror&&recognition.onerror({error:detail.error});
+    }
+    recognition.onend&&recognition.onend();
+   });recognition.lang="hi-IN";recognition.continuous=false;recognition.interimResults=true;
   recognition.onstart=()=>{listening=true;micBtn.classList.add("active");micBtn.textContent="⏹️";micBtn.title="Stop listening";const st=$("aiStatus");if(st)st.textContent="Listening… boliye";};
   recognition.onresult=e=>{let finalText="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part;}if(finalText)input.value=(input.value.trim()?input.value.trim()+" ":"")+finalText;else if(interim)input.placeholder=interim;};
   recognition.onerror=e=>{const st=$("aiStatus");if(st)st.textContent=e.error==="not-allowed"?"Microphone permission denied":"Voice input unavailable";if(typeof toast==="function"&&e.error!=="no-speech")toast("Mic error: "+e.error,"error");};
   recognition.onend=()=>{listening=false;micBtn.classList.remove("active");micBtn.textContent="🎙️";micBtn.title="Speak your question";input.placeholder="Ask anything or describe an image…";const st=$("aiStatus");if(st&&st.textContent==="Listening… boliye")st.textContent="Ready for your question";};
   async function startMicCapture(){
+   if(nativeSpeech){
+    micBtn.disabled=true;
+    try{recognition.start();microphoneGranted=true;}
+    catch(error){if(typeof toast==="function")toast("Voice input start nahi hua.","error");}
+    finally{micBtn.disabled=false;}
+    return;
+   }
    if(!window.isSecureContext){if(typeof toast==="function")toast("Mic ke liye secure HTTPS page zaroori hai.","error");return;}
    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){if(typeof toast==="function")toast("Is app browser mein microphone permission API available nahi hai.","error");return;}
    micBtn.disabled=true;
@@ -138,7 +163,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   micAllow.onclick=()=>{micPermissionDialog.hidden=true;startMicCapture();};
   micCancel.onclick=()=>{micPermissionDialog.hidden=true;};
  }
- voiceToggle.onclick=()=>{autoSpeak=!autoSpeak;voiceToggle.textContent=autoSpeak?"🔊":"🔇";voiceToggle.classList.toggle("active",autoSpeak);voiceToggle.title="Auto-speak AI replies: "+(autoSpeak?"on":"off");voiceToggle.setAttribute("aria-label","Auto-speak AI replies "+(autoSpeak?"on":"off"));if(!autoSpeak&&window.speechSynthesis)window.speechSynthesis.cancel();};
+ voiceToggle.onclick=()=>{autoSpeak=!autoSpeak;voiceToggle.textContent=autoSpeak?"🔊":"🔇";voiceToggle.classList.toggle("active",autoSpeak);voiceToggle.title="Auto-speak AI replies: "+(autoSpeak?"on":"off");voiceToggle.setAttribute("aria-label","Auto-speak AI replies "+(autoSpeak?"on":"off"));if(!autoSpeak){if(window.speechSynthesis)window.speechSynthesis.cancel();if(window.HIMNative&&window.HIMNative.stopSpeaking)window.HIMNative.stopSpeaking();}};
  $("aiJumpBottom").onclick=e=>{e.preventDefault();e.stopPropagation();const go=()=>{box.scrollTo({top:box.scrollHeight,behavior:"smooth"});box.scrollTop=box.scrollHeight;};go();requestAnimationFrame(go);setTimeout(go,180);};
  $("aiClearAllBtn").addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();const button=$("aiClearAllBtn");if(button.disabled)return;if(!Object.keys(rows).length){if(typeof toast==="function")toast("Chat pehle se khaali hai.");return;}button.disabled=true;try{await request("ai-fast-clear","");rows={};render();box.scrollTop=0;if(typeof toast==="function")toast("AI chat clear ho gayi.");}catch(error){if(typeof toast==="function")toast(error.message||"Chat clear nahi hui","error");}finally{button.disabled=false;}});
  const escapeText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
@@ -325,7 +350,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   }
  }
  generateBtn.onclick=generateImage;
- window.addEventListener("beforeunload",()=>{try{recognition&&recognition.stop();if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}});
+ window.addEventListener("beforeunload",()=>{try{recognition&&recognition.stop();if(window.speechSynthesis)window.speechSynthesis.cancel();if(window.HIMNative&&window.HIMNative.stopSpeaking)window.HIMNative.stopSpeaking();}catch(e){}});
  sendBtn.onclick=send;
  input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
  try{await loadHistory();}catch(e){box.innerHTML='<div class="empty">AI chat could not load. Please try again.</div>';if(typeof toast==="function")toast(e.message||"AI chat could not load","error");}
