@@ -21,7 +21,7 @@ export default async function handler(req, res) {
   if (!u) return res.status(401).json({ ok: false, error: 'login_required' });
   // Every new HIM APP account must have a verified email and a password
   // credential. The account email is taken only from the verified Firebase token.
-  if (!u.email || !u.providers.includes('password')) return res.status(403).json({ ok: false, error: 'password_required' });
+  if (!u.email || !u.providers.includes('google.com')) return res.status(403).json({ ok: false, error: 'google_signin_required' });
   if (u.emailVerified !== true) return res.status(403).json({ ok: false, error: 'email_not_verified' });
   let b = req.body;
   try { if (typeof b === 'string') b = JSON.parse(b || '{}'); } catch (e) { b = {}; }
