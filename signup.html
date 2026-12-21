@@ -53,19 +53,41 @@ async function afterGoogle(u){
 }
 const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
 
-$("gBtn").onclick=async()=>{
-  // In the HIM Android app, move Google signup to Chrome so Google OAuth runs in a full browser.
-  // Chrome then loads this same dedicated signup page and executes the normal Firebase flow below.
+const isNativeHimApp = /HIMAPPWebView\/1\.0/.test(navigator.userAgent||"")
+  && window.HIMNative && typeof window.HIMNative.startGoogleSignIn === "function";
+
+window.addEventListener("himapp:google-signin", async event => {
+  const detail=event.detail||{};
+  const b=$("gBtn");
   try{
-    const ua=navigator.userAgent||"";
-    if(ua.indexOf("HIMAPPWebView/1.0")!==-1&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
-      $("gBtn").disabled=true;
-      window.HIMNative.openExternalUrl("https://himapps000122.vercel.app/signup.html?googleSignup=1");
-      return;
-    }
-  }catch(nativeOpenError){console.warn("Could not open signup in Chrome:",nativeOpenError)}
+    if(!detail.idToken) throw new Error("Google did not provide a verified sign-in token.");
+    if(!await waitAuth()) throw new Error("Could not connect to the account service. Check internet and try again.");
+    const credential=firebase.auth.GoogleAuthProvider.credential(detail.idToken);
+    const result=await himAuth.signInWithCredential(credential);
+    await afterGoogle(result.user);
+  }catch(err){
+    const code=err&&err.code||"";
+    toast(code==="auth/account-exists-with-different-credential"
+      ?"❌ This Gmail is already linked to another sign-in method. Please login."
+      :(err&&err.message||"❌ Google sign-in failed. Please try again."),"error");
+  }finally{b.disabled=false}
+});
+
+window.addEventListener("himapp:google-signin-error", event => {
+  const b=$("gBtn");b.disabled=false;
+  const message=event.detail&&event.detail.message||"Google sign-in failed. Please try again.";
+  if(!/cancelled/i.test(message)) toast("❌ "+message,"error");
+});
+
+$("gBtn").onclick=async()=>{
+  const b=$("gBtn");
   if(!await waitAuth()){toast("⚠️ Could not connect. Check internet and reload.","error");return}
-  const b=$("gBtn");b.disabled=true;
+  b.disabled=true;
+  if(isNativeHimApp){
+    // Open Android's native Google account chooser. No browser or external URL is launched.
+    window.HIMNative.startGoogleSignIn();
+    return;
+  }
   try{
     const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});
     const r=await himAuth.signInWithPopup(prov);
@@ -74,12 +96,12 @@ $("gBtn").onclick=async()=>{
     if(err&&(err.code==="auth/popup-blocked"||err.code==="auth/operation-not-supported-in-this-environment")){
       try{const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:"select_account"});await himAuth.signInWithRedirect(prov);return}catch(e2){}
     }
-    if(!err||err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request")toast("❌ Google sign-in failed"+(err&&err.code?" ("+err.code.replace("auth/","")+")":"")+". Try again.","error");
+    if(!err||err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request")
+      toast("❌ Google sign-in failed"+(err&&err.code?" ("+err.code.replace("auth/","")+")":"")+". Try again.","error");
   }finally{b.disabled=false}
 };
-// coming back from a redirect-style Google sign-in
-waitAuth().then(async ok=>{if(!ok)return;try{const r=await himAuth.getRedirectResult();if(r&&r.user)await afterGoogle(r.user)}catch(e){}});
-
+// Browser-only redirect fallback. Android uses the native account chooser above.
+waitAuth().then(async ok=>{if(!ok||isNativeHimApp)return;try{const r=await himAuth.getRedirectResult();if(r&&r.user)await afterGoogle(r.user)}catch(e){}});
 $("otherAcc").onclick=async e=>{e.preventDefault();try{await himAuth.signOut()}catch(x){}showGoogle()};
 
 $("signupForm").addEventListener("submit",async e=>{
