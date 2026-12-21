@@ -131,14 +131,16 @@ document.addEventListener("DOMContentLoaded",async function(){
   const missing=ids.filter(id=>!Object.prototype.hasOwnProperty.call(publicProfiles,id)&&!profileLoads.has(id));
   if(!missing.length)return;
   const jobs=missing.map(id=>{
-   const task=testDb.ref("public_profiles/"+id).once("value").then(snap=>{const value=snap.val();if(value)publicProfiles[id]=value;}).catch(()=>{}).finally(()=>profileLoads.delete(id));
+   const task=testDb.ref("public_profiles/"+id).once("value").then(snap=>{publicProfiles[id]=snap.val()||{};}).catch(()=>{publicProfiles[id]={};}).finally(()=>profileLoads.delete(id));
    profileLoads.set(id,task);return task;
   });
-  Promise.all(jobs).then(()=>{
+  // Keep Firebase fan-out bounded on low-memory phones.
+  (async()=>{
+   for(let i=0;i<jobs.length;i+=6)await Promise.all(jobs.slice(i,i+6));
    if(profileRenderQueued)return;
    profileRenderQueued=true;
    requestAnimationFrame(()=>{profileRenderQueued=false;renderData()});
-  });
+  })();
  }
 
  const recent=messages.orderByChild("timestamp").limitToLast(100);
