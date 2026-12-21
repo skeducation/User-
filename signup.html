@@ -34,7 +34,10 @@ themeInit();
 const themeBtn=document.getElementById("themeBtn");
 function syncTheme(){themeBtn.textContent=document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}
 syncTheme();themeBtn.onclick=()=>{toggleTheme();syncTheme()};
-if(isLoggedIn()) location.replace("index.html");
+const googleSignupMode=new URLSearchParams(location.search).get("googleSignup")==="1";
+// Chrome may already have a HIM APP session. Do not redirect away from the
+// dedicated Google OAuth callback page before Firebase can open the account chooser.
+if(isLoggedIn()&&!googleSignupMode) location.replace("index.html");
 const $=id=>document.getElementById(id);
 const eye=$("pwEye"),pi=$("suPassword");
 eye.innerHTML=icon("eye",18);eye.onclick=()=>{const h=pi.type==="password";pi.type=h?"text":"password";eye.innerHTML=icon(h?"eyeoff":"eye",18)};
