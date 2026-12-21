@@ -18,15 +18,25 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.ApiException;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://himapps000122.vercel.app/";
     private static final String PREFS = "him_native_push";
     private WebView webView;
+    private static final int GOOGLE_SIGN_IN_REQUEST = 7102;
+    private GoogleSignInClient googleSignInClient;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         createNotificationChannel();
+        GoogleSignInOptions opts = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).requestEmail().requestIdToken(getString(R.string.default_web_client_id)).build();
+        googleSignInClient = GoogleSignIn.getClient(this, opts);
         requestNotificationPermission();
         webView = new WebView(this);
         // Register the native bridge before the first page starts loading so JavaScript
@@ -88,6 +98,12 @@ public class MainActivity extends Activity {
         webView.evaluateJavascript(js, null);
     }
 
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if(requestCode==GOOGLE_SIGN_IN_REQUEST){try{GoogleSignInAccount a=GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException.class);if(a==null||a.getIdToken()==null)throw new Exception("Google ID token missing");sendGoogleResult(a.getIdToken(),null);}catch(Exception e){sendGoogleResult(null,e.getMessage()==null?"Google sign-in failed or cancelled.":e.getMessage());}}
+    }
+    private void sendGoogleResult(String token,String error){if(webView==null)return;String t=token==null?"null":JSONObject.quote(token),e=error==null?"null":JSONObject.quote(error);webView.post(()->webView.evaluateJavascript("window.himGoogleNativeResult&&window.himGoogleNativeResult("+t+","+e+");",null));}
+
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel("him_app_alerts", "HIM APP notifications", NotificationManager.IMPORTANCE_HIGH);
@@ -117,6 +133,7 @@ public class MainActivity extends Activity {
     }
 
     private class NativeBridge {
+        @JavascriptInterface public void startGoogleSignIn(){runOnUiThread(()->{try{startActivityForResult(googleSignInClient.getSignInIntent(),GOOGLE_SIGN_IN_REQUEST);}catch(Exception e){sendGoogleResult(null,"Could not open Google account chooser.");}});}
         @JavascriptInterface public void onFirebaseIdToken(String token) {
             if (token == null || token.length() < 100 || token.length() > 5000) return;
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("id_token", token).apply();
