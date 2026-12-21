@@ -25,11 +25,18 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.ApiException;
 
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://himapps000122.vercel.app/";
     private static final String PREFS = "him_native_push";
-    private static final int WEB_AUDIO_PERMISSION = 7101, NATIVE_SPEECH_REQUEST = 7102;
+    private static final int WEB_AUDIO_PERMISSION = 7101, NATIVE_SPEECH_REQUEST = 7102, GOOGLE_SIGN_IN_REQUEST = 7103;
+    private static final String GOOGLE_WEB_CLIENT_ID = "709583427121-rkucf4cbr5rmn6bhb11pou45ivn6aj9d.apps.googleusercontent.com";
+    private GoogleSignInClient googleSignInClient;
     private WebView webView;
     private PermissionRequest pendingWebPermission;
     private final ArrayList<String> pendingRuntimePermissions = new ArrayList<>();
@@ -40,6 +47,9 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         createNotificationChannel();
         requestNotificationPermission();
+        GoogleSignInOptions googleOptions = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestEmail().requestProfile().requestIdToken(GOOGLE_WEB_CLIENT_ID).build();
+        googleSignInClient = GoogleSignIn.getClient(this, googleOptions);
         textToSpeech = new TextToSpeech(this, status -> {
             ttsReady = status == TextToSpeech.SUCCESS;
             if (ttsReady) textToSpeech.setLanguage(new Locale("hi", "IN"));
@@ -166,6 +176,9 @@ public class MainActivity extends Activity {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("id_token", token).apply();
             HimFirebaseMessagingService.syncToken(MainActivity.this);
         }
+        @JavascriptInterface public void startGoogleSignIn() {
+            runOnUiThread(() -> launchNativeGooglePicker());
+        }
         @JavascriptInterface public void speakText(String text, String language) {
             if (text == null || text.trim().isEmpty() || text.length() > 12000) return;
             runOnUiThread(() -> {
@@ -207,6 +220,42 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean isTrustedSignupPage() {
+        try {
+            if (webView == null || webView.getUrl() == null) return false;
+            Uri uri = Uri.parse(webView.getUrl());
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && "himapps000122.vercel.app".equalsIgnoreCase(uri.getHost())
+                    && "/signup.html".equals(uri.getPath());
+        } catch (Exception ignored) { return false; }
+    }
+
+    private void launchNativeGooglePicker() {
+        if (!isTrustedSignupPage() || googleSignInClient == null) {
+            dispatchGoogleSignInError("HIM APP Google sign-in is unavailable on this page.");
+            return;
+        }
+        googleSignInClient.signOut().addOnCompleteListener(this, task -> {
+            try { startActivityForResult(googleSignInClient.getSignInIntent(), GOOGLE_SIGN_IN_REQUEST); }
+            catch (Exception error) { dispatchGoogleSignInError("Could not open the Google account chooser."); }
+        });
+    }
+
+    private void dispatchGoogleSignInEvent(String idToken, String email, String displayName) {
+        if (webView == null || idToken == null || idToken.isEmpty()) return;
+        String js = "window.dispatchEvent(new CustomEvent('himapp:google-signin',{detail:{idToken:"
+                + JSONObject.quote(idToken) + ",email:" + JSONObject.quote(email == null ? "" : email)
+                + ",displayName:" + JSONObject.quote(displayName == null ? "" : displayName) + "}}));";
+        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
+    }
+
+    private void dispatchGoogleSignInError(String message) {
+        if (webView == null) return;
+        String js = "window.dispatchEvent(new CustomEvent('himapp:google-signin-error',{detail:{message:"
+                + JSONObject.quote(message == null ? "Google sign-in failed." : message) + "}}));";
+        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
+    }
+
     private String resolveLaunchUrl(Intent intent) {
         Uri data = intent.getData();
         String target = data == null ? intent.getStringExtra("url") : data.toString();
@@ -226,6 +275,26 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == GOOGLE_SIGN_IN_REQUEST) {
+            if (resultCode != RESULT_OK || data == null) {
+                dispatchGoogleSignInError("Google account selection was cancelled.");
+                return;
+            }
+            try {
+                GoogleSignInAccount account = GoogleSignIn.getSignedInAccountFromIntent(data)
+                        .getResult(ApiException.class);
+                if (account == null || account.getIdToken() == null || account.getIdToken().isEmpty()) {
+                    dispatchGoogleSignInError("Google did not return a sign-in token. Verify Android OAuth configuration.");
+                    return;
+                }
+                dispatchGoogleSignInEvent(account.getIdToken(), account.getEmail(), account.getDisplayName());
+            } catch (ApiException error) {
+                dispatchGoogleSignInError("Google sign-in failed (code " + error.getStatusCode() + "). Check app SHA-1 and OAuth configuration.");
+            } catch (Exception error) {
+                dispatchGoogleSignInError("Google sign-in could not be completed.");
+            }
+            return;
+        }
         if (requestCode == NATIVE_SPEECH_REQUEST) {
             String spoken = "";
             if (resultCode == RESULT_OK && data != null) {
