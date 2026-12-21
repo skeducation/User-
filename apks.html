@@ -1239,10 +1239,13 @@ document.addEventListener("DOMContentLoaded",function(){
       update();
     }
   });
-  // Fetch public community settings and the auth token together to avoid serial startup waits.
+  // Bound startup waits so the community gate never remains on "Checking..." forever.
+  function withTimeout(promise,ms,label){
+    return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+"_timeout")),ms))]);
+  }
   Promise.all([
-    Promise.resolve(window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null),
-    Promise.resolve(window.himToken?window.himToken():"")
+    withTimeout(Promise.resolve().then(()=>window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null),12000,"community_settings"),
+    withTimeout(Promise.resolve().then(()=>window.himToken?window.himToken():""),12000,"auth_token")
   ]).then(async ([value,tok])=>{
     links=value||{};
     const savedBypass=sessionStorage.getItem(bypassKey);
@@ -1295,7 +1298,7 @@ document.addEventListener("DOMContentLoaded",function(){
       }catch(e){}
       finally{reminderPollBusy=false;}
     },60000);
-  }).catch(e=>{console.warn("Community settings unavailable:",e);status.textContent="Community verification load nahi hua. Internet check karke retry karein.";showGate(true);releasePending();});
+  }).catch(e=>{console.warn("Community settings unavailable:",e);status.textContent=e&&e.message&&e.message.includes("_timeout")?"Community check time out ho gaya. Internet check karke page refresh karein.":"Community verification load nahi hua. Internet check karke retry karein.";showGate(true);releasePending();});
 });
 </script>
 
@@ -1303,7 +1306,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <style id="him-admin-banner-entry-style">
 .batches-banner{position:relative}
-.him-admin-banner-entry{position:absolute;right:5px;bottom:5px;z-index:8;width:20px;height:20px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:rgba(255,255,255,.12);font-size:7px;line-height:1;opacity:.12;cursor:pointer}
+.him-admin-banner-entry{position:absolute;right:5px;bottom:5px;z-index:8;width:24px;height:24px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(10,20,35,.12);color:rgba(255,255,255,.38);font-size:9px;line-height:1;opacity:.34;cursor:pointer}
 .him-admin-banner-entry:focus-visible{opacity:.9;outline:2px solid currentColor;outline-offset:2px}
 </style>
 <script id="him-admin-banner-entry">
