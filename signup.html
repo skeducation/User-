@@ -111,8 +111,10 @@ waitAuth().then(async ok=>{
   }catch(e){sessionStorage.removeItem("him_google_auto_started");console.warn("Google redirect result:",e)}
   if(directGoogle&&redirectUser){
     sessionStorage.removeItem("him_google_auto_started");
-    try{await finishAndroidGoogleSignup(redirectUser)}
-    catch(e){toast(e.message==="BLOCKED"?"🚫 Your account is blocked.":"❌ Google signup could not finish. Please try again.","error")}
+    // Keep the old APK compatible: finish Google OAuth in Chrome, then show
+    // the same Gmail-locked name/password form used by normal signup.
+    // The submit handler saves the account and returns to the installed app.
+    await afterGoogle(redirectUser);
     return;
   }
   if(directGoogle&&!himAuth.currentUser&&sessionStorage.getItem("him_google_auto_started")!=="1"){
