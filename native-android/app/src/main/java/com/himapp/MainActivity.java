@@ -250,10 +250,8 @@ public class MainActivity extends Activity {
                 host.equals("whatsapp.com") || host.endsWith(".whatsapp.com") ||
                 host.equals("wa.me") ||
                 host.equals("whatsapp.net") || host.endsWith(".whatsapp.net");
-        boolean dedicatedSignup = host.equals("himapps000122.vercel.app")
-                && path.equals("/signup.html")
-                && "1".equals(uri.getQueryParameter("googleSignup"));
-        return socialHost || path.endsWith(".txt") || dedicatedSignup;
+        // Google signup must remain inside the HIM APP WebView.
+        return socialHost || path.endsWith(".txt");
     }
 
     private boolean isPdfUrl(Uri uri) {
