@@ -1016,6 +1016,7 @@ document.addEventListener("DOMContentLoaded",function(){
   const liquid=document.getElementById("himJoinLiquid"),confirmBtn=document.getElementById("himJoinConfirm"),verifyBtn=document.getElementById("himTelegramVerify");
   let names=["telegram","youtube","whatsapp"];const done={telegram:false,youtube:false,whatsapp:false},started={},timers={};
   let links={},telegramRequired=false,telegramVerified=false,busy=false,progressReady=false,telegramPoll=null;
+  let preparedBotUrl="",preparedBotToken="",preparedBotExpiresAt=0,botPreparePromise=null,botRefreshTimer=null;
   let reminderVersion=0,dismissedVersion=null,progressRequestSeq=0;
   const byId=id=>document.getElementById(id);
   const bypassKey="him_community_admin_session";
@@ -1094,26 +1095,45 @@ document.addEventListener("DOMContentLoaded",function(){
     else if(n===names.length)status.textContent="All "+names.length+" steps completed. Ab continue kar sakte hain.";
     else status.textContent=n+"/"+names.length+" steps completed. Baaki links bhi open karein.";
   }
+  async function prepareBotVerification(force){
+    if(!telegramRequired)return null;
+    if(!force&&preparedBotUrl&&preparedBotToken&&preparedBotExpiresAt>Date.now()+60000){
+      return {botUrl:preparedBotUrl,token:preparedBotToken,expiresAt:preparedBotExpiresAt};
+    }
+    if(botPreparePromise)return botPreparePromise;
+    botPreparePromise=(async()=>{
+      const r=await authFetch("/api/data?p=telegramStart",{});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.ok||!j.botUrl)throw new Error(j.error||"start_failed");
+      const token=new URL(j.botUrl).searchParams.get("start");
+      if(!token)throw new Error("bad_bot_link");
+      preparedBotUrl=j.botUrl;preparedBotToken=token;preparedBotExpiresAt=Number(j.expiresAt)||Date.now()+600000;
+      if(botRefreshTimer)clearTimeout(botRefreshTimer);
+      const refreshIn=Math.max(1000,preparedBotExpiresAt-Date.now()-120000);
+      botRefreshTimer=setTimeout(()=>{prepareBotVerification(true).catch(()=>{});},refreshIn);
+      return {botUrl:preparedBotUrl,token:preparedBotToken,expiresAt:preparedBotExpiresAt};
+    })().finally(()=>{botPreparePromise=null;});
+    return botPreparePromise;
+  }
   async function startBotVerification(){
     if(busy)return;
     busy=true;
     const inAndroidApp=!!(window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function");
     const tab=inAndroidApp?null:window.open("about:blank","_blank");
-    status.textContent="Telegram bot verification link ban raha hai…";
+    status.textContent="Telegram verification link ready kiya ja raha hai…";
     try{
-      const r=await authFetch("/api/data?p=telegramStart",{});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok||!j.ok||!j.botUrl)throw new Error(j.error||"start_failed");
-      const token=new URL(j.botUrl).searchParams.get("start");
+      const prepared=await prepareBotVerification(false);
+      if(!prepared)throw new Error("telegram_not_required");
       if(inAndroidApp){
-        window.HIMNative.openExternalUrl(j.botUrl);
+        window.HIMNative.openExternalUrl(prepared.botUrl);
       }else if(tab){
-        tab.location.href=j.botUrl;
+        tab.location.href=prepared.botUrl;
       }else{
-        window.location.href=j.botUrl;
+        window.location.href=prepared.botUrl;
       }
       status.textContent="Bot par Start dabayein. Verification complete hote hi page unlock ho jayega.";
       if(telegramPoll)clearInterval(telegramPoll);
+      const token=prepared.token;
       telegramPoll=setInterval(async()=>{
         try{
           const q=await authFetch("/api/data?p=telegramStatus&token="+encodeURIComponent(token));
@@ -1121,15 +1141,17 @@ document.addEventListener("DOMContentLoaded",function(){
           if(result.verified){
             clearInterval(telegramPoll);telegramPoll=null;telegramVerified=true;
             status.textContent="Telegram membership verified ✓";update();
-            /* Keep the gate open until the user explicitly confirms. */
           }else if(q.status===410){
-            clearInterval(telegramPoll);telegramPoll=null;status.textContent="Verification link expire ho gaya. Dobara verify karein.";
+            clearInterval(telegramPoll);telegramPoll=null;
+            preparedBotUrl="";preparedBotToken="";preparedBotExpiresAt=0;
+            status.textContent="Verification link expire ho gaya. Naya ready link banaya ja raha hai.";
+            prepareBotVerification(true).catch(()=>{});
           }
         }catch(e){}
       },2500);
     }catch(e){
       if(tab)tab.close();
-      status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Telegram bot verification start nahi hui. Dobara try karein.";
+      status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Telegram bot verification link ready nahi hua. Internet check karke retry karein.";
     }finally{busy=false;}
   }
   verifyBtn.addEventListener("click",startBotVerification);
@@ -1257,6 +1279,7 @@ document.addEventListener("DOMContentLoaded",function(){
       try{const check=await fetch("/api/data?p=communityBypassCheck",{headers:{Authorization:"Bearer "+tok,"X-HIM-Community-Bypass":savedBypass},cache:"no-store"});const cj=await check.json().catch(()=>({}));if(cj.valid){showGate(false);releasePending();return;}sessionStorage.removeItem(bypassKey);}
       catch(e){sessionStorage.removeItem(bypassKey);}
     }telegramRequired=links.telegramRequired===true;
+    if(telegramRequired)prepareBotVerification(false).catch(()=>{});
     names=telegramRequired?["telegram","youtube","whatsapp"]:["youtube","whatsapp"];
     const telegramCard=gate.querySelector('.join-step[data-platform="telegram"]');if(telegramCard)telegramCard.style.display=telegramRequired?"":"none";const gateNote=gate.querySelector(".join-note");if(gateNote)gateNote.textContent=telegramRequired?"Har channel ko Follow / Join / Subscribe karein. Telegram membership bot se verify hoti hai.":"YouTube aur WhatsApp channels par Follow / Join / Subscribe karein.";
     const urls={telegram:links.telegram||"https://t.me/HIMAPPS",youtube:links.youtube||"",whatsapp:links.whatsapp||""};
