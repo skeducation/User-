@@ -120,7 +120,7 @@
 <section class="pf-card" id="vipProfileCard"><h3 class="pf-h">👑 My VIP Access</h3><div id="myVipAccessList"><p class="pf-p">VIP access load ho raha hai…</p></div></section>
 <section class="pf-card"><h3 class="pf-h">Settings</h3>
   <button type="button" class="pf-row pf-btn" id="themeSelectBtn"><div class="pf-ic" id="icTheme"></div><div class="pf-t"><b>Theme</b><small id="currentThemeName">Choose your app theme</small></div><span class="pf-go">›</span></button>
-  <button type="button" class="pf-row pf-btn" id="shareBtn"><div class="pf-ic" id="icShare"></div><div class="pf-t"><b>Share HIM APP</b><small>Invite your friends</small></div><span class="pf-go">›</span></button>
+  <div class="pf-row" style="display:block"><div style="display:flex;align-items:center;gap:10px"><div class="pf-ic">🔊</div><div class="pf-t" style="flex:1"><b>Tap Sounds</b><small>Different sounds for app actions</small></div><label style="display:flex;align-items:center;gap:5px;font-size:12px"><input id="himSoundEnabled" type="checkbox" checked style="width:auto"> ON</label></div><div style="display:flex;gap:9px;margin-top:12px;align-items:center"><select id="himSoundStyle" aria-label="Tap sound style" style="flex:1;min-width:0"><option value="soft">Soft</option><option value="click">Click</option><option value="pop">Pop</option><option value="retro">Retro</option></select><input id="himSoundVolume" aria-label="Tap sound volume" type="range" min="0" max="100" value="45" style="flex:1"></div><button type="button" class="secondary" id="himSoundTest" style="margin-top:9px">▶ Test Sound</button></div><button type="button" class="pf-row pf-btn" id="shareBtn"><div class="pf-ic" id="icShare"></div><div class="pf-t"><b>Share HIM APP</b><small>Invite your friends</small></div><span class="pf-go">›</span></button>
   <div class="pf-row" style="display:flex;align-items:center;gap:10px;cursor:default"><div class="pf-ic">🔔</div><div class="pf-t" style="flex:1"><b>Browser Notifications</b><small id="himUserPushStatus">OFF — tap Enable to receive app alerts.</small></div><button type="button" class="secondary" id="himUserPushSetup" style="min-width:110px">Enable</button></div>
 </section>
 <section class="pf-card" id="rate"><h3 class="pf-h">Rate HIM APP</h3>
@@ -186,6 +186,9 @@ function startDateClock(){updateDateTime();if(himDateTimer)clearInterval(himDate
 
 document.addEventListener("DOMContentLoaded",async function(){
 startDateClock();
+const sp=window.HIMSounds?window.HIMSounds.preferences():{enabled:true,style:"soft",volume:.45};
+const se=document.getElementById("himSoundEnabled"),ss=document.getElementById("himSoundStyle"),sv=document.getElementById("himSoundVolume");
+if(se){se.checked=sp.enabled!==false;ss.value=sp.style||"soft";sv.value=Math.round((sp.volume??.45)*100);const saveSound=()=>window.HIMSounds&&window.HIMSounds.save({enabled:se.checked,style:ss.value,volume:Number(sv.value)/100});se.addEventListener("change",saveSound);ss.addEventListener("change",saveSound);sv.addEventListener("input",saveSound);document.getElementById("himSoundTest").addEventListener("click",()=>window.HIMSounds&&window.HIMSounds.play("tap"));}
 if(requireApp()){
  idle(watchBlocked,2000);
  
