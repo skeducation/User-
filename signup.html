@@ -107,9 +107,21 @@ document.addEventListener("DOMContentLoaded",function(){
     if(!await waitAuth()){toast("⚠️ Firebase connection is not ready. Reload and try again.","error");return}
     const email=$("emailInput").value.trim().toLowerCase();
     if(!/^[^\s@]+@gmail\.com$/i.test(email)){toast("Please enter a valid Gmail address.","error");return}
-    const btn=$("sendLinkBtn");btn.disabled=true;btn.textContent="Sending confirmation link...";
+    const btn=$("sendLinkBtn");btn.disabled=true;btn.textContent="Checking Gmail...";
     $("emailStatus").textContent="";
     try{
+      // Existing password accounts should go straight to Login; do not send another email-link.
+      let methods=[];
+      try{methods=await withTimeout(himAuth.fetchSignInMethodsForEmail(email),8000)}catch(checkErr){
+        console.warn("HIM APP existing-email precheck:",checkErr&&checkErr.code,checkErr&&checkErr.message);
+      }
+      if(Array.isArray(methods)&&methods.includes("password")){
+        $("emailStatus").textContent="This Gmail is already registered. Please login instead.";
+        toast("This Gmail is already registered. Please login.", "error",7000);
+        btn.disabled=false;btn.textContent="Send a confirmation link on your Gmail";
+        return;
+      }
+      btn.textContent="Sending confirmation link...";
       const continueUrl="https://himapps000122.vercel.app/signup.html?emailLink=1&email="+encodeURIComponent(email);
       await himAuth.sendSignInLinkToEmail(email,{url:continueUrl,handleCodeInApp:true});
       $("emailStatus").textContent="✅ Confirmation link sent. Open the link in your Gmail, then choose YES to continue. Check Spam if it is not in Inbox.";
