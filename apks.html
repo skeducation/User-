@@ -1141,6 +1141,10 @@ document.addEventListener("DOMContentLoaded",function(){
           if(result.verified){
             clearInterval(telegramPoll);telegramPoll=null;telegramVerified=true;
             status.textContent="Telegram membership verified ✓";update();
+          }else if(result.stale){
+            clearInterval(telegramPoll);telegramPoll=null;
+            preparedBotUrl="";preparedBotToken="";preparedBotExpiresAt=0;
+            prepareBotVerification(true).catch(()=>{});
           }else if(q.status===410){
             clearInterval(telegramPoll);telegramPoll=null;
             preparedBotUrl="";preparedBotToken="";preparedBotExpiresAt=0;
@@ -1203,6 +1207,7 @@ document.addEventListener("DOMContentLoaded",function(){
     // A new Admin reminder is a new round. Never carry completion from the prior version.
     if(progressReady&&nextVersion!==reminderVersion){
       clearLocalRound();
+      if(telegramRequired){preparedBotUrl="";preparedBotToken="";preparedBotExpiresAt=0;prepareBotVerification(true).catch(()=>{});}
       showGate(true);
       status.textContent="Admin ka naya reminder aaya hai. Progress 0 se dobara shuru karein.";
     }
