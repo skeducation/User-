@@ -91,10 +91,10 @@ document.addEventListener("DOMContentLoaded",async function(){
  function speakText(text,id){
   if(!canSpeak){if(typeof toast==="function")toast("Is app browser mein text-to-speech available nahi hai. Device ka TTS engine check karein.","error");return;}
   const clean=String(text||"").trim();if(!clean)return;
-  if(nativeVoice){try{window.HIMNative.speakText(clean.slice(0,3500),/[\\u0900-\\u097F]/.test(clean)?"hi-IN":"en-IN");lastSpokenId=String(id||"");}catch(e){if(typeof toast==="function")toast("Speaker playback start nahi hua.","error");}return;}
+  if(nativeVoice){try{window.HIMNative.speakText(clean.slice(0,3500),/[\u0900-\u097F]/.test(clean)?"hi-IN":"en-IN");lastSpokenId=String(id||"");}catch(e){if(typeof toast==="function")toast("Speaker playback start nahi hua.","error");}return;}
   window.speechSynthesis.cancel();
   const utterance=new SpeechUtterance(clean.slice(0,3500));
-  utterance.lang=/[\\u0900-\\u097F]/.test(clean)?"hi-IN":"en-IN";
+  utterance.lang=/[\u0900-\u097F]/.test(clean)?"hi-IN":"en-IN";
   utterance.rate=1;utterance.pitch=1;
   utterance.onerror=()=>{if(typeof toast==="function")toast("Speaker playback start nahi hua. Device ka Text-to-Speech engine check karein.","error");};
   window.speechSynthesis.speak(utterance);
@@ -296,7 +296,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   }
  }
  generateBtn.onclick=generateImage;
- window.addEventListener("beforeunload",()=>{try{recognition&&recognition.stop();if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}});
+ window.addEventListener("beforeunload",()=>{try{recognition&&recognition.stop();if(window.speechSynthesis)window.speechSynthesis.cancel();if(nativeVoice)window.HIMNative.stopSpeaking();}catch(e){}});
  sendBtn.onclick=send;
  input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
  try{await loadHistory();}catch(e){box.innerHTML='<div class="empty">AI chat could not load. Please try again.</div>';if(typeof toast==="function")toast(e.message||"AI chat could not load","error");}
