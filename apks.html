@@ -1209,7 +1209,7 @@ document.addEventListener("DOMContentLoaded",function(){
         try{await refreshProgress();}
         catch(e){if(small)small.textContent="Check failed. Tap Open again to retry.";status.textContent="Progress save nahi hua. Internet check karke retry karein.";}
       }
-    },250);
+    },1000);
   }
   names.forEach(p=>{
     const a=byId("himLink"+p[0].toUpperCase()+p.slice(1));
@@ -1239,11 +1239,15 @@ document.addEventListener("DOMContentLoaded",function(){
       update();
     }
   });
-  Promise.resolve(window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null).then(async value=>{
+  // Fetch public community settings and the auth token together to avoid serial startup waits.
+  Promise.all([
+    Promise.resolve(window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null),
+    Promise.resolve(window.himToken?window.himToken():"")
+  ]).then(async ([value,tok])=>{
     links=value||{};
     const savedBypass=sessionStorage.getItem(bypassKey);
     if(savedBypass){
-      try{const tok=await Promise.resolve(window.himToken?window.himToken():"");const check=await fetch("/api/data?p=communityBypassCheck",{headers:{Authorization:"Bearer "+tok,"X-HIM-Community-Bypass":savedBypass},cache:"no-store"});const cj=await check.json().catch(()=>({}));if(cj.valid){showGate(false);releasePending();return;}sessionStorage.removeItem(bypassKey);}
+      try{const check=await fetch("/api/data?p=communityBypassCheck",{headers:{Authorization:"Bearer "+tok,"X-HIM-Community-Bypass":savedBypass},cache:"no-store"});const cj=await check.json().catch(()=>({}));if(cj.valid){showGate(false);releasePending();return;}sessionStorage.removeItem(bypassKey);}
       catch(e){sessionStorage.removeItem(bypassKey);}
     }telegramRequired=links.telegramRequired===true;
     names=telegramRequired?["telegram","youtube","whatsapp"]:["youtube","whatsapp"];
@@ -1290,7 +1294,7 @@ document.addEventListener("DOMContentLoaded",function(){
         }
       }catch(e){}
       finally{reminderPollBusy=false;}
-    },15000);
+    },60000);
   }).catch(e=>{console.warn("Community settings unavailable:",e);status.textContent="Community verification load nahi hua. Internet check karke retry karein.";showGate(true);releasePending();});
 });
 </script>
