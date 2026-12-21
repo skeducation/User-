@@ -21,9 +21,14 @@ import org.json.JSONObject;
 import android.webkit.*;
 import android.widget.FrameLayout;
 import java.util.ArrayList;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.ApiException;
 
 public class MainActivity extends Activity {
-    private static final int PICK_FILE = 1001, WEB_PERMS = 1002, NOTIFY = 1003, VOICE_PERMS = 1004;
+    private static final int PICK_FILE = 1001, WEB_PERMS = 1002, NOTIFY = 1003, VOICE_PERMS = 1004, GOOGLE_SIGN_IN = 1005;
     private WebView web;
     private ValueCallback<Uri[]> fileResult;
     private PermissionRequest pendingWebPermission;
@@ -33,6 +38,7 @@ public class MainActivity extends Activity {
     private boolean ttsReady = false;
     private String pendingTtsText = null;
     private String pendingTtsLanguage = "hi-IN";
+    private GoogleSignInClient googleSignInClient;
 
     private class HimAppBridge {
         @JavascriptInterface public void openSite(String value) {
@@ -62,6 +68,9 @@ public class MainActivity extends Activity {
             });
         }
 
+        @JavascriptInterface public void startGoogleSignIn() {
+            runOnUiThread(() -> launchNativeGooglePicker());
+        }
         @JavascriptInterface public void speakText(String text, String language) {
             runOnUiThread(() -> {
                 if (!isTrustedAppPage() || textToSpeech == null) {
@@ -111,6 +120,38 @@ public class MainActivity extends Activity {
         String js = "window.dispatchEvent(new CustomEvent('himapp:voice',{detail:{type:"
                 + JSONObject.quote(type) + ",text:" + JSONObject.quote(value == null ? "" : value)
                 + "}}));";
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
+
+    private void launchNativeGooglePicker() {
+        if (!isTrustedAppPage()) return;
+        if (googleSignInClient == null) {
+            dispatchGoogleSignInError("Google account chooser is unavailable.");
+            return;
+        }
+        // Clear the previously selected Google account so the chooser can show
+        // all Google accounts currently available on this device each time.
+        googleSignInClient.signOut().addOnCompleteListener(this, task -> {
+            try {
+                startActivityForResult(googleSignInClient.getSignInIntent(), GOOGLE_SIGN_IN);
+            } catch (Exception error) {
+                dispatchGoogleSignInError("Could not open the Google account chooser.");
+            }
+        });
+    }
+
+    private void dispatchGoogleSignInEvent(String idToken, String email, String displayName) {
+        if (web == null || idToken == null || idToken.isEmpty()) return;
+        String js = "window.dispatchEvent(new CustomEvent('himapp:google-signin',{detail:{idToken:"
+                + JSONObject.quote(idToken) + ",email:" + JSONObject.quote(email == null ? "" : email)
+                + ",displayName:" + JSONObject.quote(displayName == null ? "" : displayName) + "}}));";
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
+
+    private void dispatchGoogleSignInError(String message) {
+        if (web == null) return;
+        String js = "window.dispatchEvent(new CustomEvent('himapp:google-signin-error',{detail:{message:"
+                + JSONObject.quote(message == null ? "Google sign-in failed." : message) + "}}));";
         runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
     }
 
@@ -209,10 +250,8 @@ public class MainActivity extends Activity {
                 host.equals("whatsapp.com") || host.endsWith(".whatsapp.com") ||
                 host.equals("wa.me") ||
                 host.equals("whatsapp.net") || host.endsWith(".whatsapp.net");
-        boolean dedicatedSignup = host.equals("himapps000122.vercel.app")
-                && path.equals("/signup.html")
-                && "1".equals(uri.getQueryParameter("googleSignup"));
-        return socialHost || path.endsWith(".txt") || dedicatedSignup;
+        // Google signup must remain inside the HIM APP WebView.
+        return socialHost || path.endsWith(".txt");
     }
 
     private boolean isPdfUrl(Uri uri) {
@@ -314,6 +353,11 @@ public class MainActivity extends Activity {
         }
         root.addView(web, new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
+        GoogleSignInOptions googleOptions = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestEmail()
+                .requestIdToken("709583427121-rkucf4cbr5rmn6bhb11pou45ivn6aj9d.apps.googleusercontent.com")
+                .build();
+        googleSignInClient = GoogleSignIn.getClient(this, googleOptions);
         textToSpeech = new TextToSpeech(this, status -> {
             ttsReady = false;
             if (status == TextToSpeech.SUCCESS && textToSpeech != null) {
@@ -440,6 +484,26 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
+        if (requestCode == GOOGLE_SIGN_IN) {
+            if (resultCode != RESULT_OK || data == null) {
+                dispatchGoogleSignInError("Google account selection was cancelled.");
+                return;
+            }
+            try {
+                GoogleSignInAccount account = GoogleSignIn.getSignedInAccountFromIntent(data)
+                        .getResult(ApiException.class);
+                if (account == null || account.getIdToken() == null || account.getIdToken().isEmpty()) {
+                    dispatchGoogleSignInError("Google did not return a sign-in token. Check the Google sign-in configuration.");
+                    return;
+                }
+                dispatchGoogleSignInEvent(account.getIdToken(), account.getEmail(), account.getDisplayName());
+            } catch (ApiException error) {
+                dispatchGoogleSignInError("Google sign-in failed (code " + error.getStatusCode() + ").");
+            } catch (Exception error) {
+                dispatchGoogleSignInError("Google sign-in could not be completed.");
+            }
+            return;
+        }
         if(requestCode==PICK_FILE && fileResult!=null) {
             Uri[] uris=null;
             if(resultCode==RESULT_OK && data!=null) {
