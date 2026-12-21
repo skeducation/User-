@@ -26,6 +26,7 @@ import com.google.android.gms.common.api.ApiException;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
+    // Native Google account chooser is embedded in the existing HIM APP WebView build.
     private static final String HOME_URL = "https://himapps000122.vercel.app/";
     private static final String PREFS = "him_native_push";
     private WebView webView;
