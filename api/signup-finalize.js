@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { guard } from '../lib/bot.js';
-import { verifyIdToken, dbGet, dbPatch, identityAdmin } from '../lib/fb.js';
-import { safeEq } from '../lib/core.js';
+import { verifyIdToken, dbGet, dbPatch } from '../lib/fb.js';
+import { safeEq, identityAdmin } from '../lib/core.js';
 const hash=value=>crypto.createHash('sha256').update(String(value)).digest('hex');
 const send=(res,status,data)=>{res.setHeader('Cache-Control','no-store');return res.status(status).json(data)};
 export default async function handler(req,res){
