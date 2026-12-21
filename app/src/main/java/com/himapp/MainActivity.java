@@ -1,6 +1,16 @@
 package com.himapp;
 
 import android.annotation.SuppressLint;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import java.util.ArrayList;
+import java.util.Locale;
+import org.json.JSONObject;
+import android.webkit.JavascriptInterface;
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
 import android.content.Intent;
@@ -30,6 +40,10 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private View fullscreenView;
     private WebChromeClient.CustomViewCallback fullscreenCallback;
+    private SpeechRecognizer speechRecognizer;
+    private TextToSpeech textToSpeech;
+    private boolean ttsReady = false;
+    private static final int VOICE_PERMISSION_REQUEST = 7314;
     private int fullscreenPreviousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -56,6 +70,14 @@ public class MainActivity extends Activity {
         root.requestApplyInsets();
 
         webView = findViewById(R.id.webview);
+        webView.addJavascriptInterface(new HimNativeBridge(), "HIMNative");
+        textToSpeech = new TextToSpeech(this, status -> {
+            ttsReady = status == TextToSpeech.SUCCESS;
+            if (ttsReady) {
+                int language = textToSpeech.setLanguage(new Locale("hi", "IN"));
+                if (language < TextToSpeech.LANG_AVAILABLE) textToSpeech.setLanguage(new Locale("en", "IN"));
+            }
+        });
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setBackgroundColor(Color.WHITE);
         webView.setVerticalScrollBarEnabled(false);
@@ -99,6 +121,10 @@ public class MainActivity extends Activity {
         cookies.setAcceptThirdPartyCookies(webView, true);
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest request) {
+                // HTML media capture is not used for AI voice; voice input uses Android SpeechRecognizer.
+                request.deny();
+            }
             @Override public void onShowCustomView(View view, CustomViewCallback callback) {
                 if (fullscreenView != null) { callback.onCustomViewHidden(); return; }
                 fullscreenView = view;
@@ -157,6 +183,105 @@ public class MainActivity extends Activity {
             webView.loadUrl(HOME);
         } else {
             webView.restoreState(savedInstanceState);
+        }
+    }
+
+    private class HimNativeBridge {
+        @JavascriptInterface public void startSpeechRecognition() {
+            runOnUiThread(() -> startNativeSpeechRecognition());
+        }
+        @JavascriptInterface public void speakText(String text, String language) {
+            runOnUiThread(() -> {
+                if (textToSpeech == null || !ttsReady) {
+                    dispatchNativeSpeechResult("", "tts-unavailable");
+                    return;
+                }
+                String clean = text == null ? "" : text.trim();
+                if (clean.isEmpty()) return;
+                if (clean.length() > 3500) clean = clean.substring(0, 3500);
+                Locale locale = language != null && language.toLowerCase().startsWith("hi")
+                        ? new Locale("hi", "IN") : new Locale("en", "IN");
+                int availability = textToSpeech.setLanguage(locale);
+                if (availability < TextToSpeech.LANG_AVAILABLE) {
+                    availability = textToSpeech.setLanguage(new Locale("en", "IN"));
+                }
+                if (availability < TextToSpeech.LANG_AVAILABLE) {
+                    dispatchNativeSpeechResult("", "tts-unavailable");
+                    return;
+                }
+                textToSpeech.setSpeechRate(1.0f);
+                textToSpeech.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "him-ai-" + System.currentTimeMillis());
+            });
+        }
+        @JavascriptInterface public void stopSpeaking() {
+            runOnUiThread(() -> { if (textToSpeech != null) textToSpeech.stop(); });
+        }
+    }
+
+    private void dispatchNativeSpeechResult(String text, String error) {
+        if (webView == null) return;
+        String js = "window.dispatchEvent(new CustomEvent('him-native-speech-result',{detail:{text:"
+                + JSONObject.quote(text == null ? "" : text) + ",error:"
+                + JSONObject.quote(error == null ? "" : error) + "}}));";
+        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
+    }
+
+    private void startNativeSpeechRecognition() {
+        if (Build.VERSION.SDK_INT >= 23 &&
+                checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, VOICE_PERMISSION_REQUEST);
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            dispatchNativeSpeechResult("", "recognizer-unavailable");
+            return;
+        }
+        try {
+            if (speechRecognizer == null) {
+                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+                speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                    @Override public void onReadyForSpeech(Bundle params) {}
+                    @Override public void onBeginningOfSpeech() {}
+                    @Override public void onRmsChanged(float rmsdB) {}
+                    @Override public void onBufferReceived(byte[] buffer) {}
+                    @Override public void onEndOfSpeech() {}
+                    @Override public void onError(int error) {
+                        String message = error == SpeechRecognizer.ERROR_NO_MATCH ||
+                                error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "no-speech" :
+                                error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "not-allowed" :
+                                error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT ? "network" :
+                                "speech-error";
+                        dispatchNativeSpeechResult("", message);
+                    }
+                    @Override public void onResults(Bundle results) {
+                        ArrayList<String> matches = results == null ? null :
+                                results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        dispatchNativeSpeechResult(matches != null && !matches.isEmpty() ? matches.get(0) : "", "");
+                    }
+                    @Override public void onPartialResults(Bundle results) {}
+                    @Override public void onEvent(int eventType, Bundle params) {}
+                });
+            }
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN");
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            speechRecognizer.startListening(intent);
+        } catch (Exception error) {
+            dispatchNativeSpeechResult("", "speech-error");
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == VOICE_PERMISSION_REQUEST) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startNativeSpeechRecognition();
+            } else {
+                dispatchNativeSpeechResult("", "not-allowed");
+            }
         }
     }
 
