@@ -1244,8 +1244,8 @@ document.addEventListener("DOMContentLoaded",function(){
     return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+"_timeout")),ms))]);
   }
   Promise.all([
-    withTimeout(Promise.resolve().then(()=>window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null),12000,"community_settings"),
-    withTimeout(Promise.resolve().then(()=>window.himToken?window.himToken():""),12000,"auth_token")
+    withTimeout(Promise.resolve().then(()=>window.HIMData&&window.HIMData.socialLinks?window.HIMData.socialLinks():null),2000,"community_settings"),
+    withTimeout(Promise.resolve().then(()=>window.himToken?window.himToken():""),2000,"auth_token")
   ]).then(async ([value,tok])=>{
     links=value||{};
     const savedBypass=sessionStorage.getItem(bypassKey);
