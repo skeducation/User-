@@ -1,3 +1,4 @@
+# Isolated build workflow; does not publish or replace the public APK.
 name: HIM APP voice test build
 
 on:
