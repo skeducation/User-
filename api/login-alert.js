@@ -150,20 +150,41 @@ export default async function handler(req, res) {
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     const type = String(b.type || 'login');
     if (type === "ai-fast-delete") {
-      const messageId=String(b.messageId||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,160);
-      if(!messageId)return res.status(400).json({ok:false,error:"bad_message_id"});
-      const path="ai_fast_solution/"+user.uid+"/messages";
-      const existing=await dbGet(path+"/"+messageId);
-      if(!existing)return res.status(404).json({ok:false,error:"message_not_found"});
-      if(existing.sender!=="user"&&existing.sender!=="ai")return res.status(403).json({ok:false,error:"message_not_owned"});
-      await dbDel(path+"/"+messageId);
-      if(existing.sender==="user")await dbDel(path+"/ai_"+messageId);
-      else if(existing.reply_to)await dbDel(path+"/"+String(existing.reply_to).replace(/[^a-zA-Z0-9_-]/g,"").slice(0,160));
-      return res.status(200).json({ok:true});
+      try {
+        const messageId=String(b.messageId||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,160);
+        if(!messageId)return res.status(400).json({ok:false,error:"bad_message_id"});
+        const path="ai_fast_solution/"+user.uid+"/messages";
+        const existing=await dbGet(path+"/"+messageId);
+        if(!existing)return res.status(404).json({ok:false,error:"message_not_found"});
+        if(existing.sender!=="user"&&existing.sender!=="ai")return res.status(403).json({ok:false,error:"message_not_owned"});
+        // Remove the selected message and its paired message in one Firebase PATCH.
+        const pairedId=existing.sender==="user"
+          ? "ai_"+messageId
+          : String(existing.reply_to||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,160);
+        const removals={[messageId]:null};
+        if(pairedId&&pairedId!==messageId)removals[pairedId]=null;
+        await dbPatch(path,removals);
+        const remaining=await Promise.all(Object.keys(removals).map(id=>dbGet(path+"/"+id)));
+        if(remaining.some(value=>value!==null&&value!==undefined))
+          return res.status(502).json({ok:false,error:"message_delete_not_confirmed"});
+        return res.status(200).json({ok:true,deleted:Object.keys(removals)});
+      } catch(error) {
+        console.error("AI Fast Solution message delete failed:",error&&error.message);
+        return res.status(502).json({ok:false,error:"message_delete_failed"});
+      }
     }
     if (type === "ai-fast-clear") {
-      await dbDel("ai_fast_solution/"+user.uid+"/messages");
-      return res.status(200).json({ok:true});
+      try {
+        const path="ai_fast_solution/"+user.uid+"/messages";
+        await dbDel(path);
+        const remaining=await dbGet(path);
+        if(remaining!==null&&remaining!==undefined)
+          return res.status(502).json({ok:false,error:"chat_clear_not_confirmed"});
+        return res.status(200).json({ok:true,cleared:true});
+      } catch(error) {
+        console.error("AI Fast Solution clear-all failed:",error&&error.message);
+        return res.status(502).json({ok:false,error:"chat_clear_failed"});
+      }
     }
     if (type === "ai-fast-history") {
       try {
