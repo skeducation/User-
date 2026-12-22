@@ -163,8 +163,8 @@ document.addEventListener("DOMContentLoaded",async function(){
   });
   const genderOf=v=>{
    const n=String(v.name||"").toLowerCase();
-   if(/(?:^|[^a-z])female(?:[^a-z]|$)|#female[_-]?\\d|[_-]female[_-]?/i.test(n))return "female";
-   if(/(?:^|[^a-z])male(?:[^a-z]|$)|#male[_-]?\\d|[_-]male[_-]?/i.test(n))return "male";
+   if(/(?:^|[^a-z])female(?:[^a-z]|$)|#female[_-]?\d|[_-]female[_-]?/i.test(n))return "female";
+   if(/(?:^|[^a-z])male(?:[^a-z]|$)|#male[_-]?\d|[_-]male[_-]?/i.test(n))return "male";
    return "";
   };
   const choose=gender=>usable.filter(v=>genderOf(v)===gender).sort((a,b)=>{
