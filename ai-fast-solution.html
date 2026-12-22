@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="icons/him-app-icon.webp">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
+<script defer src="/mithi-voice.js?v=20261222-1"></script>
 <script src="/api/config"></script>
 <script src="him.js?v=20261218-imgbb-fallback"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -97,6 +98,8 @@ body .app>.ai-compact-header{min-height:72px;max-height:78px;flex:0 0 auto;paddi
 @keyframes himActivityPulse{to{transform:scale(1.35);opacity:.65}}
 @keyframes himActivityRun{to{transform:translateX(300%)}}
 @media(max-width:600px){.ai-activity{margin-left:9px;margin-right:9px;margin-bottom:6px;min-height:29px}}
+
+.ai-tts-card{max-height:min(88dvh,760px);overflow:auto}.him-voice-group-title{margin:14px 0 7px;font-size:12px;font-weight:850;color:var(--muted)}.him-voice-row{display:grid;grid-template-columns:minmax(68px,1fr) auto auto auto;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)}.him-voice-meta{min-width:0;display:flex;flex-direction:column;gap:2px}.him-voice-meta b{font-size:13px}.him-voice-meta small{font-size:10px;color:var(--muted)}.him-voice-row .ai-tool-btn{min-height:34px;padding:6px 8px;font-size:10px;white-space:nowrap}.him-voice-row .ai-tool-btn:disabled{opacity:.48}.ai-tts-progress{margin-top:10px;height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.ai-tts-progress[hidden]{display:none!important}.ai-tts-progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#06b6d4,#8b5cf6,#ec4899);transition:width .2s}.ai-tts-progress-label{display:block;margin-top:4px;font-size:10px;color:var(--muted)}@media(max-width:390px){.him-voice-row{grid-template-columns:minmax(55px,1fr) auto auto auto;gap:4px}.him-voice-row .ai-tool-btn{padding:5px 6px;font-size:9px}}
 </style>
 </head>
 <body>
@@ -111,7 +114,7 @@ body .app>.ai-compact-header{min-height:72px;max-height:78px;flex:0 0 auto;paddi
  <div class="messages" id="aiMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:46px;width:65%"></div><div class="skel" style="height:46px;width:52%;margin-left:auto"></div></div></div>
  <button type="button" class="jump-bottom" id="aiJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
  <div class="ai-tools"><input id="aiPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="aiPhotoBtn" class="ai-tool-btn">📎<span>Gallery photo</span></button><button type="button" id="aiPhotoRemoveBtn" class="ai-tool-btn" hidden aria-label="Remove selected photo">✕ Remove</button><button type="button" id="aiGenerateBtn" class="ai-tool-btn">🎨<span>Generate / Edit</span></button><button type="button" class="ai-voice-btn ai-tools-mic" id="aiMicBtn" aria-label="Speak your question" title="Speak your question">🎙️</button><span id="aiPhotoStatus" aria-live="polite">Photo choose karke command likhein, phir Send dabayein.</span></div>
- <div id="aiTtsSettings" class="ai-tts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="aiTtsSettingsTitle"><section class="ai-tts-card"><button type="button" class="ai-tts-close" id="aiTtsSettingsClose" aria-label="Close voice settings">×</button><h2 id="aiTtsSettingsTitle">🔊 Text-to-speech voice</h2><p>4 alag Hindi Kokoro voices ke liye Android mein Kokoly ko preferred Text-to-Speech engine set karein. Phir yahan voice Test karke Apply karein. English replies engine ki available English voice use karengi.</p><label for="aiTtsVoiceSelect">Reply voice</label><select id="aiTtsVoiceSelect" aria-label="Choose AI speaking voice"><option value="">Loading device voices…</option></select><div style="display:flex;gap:9px;margin-top:14px"><button type="button" class="ai-tool-btn" id="aiTtsTest" style="flex:1;min-height:44px">▶ Test voice</button><button type="button" class="ai-tool-btn" id="aiTtsApply" style="flex:1;min-height:44px">✓ Apply voice</button></div><small id="aiTtsVoiceStatus" style="display:block;margin-top:9px;color:var(--muted)">Apply karne ke baad AI replies isi voice mein bolenge.</small></section></div>
+ <div id="aiTtsSettings" class="ai-tts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="aiTtsSettingsTitle"><section class="ai-tts-card"><button type="button" class="ai-tts-close" id="aiTtsSettingsClose" aria-label="Close voice settings">×</button><h2 id="aiTtsSettingsTitle">🔊 HIM APP की 10 Hindi AI आवाज़ें</h2><p>पहली बार किसी भी आवाज़ पर Download दबाएँ। एक ही मॉडल में सभी 10 आवाज़ें मिलेंगी। डाउनलोड के बाद Test करें और फिर Apply करें। अलग ऐप या फोन में नया TTS engine लगाने की जरूरत नहीं।</p><div id="aiTtsVoiceList"></div><div id="aiTtsProgress" class="ai-tts-progress" hidden><i id="aiTtsProgressBar"></i></div><small id="aiTtsProgressLabel" class="ai-tts-progress-label" hidden></small><small id="aiTtsVoiceStatus" style="display:block;margin-top:9px;color:var(--muted)">मॉडल लगभग 46 MB है; browser runtime के अतिरिक्त files भी पहली बार डाउनलोड होंगे। Internet connection रखें।</small></section></div>
  <div id="aiMicPermission" class="ai-mic-permission" hidden role="dialog" aria-modal="true" aria-labelledby="aiMicPermissionTitle"><div class="ai-mic-permission-card"><h3 id="aiMicPermissionTitle">🎙️ Allow microphone access?</h3><p>Voice se sawal bolne ke liye HIM APP ko microphone permission chahiye. Allow dabane par Android ka permission prompt khulega.</p><div class="ai-mic-permission-actions"><button type="button" id="aiMicCancel">Not now</button><button type="button" id="aiMicAllow">Allow</button></div></div></div>
  <div class="chat-compose">
   <input id="aiText" type="text" placeholder="Ask anything or describe an image…" autocomplete="off" maxlength="2000">
@@ -137,45 +140,10 @@ document.addEventListener("DOMContentLoaded",async function(){
  const activity=$("aiActivity"),activityText=$("aiActivityText");
  function setAiActivity(message,busyState){if(activityText)activityText.textContent=message;if(activity)activity.classList.toggle("is-busy",!!busyState);}
 
- const ttsVoiceSelect=$("aiTtsVoiceSelect");
  const ttsSettings=$("aiTtsSettings"),ttsSettingsOpen=$("aiTtsSettingsOpen"),ttsSettingsClose=$("aiTtsSettingsClose");
  const micPermissionDialog=$("aiMicPermission"),micAllow=$("aiMicAllow"),micCancel=$("aiMicCancel");
+ const selectedTtsVoiceKey=()=>window.HIMVoice?window.HIMVoice.selectedVoice():"";
 
- let microphoneGranted=false;try{microphoneGranted=localStorage.getItem("himAiMicAllowed")==="1";}catch(e){}
- const nativeSpeech=!!(window.HIMNative&&typeof window.HIMNative.startSpeechRecognition==="function");
- const NativeSpeechRecognition=nativeSpeech?function(){this.start=()=>{if(this.onstart)this.onstart();window.HIMNative.startSpeechRecognition();};this.stop=()=>{};}:null;
- const SpeechRecognition=nativeSpeech?NativeSpeechRecognition:(window.SpeechRecognition||window.webkitSpeechRecognition);
- const SpeechUtterance=window.SpeechSynthesisUtterance||window.webkitSpeechSynthesisUtterance;
- const selectedTtsVoiceKey=()=>{try{return localStorage.getItem("himAiTtsVoice")||"";}catch(e){return "";}};
- let availableTtsVoices=[];
- function renderTtsVoices(){
-  if(!ttsVoiceSelect)return;
-  const saved=selectedTtsVoiceKey(),current=ttsVoiceSelect.value;
-  ttsVoiceSelect.innerHTML="";
-  if(window.HIMNative&&typeof window.HIMNative.getAvailableTtsVoices==="function"){try{availableTtsVoices=JSON.parse(window.HIMNative.getAvailableTtsVoices()||"[]");}catch(e){availableTtsVoices=[];}}
-  else if(window.speechSynthesis&&window.speechSynthesis.getVoices){availableTtsVoices=window.speechSynthesis.getVoices().map(v=>({name:v.name,locale:v.lang,key:v.voiceURI}));}
-  const seen=new Set();
-  const usable=availableTtsVoices.filter(v=>{
-   if(!v||!v.name||!v.locale)return false;
-   const key=String(v.key||v.name).trim().toLowerCase();
-   if(!key||seen.has(key))return false;
-   seen.add(key);return /^(hi|en)(-|$)/i.test(v.locale);
-  }).sort((a,b)=>{const ah=/^hi/i.test(a.locale)?0:1,bh=/^hi/i.test(b.locale)?0:1;return ah-bh||a.locale.localeCompare(b.locale)||a.name.localeCompare(b.name);}).slice(0,4);
-  if(!usable.length){const o=document.createElement("option");o.value="";o.textContent="No supported voice installed — select Kokoly in Android TTS settings";ttsVoiceSelect.appendChild(o);const status=$("aiTtsVoiceStatus");if(status)status.textContent="Android TTS engine mein Hindi/English voices available nahi hain.";return;}
-  usable.forEach((v,index)=>{const o=document.createElement("option");o.value=v.key||v.name;o.textContent=(index+1)+". "+v.name+" ("+v.locale+")";ttsVoiceSelect.appendChild(o);});
-  ttsVoiceSelect.value=usable.some(v=>(v.key||v.name)===(saved||current))?(saved||current):(usable[0].key||usable[0].name);
-  const status=$("aiTtsVoiceStatus");if(status)status.textContent=usable.length+" unique installed voice(s) available. Maximum 4 are shown; Kokoly engine par 4 Hindi voices available honi chahiye.";
- }
- if(ttsVoiceSelect){
-  renderTtsVoices();
-  window.addEventListener("him-native-tts-ready",renderTtsVoices);
-  setTimeout(renderTtsVoices,900);setTimeout(renderTtsVoices,2200);
-  if(window.speechSynthesis&&window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener("voiceschanged",renderTtsVoices);
-  ttsVoiceSelect.onchange=()=>{const s=$("aiTtsVoiceStatus");if(s)s.textContent="Tap Test voice to listen, then Apply voice to save.";};
- }
- if(ttsSettingsOpen)ttsSettingsOpen.onclick=()=>{ttsSettings.hidden=false;renderTtsVoices();};
- if(ttsSettingsClose)ttsSettingsClose.onclick=()=>{ttsSettings.hidden=true;};
- if(ttsSettings)ttsSettings.addEventListener("click",event=>{if(event.target===ttsSettings)ttsSettings.hidden=true;});
  const canSpeak=!!((window.speechSynthesis&&SpeechUtterance)||(window.HIMNative&&typeof window.HIMNative.speakText==="function"));
  let recognition=null,listening=false,autoSpeak=false,lastSpokenId="";
  function prepareSpeechText(value){
@@ -209,38 +177,23 @@ document.addEventListener("DOMContentLoaded",async function(){
   return out.filter(x=>/[\p{L}\p{N}]/u.test(x.text));
  }
  function speakText(text,id){
-  if(!canSpeak){if(typeof toast==="function")toast("Text-to-speech is not available on this device.","error");return;}
-  const segments=speechSegments(text);
-  if(!segments.length)return;
-  if(window.HIMNative&&typeof window.HIMNative.speakText==="function"){
-   try{
-    if(window.HIMNative.stopSpeaking)window.HIMNative.stopSpeaking();
-    segments.forEach((part,index)=>window.HIMNative.speakText(part.text,part.lang,index!==0));
-    lastSpokenId=String(id||"");return;
-   }catch(error){if(typeof toast==="function")toast("Speaker playback start nahi hua.","error");return;}
+  const clean=prepareSpeechText(text).slice(0,1800);
+  if(!clean)return;
+  if(window.HIMVoice&&window.HIMVoice.isApplied()){
+   window.HIMVoice.speak(clean).catch(error=>{
+    if(window.HIMNative&&typeof window.HIMNative.speakText==="function"){
+     try{window.HIMNative.speakText(clean,"hi-IN",false);}catch(e){if(typeof toast==="function")toast("Voice playback start nahi hua.","error");}
+    }else if(typeof toast==="function")toast("AI voice error: "+String(error&&error.message||error),"error");
+   });
+   lastSpokenId=String(id||"");return;
   }
-  if(!window.speechSynthesis||!SpeechUtterance){if(typeof toast==="function")toast("Text-to-speech is not available on this device.","error");return;}
-  window.speechSynthesis.cancel();
-  const voices=window.speechSynthesis.getVoices();
-  segments.forEach(part=>{
-   const utterance=new SpeechUtterance(part.text);
-   utterance.lang=part.lang;utterance.rate=0.94;utterance.pitch=1.0;
-   const chosen=selectedTtsVoiceKey();
-   const voice=voices.find(v=>v.voiceURI===chosen)||voices.find(v=>v.name===chosen)||voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(part.lang.toLowerCase().slice(0,2)));
-   if(voice)utterance.voice=voice;
-   utterance.onerror=()=>{if(typeof toast==="function")toast("Speaker playback start nahi hua. Device ka Text-to-Speech engine check karein.","error");};
-   window.speechSynthesis.speak(utterance);
-  });
-  lastSpokenId=String(id||"");
+  if(window.HIMNative&&typeof window.HIMNative.speakText==="function"){
+   try{window.HIMNative.stopSpeaking&&window.HIMNative.stopSpeaking();window.HIMNative.speakText(clean,"hi-IN",false);lastSpokenId=String(id||"");return;}
+   catch(error){if(typeof toast==="function")toast("Speaker playback start nahi hua.","error");return;}
+  }
+  if(!window.speechSynthesis||!SpeechUtterance){if(typeof toast==="function")toast("पहले Voice settings में Download करें।","error");return;}
+  window.speechSynthesis.cancel();const u=new SpeechUtterance(clean);u.lang="hi-IN";u.rate=.94;window.speechSynthesis.speak(u);lastSpokenId=String(id||"");
  }
- const ttsTestButton=$("aiTtsTest"),ttsApplyButton=$("aiTtsApply");
- if(ttsTestButton)ttsTestButton.onclick=()=>{
-  const key=ttsVoiceSelect.value||"",entry=availableTtsVoices.find(v=>(v.key||v.name)===key);
-  if(window.HIMNative&&typeof window.HIMNative.setTtsVoice==="function"&&typeof window.HIMNative.speakText==="function"){try{window.HIMNative.setTtsVoice(key);speakText("नमस्ते! यह आपकी चुनी हुई आवाज़ का परीक्षण है। Hello! This is a test of your selected voice.","voice-test");}catch(e){if(typeof toast==="function")toast("Voice test start nahi hua.","error");}}
-  else if(window.speechSynthesis&&SpeechUtterance){try{window.speechSynthesis.cancel();const u=new SpeechUtterance("नमस्ते! यह आपकी चुनी हुई आवाज़ का परीक्षण है। Hello! This is a test of your selected voice.");if(entry){const v=window.speechSynthesis.getVoices().find(x=>x.voiceURI===key||x.name===entry.name);if(v){u.voice=v;u.lang=v.lang||"en-IN";}}u.rate=.94;u.onerror=()=>{if(typeof toast==="function")toast("Voice test failed. Device TTS engine check karein.","error");};window.speechSynthesis.speak(u);}catch(e){if(typeof toast==="function")toast("Voice test start nahi hua.","error");}}
-  else if(typeof toast==="function")toast("Is device par Text-to-speech available nahi hai.","error");
- };
- if(ttsApplyButton)ttsApplyButton.onclick=()=>{const key=ttsVoiceSelect.value||"";try{localStorage.setItem("himAiTtsVoice",key);}catch(e){}if(window.HIMNative&&typeof window.HIMNative.setTtsVoice==="function")window.HIMNative.setTtsVoice(key);const s=$("aiTtsVoiceStatus");if(s)s.textContent="✓ Voice applied. AI replies will use this voice.";if(typeof toast==="function")toast("Voice apply ho gayi.");ttsSettings.hidden=true;};
  if(!SpeechRecognition){micBtn.disabled=true;micBtn.title="Speech input is not supported in this browser";}
  else{
   recognition=new SpeechRecognition();
@@ -460,8 +413,9 @@ document.addEventListener("DOMContentLoaded",async function(){
    render();
    if(autoSpeak&&result.aiMessage)speakText(result.aiMessage.text,result.aiMessage.id);
    input.value="";clearSelectedPhoto();
-   if(result.disabled&&status)status.textContent="AI assistant is temporarily paused";setAiActivity(result.disabled?"AI सेवा अभी रुकी हुई है":"✓ जवाब तैयार · AI फिर से तैयार है",false);
-   else if(status)status.textContent="Ready for your next question";setAiActivity("⚠️ इमेज तैयार नहीं हो पाई · दोबारा कोशिश करें",false);
+   if(result.disabled&&status)status.textContent="AI assistant is temporarily paused";
+   else if(status)status.textContent="Ready for your next question";
+   setAiActivity(result.disabled?"AI सेवा अभी रुकी हुई है":"✓ जवाब तैयार · AI फिर से तैयार है",false);
    if(result.disabled&&typeof toast==="function")toast("AI assistant is temporarily paused","error");
   }catch(e){
    delete rows[tempId];render();
