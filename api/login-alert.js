@@ -261,7 +261,7 @@ export default async function handler(req, res) {
           const message=String((failure.errors&&failure.errors[0]&&failure.errors[0].message)||(failure.error&&failure.error.message)||failure.message||"Cloudflare image service unavailable ("+response.status+")");
           if(/NSFW|safety|content moderation|sensitive content/i.test(message))throw new Error("Image provider ne is prompt ko safety filter se reject kiya. Kripya ek neutral, safe aur non-sensitive image description try karein.");
           if(response.status===429||message.toLowerCase().includes("daily free allocation"))throw new Error("Cloudflare ka free daily limit poora ho gaya hai. Limit reset hone par phir try karein.");
-          if(response.status===403){const detail=String(message||"").replace(/\s+/g," ").slice(0,140);console.error("Cloudflare Workers AI 403 details:",JSON.stringify({model,status:response.status,errors:failure.errors||[],messages:failure.messages||[]}));throw new Error("Cloudflare image access denied (403): "+(detail||"token permission ya model access check karein."));}
+          if(response.status===403){console.error("Cloudflare Workers AI model access denied:",JSON.stringify({model,status:response.status,errors:failure.errors||[],messages:failure.messages||[]}));throw new Error(isEdit?"Photo edit abhi unavailable hai: Cloudflare account ko image-edit model ka access nahi mila (403). Text se nayi image banane ke liye photo remove karke Generate / Edit try karein.":"Image model access denied (403). Cloudflare account permissions check karni hongi.");}
           throw new Error(message.slice(0,200));
         }
         if(contentType.startsWith("image/")) b64=Buffer.from(await response.arrayBuffer()).toString("base64");
