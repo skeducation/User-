@@ -143,7 +143,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  const ttsSettings=$("aiTtsSettings"),ttsSettingsOpen=$("aiTtsSettingsOpen"),ttsSettingsClose=$("aiTtsSettingsClose");
  const micPermissionDialog=$("aiMicPermission"),micAllow=$("aiMicAllow"),micCancel=$("aiMicCancel");
  const selectedTtsVoiceKey=()=>window.HIMVoice?window.HIMVoice.selectedVoice():"";
- window.HIMVoice&&window.HIMVoice.initUI();
+
  const canSpeak=!!((window.speechSynthesis&&SpeechUtterance)||(window.HIMNative&&typeof window.HIMNative.speakText==="function"));
  let recognition=null,listening=false,autoSpeak=false,lastSpokenId="";
  function prepareSpeechText(value){
