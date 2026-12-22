@@ -70,7 +70,7 @@ body .app>.topbar{flex:0 0 auto}
  <div class="messages" id="aiMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:46px;width:65%"></div><div class="skel" style="height:46px;width:52%;margin-left:auto"></div></div></div>
  <button type="button" class="jump-bottom" id="aiJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
  <div class="ai-tools"><input id="aiPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="aiPhotoBtn" class="ai-tool-btn">📎 Gallery photo</button><button type="button" id="aiPhotoRemoveBtn" class="ai-tool-btn" hidden aria-label="Remove selected photo">✕ Remove</button><button type="button" id="aiGenerateBtn" class="ai-tool-btn">🎨 Generate / Edit</button><span id="aiPhotoStatus" aria-live="polite">Photo choose karke command likhein, phir Send dabayein.</span></div>
- <div id="aiTtsSettings" class="ai-tts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="aiTtsSettingsTitle"><section class="ai-tts-card"><button type="button" class="ai-tts-close" id="aiTtsSettingsClose" aria-label="Close voice settings">×</button><h2 id="aiTtsSettingsTitle">🔊 Text-to-speech voice</h2><p>AI ke spoken replies ke liye apne device ki available voice chunein.</p><label for="aiTtsVoiceSelect">Reply voice</label><select id="aiTtsVoiceSelect" aria-label="Choose AI speaking voice"><option value="">Loading device voices…</option></select></section></div>
+ <div id="aiTtsSettings" class="ai-tts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="aiTtsSettingsTitle"><section class="ai-tts-card"><button type="button" class="ai-tts-close" id="aiTtsSettingsClose" aria-label="Close voice settings">×</button><h2 id="aiTtsSettingsTitle">🔊 Text-to-speech voice</h2><p>Installed device voices mein se chunein. Test se awaaz sunein, phir Apply karein. 15–20 voices tabhi dikhenge jab phone ke TTS engine mein utni voices installed hon.</p><label for="aiTtsVoiceSelect">Reply voice</label><select id="aiTtsVoiceSelect" aria-label="Choose AI speaking voice"><option value="">Loading device voices…</option></select><div style="display:flex;gap:9px;margin-top:14px"><button type="button" class="ai-tool-btn" id="aiTtsTest" style="flex:1;min-height:44px">▶ Test voice</button><button type="button" class="ai-tool-btn" id="aiTtsApply" style="flex:1;min-height:44px">✓ Apply voice</button></div><small id="aiTtsVoiceStatus" style="display:block;margin-top:9px;color:var(--muted)">Apply karne ke baad AI replies isi voice mein bolenge.</small></section></div>
  <div id="aiMicPermission" class="ai-mic-permission" hidden role="dialog" aria-modal="true" aria-labelledby="aiMicPermissionTitle"><div class="ai-mic-permission-card"><h3 id="aiMicPermissionTitle">🎙️ Allow microphone access?</h3><p>Voice se sawal bolne ke liye HIM APP ko microphone permission chahiye. Allow dabane par Android ka permission prompt khulega.</p><div class="ai-mic-permission-actions"><button type="button" id="aiMicCancel">Not now</button><button type="button" id="aiMicAllow">Allow</button></div></div></div>
  <div class="chat-compose">
   <button type="button" class="ai-voice-btn" id="aiMicBtn" aria-label="Speak your question" title="Speak your question">🎙️</button>
@@ -109,25 +109,20 @@ document.addEventListener("DOMContentLoaded",async function(){
   if(!ttsVoiceSelect)return;
   const saved=selectedTtsVoiceKey(),current=ttsVoiceSelect.value;
   ttsVoiceSelect.innerHTML="";
-  if(window.HIMNative&&typeof window.HIMNative.getAvailableTtsVoices==="function"){
-   try{availableTtsVoices=JSON.parse(window.HIMNative.getAvailableTtsVoices()||"[]");}catch(e){availableTtsVoices=[];}
-  }else if(window.speechSynthesis&&window.speechSynthesis.getVoices){
-   availableTtsVoices=window.speechSynthesis.getVoices().map(v=>({name:v.name,locale:v.lang,key:v.voiceURI}));
-  }
-  const usable=availableTtsVoices.filter(v=>v&&v.name&&v.locale);
-  if(!usable.length){const o=document.createElement("option");o.value="";o.textContent="Device default voice";ttsVoiceSelect.appendChild(o);return;}
+  if(window.HIMNative&&typeof window.HIMNative.getAvailableTtsVoices==="function"){try{availableTtsVoices=JSON.parse(window.HIMNative.getAvailableTtsVoices()||"[]");}catch(e){availableTtsVoices=[];}}
+  else if(window.speechSynthesis&&window.speechSynthesis.getVoices){availableTtsVoices=window.speechSynthesis.getVoices().map(v=>({name:v.name,locale:v.lang,key:v.voiceURI}));}
+  const usable=availableTtsVoices.filter(v=>v&&v.name&&v.locale).sort((a,b)=>{const ah=/^(hi|en)/i.test(a.locale)?0:1,bh=/^(hi|en)/i.test(b.locale)?0:1;return ah-bh||a.locale.localeCompare(b.locale)||a.name.localeCompare(b.name);});
+  if(!usable.length){const o=document.createElement("option");o.value="";o.textContent="Device default voice (no installed voice list)";ttsVoiceSelect.appendChild(o);return;}
   usable.forEach(v=>{const o=document.createElement("option");o.value=v.key||v.name;o.textContent=v.name+" ("+v.locale+")";ttsVoiceSelect.appendChild(o);});
-  const desired=usable.some(v=>(v.key||v.name)===(saved||current))?(saved||current):(usable[0].key||usable[0].name);
-  ttsVoiceSelect.value=desired;
-  try{localStorage.setItem("himAiTtsVoice",desired);}catch(e){}
-  if(window.HIMNative&&typeof window.HIMNative.setTtsVoice==="function")window.HIMNative.setTtsVoice(desired);
+  ttsVoiceSelect.value=usable.some(v=>(v.key||v.name)===(saved||current))?(saved||current):(usable[0].key||usable[0].name);
+  const status=$("aiTtsVoiceStatus");if(status)status.textContent=usable.length+" installed voice(s) found. Install more from Android Text-to-speech settings if needed.";
  }
  if(ttsVoiceSelect){
   renderTtsVoices();
   window.addEventListener("him-native-tts-ready",renderTtsVoices);
   setTimeout(renderTtsVoices,900);setTimeout(renderTtsVoices,2200);
   if(window.speechSynthesis&&window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener("voiceschanged",renderTtsVoices);
-  ttsVoiceSelect.onchange=()=>{const v=ttsVoiceSelect.value;try{localStorage.setItem("himAiTtsVoice",v);}catch(e){}if(window.HIMNative&&typeof window.HIMNative.setTtsVoice==="function")window.HIMNative.setTtsVoice(v);};
+  ttsVoiceSelect.onchange=()=>{const s=$("aiTtsVoiceStatus");if(s)s.textContent="Tap Test voice to listen, then Apply voice to save.";};
  }
  if(ttsSettingsOpen)ttsSettingsOpen.onclick=()=>{ttsSettings.hidden=false;renderTtsVoices();};
  if(ttsSettingsClose)ttsSettingsClose.onclick=()=>{ttsSettings.hidden=true;};
@@ -189,6 +184,14 @@ document.addEventListener("DOMContentLoaded",async function(){
   });
   lastSpokenId=String(id||"");
  }
+ const ttsTestButton=$("aiTtsTest"),ttsApplyButton=$("aiTtsApply");
+ if(ttsTestButton)ttsTestButton.onclick=()=>{
+  const key=ttsVoiceSelect.value||"",entry=availableTtsVoices.find(v=>(v.key||v.name)===key);
+  if(window.HIMNative&&typeof window.HIMNative.setTtsVoice==="function"&&typeof window.HIMNative.speakText==="function"){try{window.HIMNative.setTtsVoice(key);speakText("नमस्ते! यह आपकी चुनी हुई आवाज़ का परीक्षण है। Hello! This is a test of your selected voice.","voice-test");}catch(e){if(typeof toast==="function")toast("Voice test start nahi hua.","error");}}
+  else if(window.speechSynthesis&&SpeechUtterance){try{window.speechSynthesis.cancel();const u=new SpeechUtterance("नमस्ते! यह आपकी चुनी हुई आवाज़ का परीक्षण है। Hello! This is a test of your selected voice.");if(entry){const v=window.speechSynthesis.getVoices().find(x=>x.voiceURI===key||x.name===entry.name);if(v){u.voice=v;u.lang=v.lang||"en-IN";}}u.rate=.94;u.onerror=()=>{if(typeof toast==="function")toast("Voice test failed. Device TTS engine check karein.","error");};window.speechSynthesis.speak(u);}catch(e){if(typeof toast==="function")toast("Voice test start nahi hua.","error");}}
+  else if(typeof toast==="function")toast("Is device par Text-to-speech available nahi hai.","error");
+ };
+ if(ttsApplyButton)ttsApplyButton.onclick=()=>{const key=ttsVoiceSelect.value||"";try{localStorage.setItem("himAiTtsVoice",key);}catch(e){}if(window.HIMNative&&typeof window.HIMNative.setTtsVoice==="function")window.HIMNative.setTtsVoice(key);const s=$("aiTtsVoiceStatus");if(s)s.textContent="✓ Voice applied. AI replies will use this voice.";if(typeof toast==="function")toast("Voice apply ho gayi.");ttsSettings.hidden=true;};
  if(!SpeechRecognition){micBtn.disabled=true;micBtn.title="Speech input is not supported in this browser";}
  else{
   recognition=new SpeechRecognition();
