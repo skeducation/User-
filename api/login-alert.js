@@ -193,7 +193,7 @@ export default async function handler(req, res) {
             "For questions about current, recent, breaking, or time-sensitive facts, delegate to the Responses backend and use web search. Do not claim a live lookup unless the search actually ran; if information cannot be verified, say so.",
             "For HIM APPS support, explain only public user-facing features. Direct private support requests to the app's Chat > Chat with Admin route. Never reveal secrets, internal implementation, credentials, endpoints, or private user information.",
             "Keep replies appropriate for a teen audience. Do not assist with harmful, illegal, or dangerous actions. Do not secretly collect or forward personal details about users."
-          ].join("\\n"),
+          ].join("\n"),
           audio: { output: { voice } },
           delegation: {
             type: "responses",
