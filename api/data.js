@@ -577,8 +577,12 @@ export default async function handler(req, res) {
     if (isJoinReminderDismiss) {
       const basePath = 'joinReminders/' + u.uid;
       const links = await dbGet('settings/socialLinks/main') || {};
+      // Read signup metadata before entering the ETag loop. The previous code
+      // referenced "value" here before it was declared inside that loop,
+      // throwing a ReferenceError and leaving the client on "Saving".
+      const reminderMeta = await dbGet(basePath) || {};
       const required = ['youtube', 'whatsapp'];
-      if (value.requiredBySignup === true || links.telegramRequired === true) required.unshift('telegram');
+      if (reminderMeta.requiredBySignup === true || links.telegramRequired === true) required.unshift('telegram');
       for (let i = 0; i < 5; i++) {
         const current = await dbGetEtag(basePath);
         const value = current.value && typeof current.value === 'object' ? current.value : {};
