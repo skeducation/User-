@@ -110,7 +110,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   if(!clean)return;
   const language=/[\u0900-\u097F]/.test(clean)?"hi-IN":"en-IN";
   if(window.HIMNative&&typeof window.HIMNative.speakText==="function"){
-   try{window.HIMNative.speakText(clean.slice(0,3500),language);lastSpokenId=String(id||"");return;}
+   try{window.HIMNative.speakText(clean.slice(0,3500),language,false);lastSpokenId=String(id||"");return;}
    catch(error){if(typeof toast==="function")toast("Speaker playback start nahi hua.","error");return;}
   }
   if(!window.speechSynthesis||!SpeechUtterance){if(typeof toast==="function")toast("Text-to-speech is not available on this device.","error");return;}
