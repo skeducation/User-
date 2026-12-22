@@ -123,9 +123,22 @@ async function generateAiReply(user, body) {
     const openaiProvider=["OpenAI",()=>compatible("OpenAI",keys.openai,"https://api.openai.com/v1/chat/completions",String(process.env.OPENAI_CHAT_MODEL||"gpt-4o-mini"))];
     const deepseekProvider=["DeepSeek",()=>imageUrl?"":compatible("DeepSeek",keys.deepseek,"https://api.deepseek.com/chat/completions",String(process.env.DEEPSEEK_MODEL||"deepseek-chat"))];
     const providers=imageUrl?[openaiProvider,geminiProvider,groqProvider]:[groqProvider,geminiProvider,openaiProvider,deepseekProvider];
-    for(const [name,run] of providers){
-      try{answer=await run();if(answer)break;console.warn(name+" returned an empty AI response");}
-      catch(error){console.error(name+" AI failed; trying next provider:",String(error?.message||error).slice(0,250));}
+    // Try configured providers concurrently so one slow or rate-limited provider
+    // cannot hold the user-facing request while every fallback is tried in series.
+    const attempts=providers.map(async([name,run])=>{
+      try{
+        const result=String(await run()||"").trim();
+        if(!result)throw new Error(name+" returned an empty AI response");
+        return result;
+      }catch(error){
+        console.error(name+" AI failed:",String(error?.message||error).slice(0,250));
+        throw error;
+      }
+    });
+    try{
+      answer=await Promise.any(attempts);
+    }catch(error){
+      console.error("All AI providers failed:",String(error?.message||error).slice(0,500));
     }
   }
   if(!answer){const fallback=stateRaw&&typeof stateRaw.defaultReply==="string"?stateRaw.defaultReply.trim():"";answer=fallback;}
