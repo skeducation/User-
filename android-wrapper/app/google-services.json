@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "709583427121-q5srqim81evsphv1iq69jp8a7536uhdl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.himapp",
+            "certificate_hash": "8e5dee750fd240a4338a9dc44d8f4dac2471a18f"
+          }
+        },
+        {
           "client_id": "709583427121-rkucf4cbr5rmn6bhb11pou45ivn6aj9d.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -28,7 +36,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "709583427121-rkucf4cbr5rmn6bhb11pou45ivn6aj9d.apps.googleusercontent.com",
+              "client_id": "709583427121-bs79nah34mi1fv4v4e8nnjvuc7a94bnn.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
