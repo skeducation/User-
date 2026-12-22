@@ -241,17 +241,26 @@ export default async function handler(req, res) {
       }
       try{
         if(!await allowUserAiRequest(user.uid))return res.status(429).json({ok:false,error:"rate_limited",retryAfter:60});
-        const model=isEdit?"@cf/runwayml/stable-diffusion-v1-5-img2img":"@cf/black-forest-labs/flux-1-schnell";
-        const payload={prompt:"Create a safe, age-appropriate image. No sexual content, nudity, graphic violence, or dangerous activity. "+(isEdit?"Edit the provided image according to this instruction while keeping the main subject recognizable unless asked otherwise. ":"")+"Image request: "+prompt};
-        if(isEdit){payload.image_b64=inputImage.slice(inputImage.indexOf(",")+1);payload.strength=0.65;payload.num_steps=12;payload.guidance=7.5;}
-        else payload.steps=8;
+        const model="@cf/black-forest-labs/flux-2-klein-4b";
+        const safePrompt="Create a safe, age-appropriate image. No sexual content, nudity, graphic violence, or dangerous activity. "+(isEdit?"Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"Image request: "+prompt;
+        const form=new FormData();
+        form.append("prompt",safePrompt);
+        form.append("width","1024");
+        form.append("height","1024");
+        form.append("output_format","png");
+        if(isEdit){
+          const match=inputImage.match(/^data:image\\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
+          const bytes=Buffer.from(match[2],"base64");
+          const mime=match[1].toLowerCase()==="jpg"?"image/jpeg":"image/"+match[1].toLowerCase();
+          form.append("input_image_0",new Blob([bytes],{type:mime}),"reference."+match[1].toLowerCase());
+        }
         const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
         let response;
         try{
           response=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId)+"/ai/run/"+model,{
             method:"POST",signal:controller.signal,
-            headers:{Authorization:"Bearer "+cfToken,"Content-Type":"application/json"},
-            body:JSON.stringify(payload)
+            headers:{Authorization:"Bearer "+cfToken},
+            body:form
           });
         }finally{clearTimeout(timer);}
         const contentType=String(response.headers.get("content-type")||"").toLowerCase();
@@ -261,7 +270,7 @@ export default async function handler(req, res) {
           const message=String((failure.errors&&failure.errors[0]&&failure.errors[0].message)||(failure.error&&failure.error.message)||failure.message||"Cloudflare image service unavailable ("+response.status+")");
           if(/NSFW|safety|content moderation|sensitive content/i.test(message))throw new Error("Image provider ne is prompt ko safety filter se reject kiya. Kripya ek neutral, safe aur non-sensitive image description try karein.");
           if(response.status===429||message.toLowerCase().includes("daily free allocation"))throw new Error("Cloudflare ka free daily limit poora ho gaya hai. Limit reset hone par phir try karein.");
-          if(response.status===403){console.error("Cloudflare Workers AI model access denied:",JSON.stringify({model,status:response.status,errors:failure.errors||[],messages:failure.messages||[]}));throw new Error(isEdit?"Photo edit abhi unavailable hai: Cloudflare account ko image-edit model ka access nahi mila (403). Text se nayi image banane ke liye photo remove karke Generate / Edit try karein.":"Image model access denied (403). Cloudflare account permissions check karni hongi.");}
+          if(response.status===403){console.error("Cloudflare Workers AI model access denied:",JSON.stringify({model,status:response.status,errors:failure.errors||[],messages:failure.messages||[]}));throw new Error("FLUX.2 Klein 4B ka Cloudflare account access/token permission check karein (403).");}
           throw new Error(message.slice(0,200));
         }
         if(contentType.startsWith("image/")) b64=Buffer.from(await response.arrayBuffer()).toString("base64");
