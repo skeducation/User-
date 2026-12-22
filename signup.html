@@ -46,30 +46,27 @@ function showGoogle(){gUser=null;$("signupForm").style.display="none";$("stepGoo
 
 // a Google account that already finished registration -> send to login
 async function afterGoogle(u){
-  // Check both the UID record and email index so older registrations are
-  // detected even when the same Gmail was stored under a different UID.
-  let existing=false;
+  // Read registration status through a server endpoint. The public Firebase
+  // rules intentionally deny client-side collection reads on /accounts.
   try{
-    const byUid=await withTimeout(testDb.ref("accounts/"+u.uid).once("value"),8000);
-    existing=byUid.exists();
-    if(!existing){
-      const byEmail=await withTimeout(testDb.ref("accounts").orderByChild("email").equalTo(String(u.email||"").toLowerCase()).limitToFirst(1).once("value"),8000);
-      existing=byEmail.exists();
+    const token=await u.getIdToken(true);
+    const response=await fetch("/api/account-check",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:"{}"});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||!result.ok) throw new Error(result.error||("account check "+response.status));
+    if(result.registered){
+      const email=encodeURIComponent(String(u.email||"").trim().toLowerCase());
+      try{await himAuth.signOut()}catch(e){}
+      toast("✅ This Gmail is already registered. Please login with your password.","ok");
+      setTimeout(()=>location.replace("login.html?switchEmail="+email),900);
+      return;
     }
+    showForm(u);
   }catch(e){
+    console.error("HIM APP account check failed",e);
     toast("⚠️ Account check failed. Please check your internet and try again.","error");
     try{await himAuth.signOut()}catch(x){}
     showGoogle();
-    return;
   }
-  if(existing){
-    const email=encodeURIComponent(String(u.email||"").trim().toLowerCase());
-    try{await himAuth.signOut()}catch(e){}
-    toast("✅ This Gmail is already registered. Please login with your password.","ok");
-    setTimeout(()=>location.replace("login.html?switchEmail="+email),900);
-    return;
-  }
-  showForm(u);
 }
 const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
 
