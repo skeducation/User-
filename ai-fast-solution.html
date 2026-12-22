@@ -439,7 +439,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   }
  }
  generateBtn.onclick=generateImage;
- window.addEventListener("beforeunload",()=>{try{recognition&&recognition.stop();stopLiveVoice();if(window.speechSynthesis)window.speechSynthesis.cancel();if(window.HIMNative&&window.HIMNative.stopSpeaking)window.HIMNative.stopSpeaking();}catch(e){}});
+ window.addEventListener("beforeunload",()=>{try{recognition&&recognition.stop();if(window.speechSynthesis)window.speechSynthesis.cancel();if(window.HIMNative&&window.HIMNative.stopSpeaking)window.HIMNative.stopSpeaking();}catch(e){}});
  sendBtn.onclick=send;
  input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
  try{await loadHistory();}catch(e){box.innerHTML='<div class="empty">AI chat could not load. Please try again.</div>';if(typeof toast==="function")toast(e.message||"AI chat could not load","error");}
