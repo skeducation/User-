@@ -50,7 +50,7 @@ async function afterGoogle(u){
   // rules intentionally deny client-side collection reads on /accounts.
   try{
     const token=await u.getIdToken(true);
-    const response=await fetch("/api/account-check",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:"{}"});
+    const response=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"check-account"})});
     const result=await response.json().catch(()=>({}));
     if(!response.ok||!result.ok) throw new Error(result.error||("account check "+response.status));
     if(result.registered){
