@@ -202,7 +202,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    await livePc.setLocalDescription(offer);
    await waitForIce(livePc);
    const token=await getLiveAuthToken();
-   const response=await fetch("/api/live-session",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({sdp:livePc.localDescription.sdp,voice:liveVoice.value})});
+   const response=await fetch("/api/login-alert",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({type:"live-session",sdp:livePc.localDescription.sdp,voice:liveVoice.value})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok||!result.transport||!result.transport.sdp)throw new Error(result.error||"Live Voice session create nahi hua.");
    await livePc.setRemoteDescription({type:"answer",sdp:result.transport.sdp});
