@@ -3,6 +3,12 @@ package com.himapps.app;
 import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.database.Cursor;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.CookieManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Intent;
@@ -23,6 +29,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import java.util.Locale;
 
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
@@ -44,6 +51,7 @@ public class MainActivity extends Activity {
     private final ArrayList<String> pendingRuntimePermissions = new ArrayList<>();
     private TextToSpeech textToSpeech;
     private boolean ttsReady = false;
+    private final Handler downloadHandler = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -99,16 +107,17 @@ public class MainActivity extends Activity {
                 if (pendingWebPermission == request) pendingWebPermission = null;
             }
         });
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> downloadFile(url, userAgent, contentDisposition, mimeType));
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
-                // Admin-generated short links (/app/<id>) must always leave the
-                // in-app WebView and open in Chrome, where the redirecting site runs normally.
-                if (("http".equals(scheme) || "https".equals(scheme))
-                        && "himapps000122.vercel.app".equalsIgnoreCase(uri.getHost())
-                        && uri.getPath() != null && uri.getPath().startsWith("/app/")) {
+                if (("http".equals(scheme) || "https".equals(scheme)) && isSocialHost(uri.getHost())) {
                     openInChrome(uri);
+                    return true;
+                }
+                if (("http".equals(scheme) || "https".equals(scheme)) && isPdfUrl(uri.toString())) {
+                    downloadFile(uri.toString(), webView.getSettings().getUserAgentString(), null, "application/pdf");
                     return true;
                 }
                 if ("http".equals(scheme) || "https".equals(scheme)) return false;
@@ -160,6 +169,67 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7001);
         }
+    }
+
+    private boolean isSocialHost(String host) {
+        if (host == null) return false;
+        String h = host.toLowerCase(Locale.ROOT);
+        return h.equals("wa.me") || h.equals("whatsapp.com") || h.endsWith(".whatsapp.com")
+                || h.equals("t.me") || h.equals("telegram.me") || h.equals("telegram.org") || h.endsWith(".telegram.org")
+                || h.equals("youtube.com") || h.endsWith(".youtube.com") || h.equals("youtu.be")
+                || h.equals("youtube-nocookie.com") || h.endsWith(".youtube-nocookie.com");
+    }
+
+    private boolean isPdfUrl(String raw) {
+        try { Uri uri = Uri.parse(raw); return uri.getPath() != null && uri.getPath().toLowerCase(Locale.ROOT).endsWith(".pdf"); }
+        catch (Exception ignored) { return false; }
+    }
+
+    private void downloadFile(String rawUrl, String userAgent, String contentDisposition, String mimeType) {
+        try {
+            Uri uri = Uri.parse(rawUrl);
+            if (!("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))) return;
+            String name = android.webkit.URLUtil.guessFileName(rawUrl, contentDisposition, mimeType);
+            if (name == null || name.trim().isEmpty()) name = "HIM-APP-download";
+            DownloadManager.Request request = new DownloadManager.Request(uri);
+            request.setTitle(name);
+            request.setDescription("Downloading from HIM APP");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(false);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+            String cookies = CookieManager.getInstance().getCookie(rawUrl);
+            if (cookies != null && !cookies.isEmpty()) request.addRequestHeader("Cookie", cookies);
+            if (userAgent != null && !userAgent.isEmpty()) request.addRequestHeader("User-Agent", userAgent);
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (manager == null) throw new IllegalStateException("Download service unavailable");
+            long id = manager.enqueue(request);
+            Toast.makeText(this, "Download started: " + name, Toast.LENGTH_SHORT).show();
+            if ((mimeType != null && mimeType.toLowerCase(Locale.ROOT).contains("pdf")) || name.toLowerCase(Locale.ROOT).endsWith(".pdf")) watchPdfDownload(manager, id);
+        } catch (Exception error) {
+            Toast.makeText(this, "Download could not start", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void watchPdfDownload(DownloadManager manager, long id) {
+        downloadHandler.postDelayed(new Runnable() {
+            @Override public void run() {
+                try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id))) {
+                    if (cursor == null || !cursor.moveToFirst()) return;
+                    int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                        Uri fileUri = manager.getUriForDownloadedFile(id);
+                        if (fileUri != null) {
+                            Intent viewer = new Intent(MainActivity.this, PdfViewerActivity.class);
+                            viewer.putExtra("pdf_uri", fileUri.toString());
+                            startActivity(viewer);
+                        }
+                    } else if (status == DownloadManager.STATUS_FAILED) {
+                        Toast.makeText(MainActivity.this, "PDF download failed. Please retry.", Toast.LENGTH_LONG).show();
+                    } else downloadHandler.postDelayed(this, 700);
+                } catch (Exception ignored) {}
+            }
+        }, 700);
     }
 
     private void openInChrome(Uri uri) {
