@@ -87,7 +87,7 @@ async function generateAiReply(user, body) {
     ].join("\n") + (extra ? "\nAdditional trusted Admin instructions:\n" + extra + "\n" : "") + "\nHIM APPS KEYWORD KNOWLEDGE:\n" + (knowledge || "(no saved keywords)");
     const messages=[{role:"system",content:system},...recent.map(([k,m])=>({role:((room==="private"||room==="fast")?m.sender==="user":m.uid!=="him_ai"&&m.uid!=="admin")?"user":"assistant",content:String(m.text||"").slice(0,1600)})),{role:"user",content:imageUrl?[{type:"text",text:inputText},{type:"image_url",image_url:{url:imageUrl}}]:inputText}];
     async function callJson(label,url,key,payload){
-      const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),9000);
+      const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6000);
       try{const r=await fetch(url,{method:"POST",signal:ctl.signal,headers:{...(label==="Gemini"?{"x-goog-api-key":key}:{Authorization:"Bearer "+key}),"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(label+" ("+r.status+"): "+String(data.error?.message||"request failed").slice(0,160));return data;}finally{clearTimeout(timer);}
     }
     async function compatible(label,key,url,model,extraOptions={}){
