@@ -21,8 +21,11 @@ import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.webkit.PermissionRequest;
 import org.json.JSONObject;
+import org.json.JSONArray;
+import android.speech.tts.Voice;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Set;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -53,6 +56,7 @@ public class MainActivity extends Activity {
     private final ArrayList<String> pendingRuntimePermissions = new ArrayList<>();
     private TextToSpeech textToSpeech;
     private boolean ttsReady = false;
+    private String selectedTtsVoice = "";
     private final ArrayList<Runnable> pendingTtsTasks = new ArrayList<>();
     private final Handler downloadHandler = new Handler(Looper.getMainLooper());
 
@@ -63,6 +67,7 @@ public class MainActivity extends Activity {
         GoogleSignInOptions googleOptions = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                 .requestEmail().requestProfile().requestIdToken(GOOGLE_WEB_CLIENT_ID).build();
         googleSignInClient = GoogleSignIn.getClient(this, googleOptions);
+        selectedTtsVoice = getSharedPreferences(PREFS, MODE_PRIVATE).getString("ai_tts_voice", "");
         textToSpeech = new TextToSpeech(this, status -> runOnUiThread(() -> {
             ttsReady = status == TextToSpeech.SUCCESS;
             if (ttsReady) {
@@ -70,6 +75,7 @@ public class MainActivity extends Activity {
                 ArrayList<Runnable> waiting = new ArrayList<>(pendingTtsTasks);
                 pendingTtsTasks.clear();
                 for (Runnable task : waiting) task.run();
+                if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('him-native-tts-ready'))", null);
             } else {
                 pendingTtsTasks.clear();
                 Toast.makeText(this, "Android Text-to-Speech engine initialize nahi hua.", Toast.LENGTH_LONG).show();
@@ -277,6 +283,21 @@ public class MainActivity extends Activity {
     }
 
     private void speakNativeText(String text, String language, boolean append) {
+        try {
+            if (selectedTtsVoice != null && !selectedTtsVoice.isEmpty() && Build.VERSION.SDK_INT >= 21) {
+                Set<Voice> available = textToSpeech.getVoices();
+                String wantedLanguage = language != null && language.toLowerCase(Locale.ROOT).startsWith("hi") ? "hi" : "en";
+                if (available != null) for (Voice voice : available) {
+                    if (voice != null && selectedTtsVoice.equals(voice.getName())
+                            && voice.getLocale() != null
+                            && voice.getLocale().getLanguage().equalsIgnoreCase(wantedLanguage)) {
+                        textToSpeech.setVoice(voice);
+                        break;
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+
         if (textToSpeech == null || !ttsReady) return;
         try {
             Locale requested = language != null && language.toLowerCase(Locale.ROOT).startsWith("hi")
@@ -315,6 +336,30 @@ public class MainActivity extends Activity {
                 pendingGoogleIdToken = null;
                 pendingGoogleEmail = null;
                 pendingGoogleName = null;
+            });
+        }
+        @JavascriptInterface public String getAvailableTtsVoices() {
+            JSONArray result = new JSONArray();
+            try {
+                if (textToSpeech != null && ttsReady && Build.VERSION.SDK_INT >= 21) {
+                    Set<Voice> voices = textToSpeech.getVoices();
+                    if (voices != null) for (Voice voice : voices) {
+                        if (voice == null || voice.getName() == null || voice.getLocale() == null) continue;
+                        JSONObject item = new JSONObject();
+                        item.put("name", voice.getName());
+                        item.put("locale", voice.getLocale().toLanguageTag());
+                        item.put("key", voice.getName());
+                        result.put(item);
+                    }
+                }
+            } catch (Exception ignored) {}
+            return result.toString();
+        }
+        @JavascriptInterface public void setTtsVoice(String voiceName) {
+            if (voiceName == null || voiceName.length() > 200) return;
+            runOnUiThread(() -> {
+                selectedTtsVoice = voiceName;
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("ai_tts_voice", voiceName).apply();
             });
         }
         @JavascriptInterface public void speakText(String text, String language, boolean append) {
