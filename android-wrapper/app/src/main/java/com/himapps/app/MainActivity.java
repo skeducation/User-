@@ -29,7 +29,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
-import java.util.Locale;
 
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
