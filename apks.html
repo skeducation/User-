@@ -1082,18 +1082,19 @@ document.addEventListener("DOMContentLoaded",function(){
   }
   function update(){
     const n=names.filter(x=>done[x]).length;
-    count.textContent=n+"/"+names.length;liquid.style.width=(n/names.length*100)+"%";
+    const total=names.length+(telegramRequired?1:0),completed=n+(telegramRequired&&telegramVerified?1:0);
+    count.textContent=completed+"/"+total;liquid.style.width=(completed/total*100)+"%";
     names.forEach(p=>{
       const card=gate.querySelector('.join-step[data-platform="'+p+'"]'),a=byId("himLink"+p[0].toUpperCase()+p.slice(1)),small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
       card.classList.toggle("done",!!done[p]);card.querySelector(".step-mark").textContent=done[p]?"✓":String(names.indexOf(p)+1);
       if(done[p]){a.textContent="Completed";a.classList.add("done-link");small.textContent="Follow / Join / Subscribe complete ✓";}
       else{a.classList.remove("done-link");a.textContent="Open";small.textContent="Follow / Join / Subscribe";}
     });
-    confirmBtn.disabled=!(n===names.length&&(!telegramRequired||telegramVerified));
+    confirmBtn.disabled=!(completed===total);
     verifyBtn.style.display=telegramRequired&&!telegramVerified?"block":"none";
-    if(n===names.length&&telegramRequired&&!telegramVerified)status.textContent=n+"/"+names.length+" steps complete. Ab Telegram bot se membership verify karein.";
-    else if(n===names.length)status.textContent="All "+names.length+" steps completed. Ab continue kar sakte hain.";
-    else status.textContent=n+"/"+names.length+" steps completed. Baaki links bhi open karein.";
+    if(n===names.length&&telegramRequired&&!telegramVerified)status.textContent=completed+"/"+total+" steps complete. Ab Telegram bot se membership verify karein.";
+    else if(completed===total)status.textContent="All "+total+" steps completed. Ab continue kar sakte hain.";
+    else status.textContent=completed+"/"+total+" steps completed. Baaki links bhi open karein.";
   }
   async function prepareBotVerification(force){
     if(!telegramRequired)return null;
@@ -1233,7 +1234,8 @@ document.addEventListener("DOMContentLoaded",function(){
       const elapsed=Math.min(total,Date.now()-startedAt);
       const left=Math.max(0,total-elapsed);
       const completedCount=names.filter(x=>done[x]).length;
-      liquid.style.width=Math.min(100,((completedCount+(total?elapsed/total:1))/names.length)*100)+"%";
+      const gateTotal=names.length+(telegramRequired?1:0),gateDone=completedCount+(telegramRequired&&telegramVerified?1:0);
+      liquid.style.width=Math.min(100,((gateDone+(total?elapsed/total:1))/gateTotal)*100)+"%";
       const small=byId("himStep"+p[0].toUpperCase()+p.slice(1));
       if(small&&!done[p])small.textContent="Please Follow / Join / Subscribe…";
       if(left<=0){
@@ -1290,7 +1292,9 @@ document.addEventListener("DOMContentLoaded",function(){
       catch(e){sessionStorage.removeItem(bypassKey);}
     }
     links=await communityLinksPromise||{};
-    telegramRequired=links.telegramRequired===true;
+    const initialProgressMeta=await initialProgressPromise.then(r=>r.clone().json()).catch(()=>({}));
+    // Signup-created rounds always require Telegram bot membership verification.
+    telegramRequired=links.telegramRequired===true||initialProgressMeta.requiredBySignup===true;
     if(telegramRequired)prepareBotVerification(false).catch(()=>{});
     names=telegramRequired?["telegram","youtube","whatsapp"]:["youtube","whatsapp"];
     const telegramCard=gate.querySelector('.join-step[data-platform="telegram"]');if(telegramCard)telegramCard.style.display=telegramRequired?"":"none";const gateNote=gate.querySelector(".join-note");if(gateNote)gateNote.textContent=telegramRequired?"Har channel ko Follow / Join / Subscribe karein. Telegram membership bot se verify hoti hai.":"YouTube aur WhatsApp channels par Follow / Join / Subscribe karein.";
