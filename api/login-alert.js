@@ -239,8 +239,24 @@ export default async function handler(req, res) {
         const aiMessage = ai.disabled ? null : await dbGet(path + "/ai_" + messageId);
         return res.status(200).json({ ok: true, userMessage: { ...userMessage, id: messageId }, aiMessage: aiMessage ? { ...aiMessage, id: "ai_" + messageId } : null, disabled: !!ai.disabled });
       } catch (error) {
-        console.error("AI Fast Solution failed:", error && error.message);
-        return res.status(502).json({ ok: false, error: String(error && error.message || "ai_generation_failed").slice(0, 180) });
+        // The user's message is already safely stored before provider generation.
+        // Never turn a provider outage into a failed send or hide the persisted
+        // message from the client. History remains independently loadable.
+        console.error("AI Fast Solution generation failed after user message saved:", error && error.message);
+        try {
+          const saved = await dbGet("ai_fast_solution/" + user.uid + "/messages/" + messageId);
+          if (saved) {
+            return res.status(200).json({
+              ok: true,
+              userMessage: { ...saved, id: messageId },
+              aiMessage: null,
+              aiError: "AI reply is temporarily unavailable. Your message has been saved; please try again shortly."
+            });
+          }
+        } catch (readError) {
+          console.error("AI Fast Solution saved-message recovery failed:", readError && readError.message);
+        }
+        return res.status(502).json({ ok: false, error: "message_save_unconfirmed" });
       }
     }
     if (type === "ai-fast-image" || type === "ai-fast-edit-image") {
