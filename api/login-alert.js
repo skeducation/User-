@@ -1,5 +1,5 @@
 import { guard } from '../lib/bot.js';
-import { randomBytes, createHash } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { clientIp, isVpnIp, pushAdminAlert, pushAllUserAlert, tg } from '../lib/core.js';
 import { verifyIdToken, dbGet, dbSet, dbPatch, dbDel } from '../lib/fb.js';
 
