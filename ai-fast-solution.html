@@ -452,8 +452,13 @@ document.addEventListener("DOMContentLoaded",async function(){
   if(wasAtBottom)scrollLatest(false);
  }
  async function loadHistory(){
-  const result=await request("ai-fast-history","");
-  rows=result.messages||{};
+  let lastError=null,result=null;
+  for(let attempt=0;attempt<3;attempt++){
+   try{result=await request("ai-fast-history","");lastError=null;break;}
+   catch(error){lastError=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));}
+  }
+  if(lastError)throw lastError;
+  rows=result.messages&&typeof result.messages==="object"?result.messages:{};
   render();
   scrollLatest(false);
   setTimeout(()=>scrollLatest(false),180);
@@ -493,6 +498,7 @@ document.addEventListener("DOMContentLoaded",async function(){
     if(status)status.textContent="Ready for your next question";
     setAiActivity("✓ जवाब तैयार · AI फिर से तैयार है",false);
    }
+   if(result.aiError&&typeof toast==="function")toast(result.aiError,"error");
    if(result.disabled&&typeof toast==="function")toast("AI assistant is temporarily paused","error");
   }catch(e){
    delete rows[tempId];render();
