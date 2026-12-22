@@ -199,7 +199,8 @@ public class MainActivity extends Activity {
                     Locale locale = language != null && language.toLowerCase().startsWith("en")
                             ? new Locale("en", "IN") : new Locale("hi", "IN");
                     textToSpeech.setLanguage(locale);
-                    textToSpeech.setSpeechRate(1.0f);
+                    textToSpeech.setSpeechRate(0.92f);
+                    textToSpeech.setPitch(1.02f);
                     textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null, "him-ai-" + System.currentTimeMillis());
                 } catch (Exception ignored) {}
             });
