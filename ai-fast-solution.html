@@ -88,6 +88,10 @@ body .app>.topbar{flex:0 0 auto}
 document.addEventListener("DOMContentLoaded",async function(){
  if(typeof requireApp==="function"&&!requireApp())return;
  try{await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,20000))]);}catch(e){}
+ // himAuthReady has a 15-second safety watchdog and may resolve before Firebase auth restoration.
+ // Wait for onAuthStateChanged so the AI controls are not skipped while login is still loading.
+ const authDeadline=Date.now()+12000;
+ while(typeof _authStateKnown!=="undefined"&&!_authStateKnown&&Date.now()<authDeadline){await new Promise(resolve=>setTimeout(resolve,250));}
  if(!himAuth||!himAuth.currentUser){document.getElementById("aiMessages").innerHTML='<div class="empty">Login session is still connecting. Please reload once.</div>';return;}
  const $=id=>document.getElementById(id),box=$("aiMessages"),input=$("aiText"),sendBtn=$("aiSend");
  const micBtn=$("aiMicBtn"),voiceToggle=$("aiVoiceToggle");
