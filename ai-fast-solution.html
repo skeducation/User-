@@ -56,6 +56,7 @@ body .app>.topbar{flex:0 0 auto}
 .ai-fast-page .bubble strong{font-weight:800}
 .ai-fast-page,.ai-fast-page *{box-sizing:border-box}.ai-fast-page{width:100%;max-width:100vw}.ai-fast-page .messages{width:100%;min-width:0;overflow-x:hidden}.ai-fast-page .bubble{position:relative;width:fit-content;max-width:min(94%,680px);min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word}.ai-fast-page .bubble>div{max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-word}.ai-fast-page .bubble pre,.ai-fast-page .bubble .ai-md-code{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-x:hidden}.ai-fast-page .bubble table{display:block;max-width:100%;width:100%;overflow-x:auto;table-layout:fixed}.ai-fast-page .bubble img,.ai-fast-page .bubble video,.ai-fast-page .bubble iframe{max-width:100%!important;height:auto}.ai-fast-page .bubble .ai-delete-message,.ai-fast-page .bubble .ai-copy-message{position:relative;z-index:40;pointer-events:auto;touch-action:manipulation;min-height:42px;min-width:48px;padding:8px 12px;margin:8px 6px 0 0;cursor:pointer}.ai-fast-page .jump-bottom{top:auto!important;bottom:104px!important;transform:none!important;z-index:5!important}@media(max-width:600px){.ai-fast-page{width:100vw;max-width:100vw}.ai-fast-page .bubble{max-width:94vw}.ai-fast-page .bubble .ai-md-code{font-size:11px}}
 
+.ai-tts-modal{position:fixed;inset:0;z-index:10050;background:rgba(2,8,20,.78);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(8px)}.ai-tts-modal[hidden]{display:none!important}.ai-tts-card{width:min(100%,420px);background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 70px rgba(0,0,0,.38)}.ai-tts-card h2{margin:0 0 7px;font-size:19px}.ai-tts-card p{color:var(--muted);font-size:13px;line-height:1.5}.ai-tts-card label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}.ai-tts-card select{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--text);font:inherit}.ai-tts-close{float:right;border:0;background:transparent;color:var(--text);font-size:22px}
 </style>
 </head>
 <body>
@@ -69,7 +70,7 @@ body .app>.topbar{flex:0 0 auto}
  <div class="messages" id="aiMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:46px;width:65%"></div><div class="skel" style="height:46px;width:52%;margin-left:auto"></div></div></div>
  <button type="button" class="jump-bottom" id="aiJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
  <div class="ai-tools"><input id="aiPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="aiPhotoBtn" class="ai-tool-btn">📎 Gallery photo</button><button type="button" id="aiPhotoRemoveBtn" class="ai-tool-btn" hidden aria-label="Remove selected photo">✕ Remove</button><button type="button" id="aiGenerateBtn" class="ai-tool-btn">🎨 Generate / Edit</button><span id="aiPhotoStatus" aria-live="polite">Photo choose karke command likhein, phir Send dabayein.</span></div>
- <div id="aiTtsSettings" class="ai-live-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="aiTtsSettingsTitle"><section class="ai-live-card"><button type="button" class="ai-live-close" id="aiTtsSettingsClose" aria-label="Close voice settings">×</button><h2 id="aiTtsSettingsTitle">🔊 Text-to-speech voice</h2><p>AI ke spoken replies ke liye apne device ki available voice chunein.</p><label for="aiTtsVoiceSelect">Reply voice</label><select id="aiTtsVoiceSelect" aria-label="Choose AI speaking voice"><option value="">Loading device voices…</option></select></section></div>
+ <div id="aiTtsSettings" class="ai-tts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="aiTtsSettingsTitle"><section class="ai-tts-card"><button type="button" class="ai-tts-close" id="aiTtsSettingsClose" aria-label="Close voice settings">×</button><h2 id="aiTtsSettingsTitle">🔊 Text-to-speech voice</h2><p>AI ke spoken replies ke liye apne device ki available voice chunein.</p><label for="aiTtsVoiceSelect">Reply voice</label><select id="aiTtsVoiceSelect" aria-label="Choose AI speaking voice"><option value="">Loading device voices…</option></select></section></div>
  <div id="aiMicPermission" class="ai-mic-permission" hidden role="dialog" aria-modal="true" aria-labelledby="aiMicPermissionTitle"><div class="ai-mic-permission-card"><h3 id="aiMicPermissionTitle">🎙️ Allow microphone access?</h3><p>Voice se sawal bolne ke liye HIM APP ko microphone permission chahiye. Allow dabane par Android ka permission prompt khulega.</p><div class="ai-mic-permission-actions"><button type="button" id="aiMicCancel">Not now</button><button type="button" id="aiMicAllow">Allow</button></div></div></div>
  <div class="chat-compose">
   <button type="button" class="ai-voice-btn" id="aiMicBtn" aria-label="Speak your question" title="Speak your question">🎙️</button>
@@ -79,9 +80,9 @@ body .app>.topbar{flex:0 0 auto}
  </div>
 </main>
 
-<div id="aiLivePanel" class="ai-live-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="aiLiveTitle">
- <section class="ai-live-card">
-  <button type="button" class="ai-live-close" id="aiLiveClose" aria-label="Close live voice">×</button>
+<div id="aiLivePanel" class="ai-tts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="aiLiveTitle">
+ <section class="ai-tts-card">
+  <button type="button" class="ai-tts-close" id="aiLiveClose" aria-label="Close live voice">×</button>
   <h2 id="aiLiveTitle">🎧 HIM APPS Live Voice</h2>
   <p>AI se seedha bolkar baat karein. Aap beech mein rok kar naya sawaal bhi pooch sakte hain.</p>
   <div id="aiLiveStatus" class="ai-live-status" aria-live="polite">Ready. Pehle apni pasand ki voice chunein.</div>
