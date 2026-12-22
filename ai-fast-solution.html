@@ -279,6 +279,16 @@ document.addEventListener("DOMContentLoaded",async function(){
   }finally{cleanup();}
   throw new Error("Photo is too large after compression. Please choose a smaller photo.");
  }
+ async function prepareFluxReference(dataUrl){
+  if(!dataUrl)return "";
+  const img=new Image();
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Photo could not be prepared for editing. Please choose it again."));img.src=dataUrl;});
+  const scale=Math.min(1,512/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext("2d",{alpha:false});if(!ctx)throw new Error("Photo editor is not available.");
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  return canvas.toDataURL("image/jpeg",.82);
+ }
  photoFile.onchange=async()=>{const file=photoFile.files&&photoFile.files[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>8*1024*1024){if(typeof toast==="function")toast("PNG/JPG/WEBP image, maximum 8 MB.","error");photoFile.value="";return;}photoBtn.disabled=true;photoStatus.textContent="Preparing photo…";try{pendingImageUrl=await compressPhoto(file);photoStatus.textContent="Photo attached ✓ — use Send to ask about it or Generate / Edit to edit it.";photoBtn.textContent="📎 Change photo";photoRemoveBtn.hidden=false;}catch(e){pendingImageUrl="";photoRemoveBtn.hidden=true;photoBtn.textContent="📎 Gallery photo";photoStatus.textContent=e.message||"Photo could not be prepared";if(typeof toast==="function")toast(photoStatus.textContent,"error");}finally{photoBtn.disabled=false;photoFile.value="";}};
  async function request(type,message,extra={}){
   const controller=new AbortController();
@@ -423,7 +433,8 @@ document.addEventListener("DOMContentLoaded",async function(){
   rows[tempId]={sender:"user",text:(pendingImageUrl?"Edit image: ":"Generate image: ")+prompt,...(pendingImageUrl?{imageUrl:pendingImageUrl}:{}),timestamp:new Date().toISOString()};
   render();
   try{
-   const result=await request(pendingImageUrl?"ai-fast-edit-image":"ai-fast-image",prompt,pendingImageUrl?{imageUrl:pendingImageUrl}:{});
+   const editReference=pendingImageUrl?await prepareFluxReference(pendingImageUrl):"";
+    const result=await request(pendingImageUrl?"ai-fast-edit-image":"ai-fast-image",prompt,pendingImageUrl?{imageUrl:editReference}:{});
    delete rows[tempId];
    if(result.userMessage)rows[result.userMessage.id]=result.userMessage;
    if(result.aiMessage)rows[result.aiMessage.id]=result.aiMessage;
