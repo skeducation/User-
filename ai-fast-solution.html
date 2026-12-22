@@ -254,6 +254,8 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
  if(ttsVoiceSelect){
   renderTtsVoices();
+  window.addEventListener("him-native-tts-ready",renderTtsVoices);
+  setTimeout(renderTtsVoices,900);setTimeout(renderTtsVoices,2200);
   if(window.speechSynthesis&&window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener("voiceschanged",renderTtsVoices);
   ttsVoiceSelect.onchange=()=>{const v=ttsVoiceSelect.value;try{localStorage.setItem("himAiTtsVoice",v);}catch(e){}if(window.HIMNative&&typeof window.HIMNative.setTtsVoice==="function")window.HIMNative.setTtsVoice(v);};
  }
