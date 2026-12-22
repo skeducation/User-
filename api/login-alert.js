@@ -163,14 +163,14 @@ export default async function handler(req, res) {
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     const type = String(b.type || 'login');
     if (type === "live-session") {
-      const voices = new Set(["aabha","alloy","ash","ballad","cedar","coral","echo","marin","nira","sage","shimmer","verse","willow"]);
+      const voices = new Set(["alloy","ash","ballad","cedar","coral","echo","marin","sage","shimmer","verse"]);
       const sdp = String(b.sdp || "");
       const voice = String(b.voice || "marin").toLowerCase();
       if (!sdp || sdp.length > 160000 || !sdp.startsWith("v=0"))
-        return res.status(400).json({ ok: false, error: "invalid_voice_offer" });
-      if (!voices.has(voice)) return res.status(400).json({ ok: false, error: "unsupported_voice" });
+        return res.status(400).json({ ok: false, error: "Invalid voice connection offer. Please retry." });
+      if (!voices.has(voice)) return res.status(400).json({ ok: false, error: "Unsupported voice selected." });
       const apiKey = String(process.env.OPENAI_API_KEY || "").trim();
-      if (!apiKey) return res.status(503).json({ ok: false, error: "Live Voice API key is not configured on the server yet." });
+      if (!apiKey) return res.status(503).json({ ok: false, error: "OpenAI API key is not configured in the User App production environment." });
 
       const uidKey = String(user.uid).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
       const ratePath = "aiAssistant/liveRate/" + uidKey;
@@ -183,56 +183,50 @@ export default async function handler(req, res) {
       await dbSet(ratePath, { startedAt, count });
 
       const safetyId = createHash("sha256").update(uidKey).digest("hex").slice(0, 64);
-      const payload = {
-        session: {
-          model: "gpt-live-1.2",
-          instructions: [
-            "You are HIM APPS AI, a helpful general-purpose voice assistant.",
-            "Speak naturally and conversationally. Match the user's language; use Hindi, English, or Hinglish as appropriate.",
-            "Keep spoken answers clear and concise. Explain complex topics in simple steps. Do not read punctuation, markdown symbols, or raw URLs aloud.",
-            "For questions about current, recent, breaking, or time-sensitive facts, delegate to the Responses backend and use web search. Do not claim a live lookup unless the search actually ran; if information cannot be verified, say so.",
-            "For HIM APPS support, explain only public user-facing features. Direct private support requests to the app's Chat > Chat with Admin route. Never reveal secrets, internal implementation, credentials, endpoints, or private user information.",
-            "Keep replies appropriate for a teen audience. Do not assist with harmful, illegal, or dangerous actions. Do not secretly collect or forward personal details about users."
-          ].join("\n"),
-          audio: { output: { voice } },
-          delegation: {
-            type: "responses",
-            responses: {
-              model: "gpt-6.3-astra",
-              instructions: "Handle delegated research for a spoken assistant. Use web_search for current or time-sensitive questions, prefer reliable primary sources, check dates and timezone, and return a concise factual answer with source links when available. Never fabricate a search or source.",
-              tools: [{ type: "web_search" }],
-              tool_choice: "auto",
-              reasoning: { effort: "low" },
-              max_output_tokens: 900
-            }
-          }
-        },
-        transport: { type: "webrtc", sdp }
+      const instructions = [
+        "You are HIM APPS AI, a helpful general-purpose voice assistant.",
+        "Speak naturally and conversationally. Match the user's language; use Hindi, English, or Hinglish as appropriate.",
+        "Keep spoken answers clear and concise. Explain complex topics in simple steps. Do not read punctuation, markdown symbols, or raw URLs aloud.",
+        "For questions about current or time-sensitive facts, clearly say when you cannot verify a live update in this voice session; do not invent current facts.",
+        "For HIM APPS support, explain only public user-facing features. Direct private support requests to the app's Chat > Chat with Admin route. Never reveal secrets, internal implementation, credentials, or private user information.",
+        "Keep replies appropriate for a teen audience. Do not assist with harmful, illegal, or dangerous actions. Do not secretly collect or forward personal details about users."
+      ].join("\n");
+      const session = {
+        type: "realtime",
+        model: "gpt-realtime-2.1",
+        instructions,
+        audio: { output: { voice } }
       };
+      const form = new FormData();
+      form.set("sdp", sdp);
+      form.set("session", JSON.stringify(session));
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 25000);
-      let response;
+      let response, answer;
       try {
-        response = await fetch("https://api.openai.com/v1/live/sessions", {
+        response = await fetch("https://api.openai.com/v1/realtime/calls", {
           method: "POST",
           signal: controller.signal,
           headers: {
             Authorization: "Bearer " + apiKey,
-            "Content-Type": "application/json",
             "OpenAI-Safety-Identifier": safetyId
           },
-          body: JSON.stringify(payload)
+          body: form
         });
+        answer = await response.text();
       } finally {
         clearTimeout(timer);
       }
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.transport || !result.transport.sdp) {
-        console.error("HIM APPS Live Voice session failed:", response.status);
-        return res.status(response.status === 401 || response.status === 403 ? 503 : 502)
-          .json({ ok: false, error: "Live Voice service unavailable. Check API access and billing settings." });
+      if (!response.ok || !answer.startsWith("v=0")) {
+        console.error("HIM APPS Realtime API error:", response.status, answer.slice(0, 700));
+        let message = "Live Voice service unavailable. Please try again later.";
+        if (response.status === 401) message = "OpenAI API key invalid or expired. Admin must update the server key.";
+        else if (response.status === 403) message = "OpenAI account does not have access to this Realtime model or API.";
+        else if (response.status === 429) message = "OpenAI usage limit or billing limit reached. Please try later.";
+        else if (response.status === 400) message = "Realtime session settings were rejected. Please contact app admin.";
+        return res.status(response.status === 429 ? 429 : 502).json({ ok: false, error: message });
       }
-      return res.status(201).json({ ok: true, session: result.session, transport: result.transport });
+      return res.status(201).json({ ok: true, sdp: answer });
     }
     if (type === "ai-fast-delete") {
       try {

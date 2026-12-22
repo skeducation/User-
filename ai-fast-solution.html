@@ -101,11 +101,9 @@ body .app>.topbar{flex:0 0 auto}
   <div id="aiLiveStatus" class="ai-live-status" aria-live="polite">Ready. Pehle apni pasand ki voice chunein.</div>
   <label for="aiLiveVoiceSelect">AI Voice</label>
   <select id="aiLiveVoiceSelect">
-   <option value="marin">Marin</option><option value="cedar">Cedar</option><option value="aabha">Aabha</option>
-   <option value="nira">Nira</option><option value="alloy">Alloy</option><option value="ash">Ash</option>
+   <option value="marin">Marin</option><option value="cedar">Cedar</option><option value="alloy">Alloy</option><option value="ash">Ash</option>
    <option value="ballad">Ballad</option><option value="coral">Coral</option><option value="echo">Echo</option>
    <option value="sage">Sage</option><option value="shimmer">Shimmer</option><option value="verse">Verse</option>
-   <option value="willow">Willow</option>
   </select>
   <p class="ai-live-note">Voice selection is saved on this device. Preview and live conversations use API time and may incur usage charges.</p>
   <div class="ai-live-actions">
@@ -135,7 +133,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  const micPermissionDialog=$("aiMicPermission"),micAllow=$("aiMicAllow"),micCancel=$("aiMicCancel");
 
  const livePanel=$("aiLivePanel"),liveOpen=$("aiLiveOpen"),liveClose=$("aiLiveClose"),liveStart=$("aiLiveStart"),liveEnd=$("aiLiveEnd"),livePreview=$("aiLivePreview"),liveMute=$("aiLiveMute"),liveVoice=$("aiLiveVoiceSelect"),liveStatus=$("aiLiveStatus"),liveAudio=$("aiLiveAudio");
- const liveVoiceIds=["marin","cedar","aabha","nira","alloy","ash","ballad","coral","echo","sage","shimmer","verse","willow"];
+ const liveVoiceIds=["marin","cedar","alloy","ash","ballad","coral","echo","sage","shimmer","verse"];
  let livePc=null,liveStream=null,liveChannel=null,liveIsPreview=false,liveMuted=false,liveStarting=false;
  try{const saved=localStorage.getItem("himAiLiveVoice");if(liveVoiceIds.includes(saved))liveVoice.value=saved;}catch(e){}
  liveVoice.onchange=()=>{try{localStorage.setItem("himAiLiveVoice",liveVoice.value);}catch(e){}};
@@ -187,7 +185,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    liveChannel=livePc.createDataChannel("oai-events");
    liveChannel.addEventListener("message",event=>{
     let data;try{data=JSON.parse(event.data);}catch(e){return;}
-    if(data.type==="session.started"){
+    if(data.type==="session.created"){
      if(preview){
       try{
        liveChannel.send(JSON.stringify({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_text",text:"Say a brief friendly greeting in Hindi and English so the user can preview this selected voice. Speak only the greeting."}]}}));
@@ -204,8 +202,8 @@ document.addEventListener("DOMContentLoaded",async function(){
    const token=await getLiveAuthToken();
    const response=await fetch("/api/login-alert",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({type:"live-session",sdp:livePc.localDescription.sdp,voice:liveVoice.value})});
    const result=await response.json().catch(()=>({}));
-   if(!response.ok||!result.transport||!result.transport.sdp)throw new Error(result.error||"Live Voice session create nahi hua.");
-   await livePc.setRemoteDescription({type:"answer",sdp:result.transport.sdp});
+   if(!response.ok||!result.sdp||!String(result.sdp).startsWith("v=0"))throw new Error(result.error||"Live Voice session create nahi hua.");
+   await livePc.setRemoteDescription({type:"answer",sdp:result.sdp});
    liveStarting=false;liveEnd.disabled=false;liveMute.disabled=!!preview;liveStart.disabled=!!preview;livePreview.disabled=false;
    if(preview)setLiveStatus("Voice preview connect ho raha hai…");
    else setLiveStatus("Connected. Bolna shuru karein.");
