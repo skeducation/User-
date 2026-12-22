@@ -19,13 +19,28 @@ export default async function handler(req, res) {
   if (await isVpnIp(clientIp(req))) return res.status(403).json({ ok: false, error: 'vpn_blocked' });
   const u = await verifyIdToken(req);
   if (!u) return res.status(401).json({ ok: false, error: 'login_required' });
+  let b = req.body;
+  try { if (typeof b === 'string') b = JSON.parse(b || '{}'); } catch (e) { b = {}; }
+  // Pre-registration Gmail check: keep this inside the existing function so
+  // the Hobby deployment does not need an additional serverless function.
+  if (b && b.action === 'check-account') {
+    if (!u.email) return res.status(401).json({ ok: false, error: 'email_required' });
+    try {
+      const own = await dbGet('accounts/' + u.uid);
+      if (own) return res.status(200).json({ ok: true, registered: true });
+      const query = 'orderBy="email"&equalTo=' + encodeURIComponent(JSON.stringify(u.email.toLowerCase())) + '&limitToFirst=1';
+      const matches = await dbGet('accounts', query);
+      return res.status(200).json({ ok: true, registered: !!matches && Object.keys(matches).length > 0 });
+    } catch (error) {
+      console.error('account check failed:', error && error.message);
+      return res.status(502).json({ ok: false, error: 'account_check_unavailable' });
+    }
+  }
   // Accept both the original Google+password signup and the direct
   // Gmail+password signup used by the Android WebView. Google accounts are
   // already verified by Google; direct password accounts can verify email later.
   if (!u.email || !u.providers.includes('password')) return res.status(403).json({ ok: false, error: 'password_required' });
   if (u.providers.includes('google.com') && !u.emailVerified) return res.status(403).json({ ok: false, error: 'email_not_verified' });
-  let b = req.body;
-  try { if (typeof b === 'string') b = JSON.parse(b || '{}'); } catch (e) { b = {}; }
   const name = String((b && b.name) || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
   if (!name) return res.status(400).json({ ok: false, error: 'name_required' });
   try {
