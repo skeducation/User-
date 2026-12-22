@@ -28,9 +28,17 @@ export default async function handler(req, res) {
     try {
       const own = await dbGet('accounts/' + u.uid);
       if (own) return res.status(200).json({ ok: true, registered: true });
-      const query = 'orderBy="email"&equalTo=' + encodeURIComponent(JSON.stringify(u.email.toLowerCase())) + '&limitToFirst=1';
-      const matches = await dbGet('accounts', query);
-      return res.status(200).json({ ok: true, registered: !!matches && Object.keys(matches).length > 0 });
+      // Avoid relying on a Realtime Database email index that may not be
+      // deployed in existing projects. The service account performs this
+      // private lookup; no account data is returned to the client.
+      const accounts = await dbGet('accounts');
+      const email = String(u.email).trim().toLowerCase();
+      const registered = !!accounts && typeof accounts === 'object' &&
+        Object.values(accounts).some(account =>
+          account && typeof account === 'object' &&
+          String(account.email || '').trim().toLowerCase() === email
+        );
+      return res.status(200).json({ ok: true, registered });
     } catch (error) {
       console.error('account check failed:', error && error.message);
       return res.status(502).json({ ok: false, error: 'account_check_unavailable' });
