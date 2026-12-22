@@ -228,8 +228,9 @@ export default async function handler(req, res) {
     if (type === "ai-fast") {
       const message = String(b.message || "").trim().slice(0, 2000);
       if (!message) return res.status(400).json({ ok: false, error: "empty_message" });
+      let messageId = "";
       try {
-        const messageId = Date.now() + "_" + randomBytes(5).toString("hex");
+        messageId = Date.now() + "_" + randomBytes(5).toString("hex");
         const path = "ai_fast_solution/" + user.uid + "/messages";
         const imageUrl=String(b.imageUrl||"").trim();
         if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>850000)return res.status(413).json({ok:false,error:"image_too_large"});}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){return res.status(400).json({ok:false,error:"invalid_image_url"});}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))return res.status(400).json({ok:false,error:"invalid_image_url"});}}
