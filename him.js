@@ -579,13 +579,13 @@ function bindApkList(list){
     if(vip&&typeof window.openVipPurchase==="function"){
       e.preventDefault();window.openVipPurchase(vip.dataset.apkId,vip.dataset.apkName||"VIP Batch");return;
     }
-    // Only Google Drive / Google Docs links should leave the WebView.
-    // All other Admin-provided destinations keep their normal in-app behavior.
+    // Only approved social destinations should leave the WebView.
+    // All other Admin-provided destinations stay in the app.
     const site=e.target.closest("a.a-dl:not([data-vip='1'])");
     let siteHost="";
     try{siteHost=new URL(site&&site.href||"",location.href).hostname.toLowerCase()}catch(err){}
-    const isDriveLink=isHimChromeHost(siteHost);
-    if(site&&isDriveLink&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
+    const isSocialLink=isHimChromeHost(siteHost);
+    if(site&&isSocialLink&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
       e.preventDefault();
       try{window.HIMNative.openExternalUrl(new URL(site.href,location.href).toString())}
       catch(err){console.warn("Could not open external site link:",err)}
