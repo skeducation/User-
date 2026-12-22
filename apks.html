@@ -1242,7 +1242,7 @@ document.addEventListener("DOMContentLoaded",function(){
     const tg=currentProgress.telegram;telegramVerified=!!(tg&&tg.verified===true);
     progressReady=true;update();
     names.forEach(p=>{
-      if(!done[p]&&started[p])watchStep(p,Math.max(0,10000-(Date.now()-started[p])));
+      if(!done[p]&&started[p])watchStep(p,Math.max(0,2000-(Date.now()-started[p])));
     });
     return true;
   }
@@ -1272,7 +1272,7 @@ document.addEventListener("DOMContentLoaded",function(){
       try{
         const r=await authFetch("/api/data?p=joinReminder",{platform:p}),j=await r.json().catch(()=>({}));
         if(!r.ok||!j.ok)throw new Error(j.error||"start_failed");
-        started[p]=Date.now();watchStep(p,10000);
+        started[p]=Date.now();watchStep(p,2000);
       }catch(e){status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Step start nahi hua. Dobara Open dabayein.";}
       finally{a.style.pointerEvents="";}
     });
