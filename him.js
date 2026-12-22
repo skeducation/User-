@@ -516,11 +516,11 @@ function shareUrl(){
   return testDb ? withTimeout(testDb.ref("settings/domain").once("value")).then(s=>s.val()||location.origin).catch(()=>location.origin) : Promise.resolve(location.origin);
 }
 
-const HIM_THEMES=["theme-silky-white","theme-night-mode","theme-imperial-ruby","theme-coral-flame","theme-rose-quartz","theme-tangerine-glow","theme-imperial-emerald","theme-lime-voltage","theme-jade-lagoon","theme-regal-peacock","theme-royal-sapphire","theme-electric-indigo","theme-crown-amethyst","theme-royal-plum","theme-imperial-gold","theme-molten-bronze","theme-silver-chrome","theme-arctic-ice","theme-copper-sunset","theme-saffron-glow"];
-function applyTheme(t,save){const chosen=HIM_THEMES.includes(t)?t:"theme-imperial-ruby";if(save)localStorage.setItem("him_theme",chosen);document.documentElement.dataset.theme=chosen;document.documentElement.dataset.themeName=chosen;updateThemeButtons();if(window.tgSyncColors)window.tgSyncColors();}
-function themeInit(){const saved=localStorage.getItem("him_theme");applyTheme(saved&&HIM_THEMES.includes(saved)?saved:"theme-imperial-ruby",true);}
+const HIM_THEMES=["theme-silky-white","theme-velvet-ruby","theme-crystal-emerald","theme-diamond-ocean","theme-liquid-gold","theme-amethyst-shine","theme-sunset-copper","theme-turquoise-crystal","theme-rose-champagne","theme-golden-olive","theme-arctic-crystal","theme-fire-opal","theme-orchid-pearl","theme-aquamarine","theme-royal-champagne","theme-silver-aurora"];
+function applyTheme(t,save){const chosen=HIM_THEMES.includes(t)?t:"theme-velvet-ruby";if(save)localStorage.setItem("him_theme",chosen);document.documentElement.dataset.theme=chosen;document.documentElement.dataset.themeName=chosen;updateThemeButtons();if(window.tgSyncColors)window.tgSyncColors();}
+function themeInit(){const saved=localStorage.getItem("him_theme");applyTheme(saved&&HIM_THEMES.includes(saved)?saved:"theme-velvet-ruby",true);}
 function setTheme(t){applyTheme(t,true);}
-function toggleTheme(){const cur=localStorage.getItem("him_theme")||"theme-imperial-ruby";setTheme(cur==="theme-imperial-ruby"?"theme-liquid-platinum":"theme-imperial-ruby");}
+function toggleTheme(){const cur=localStorage.getItem("him_theme")||"theme-velvet-ruby";setTheme(cur==="theme-velvet-ruby"?"theme-liquid-platinum":"theme-velvet-ruby");}
 function updateThemeButtons(){document.querySelectorAll(".sk-theme-toggle").forEach(b=>{b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="6.8" r="1"/><circle cx="15" cy="7" r="1"/><circle cx="17.5" cy="10.5" r="1"/></svg>';b.title="Choose theme";b.setAttribute("aria-label",b.title);});}
 themeInit();
 document.addEventListener("DOMContentLoaded",themeInit);
