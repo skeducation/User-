@@ -247,7 +247,6 @@ export default async function handler(req, res) {
         form.append("prompt",safePrompt);
         form.append("width","1024");
         form.append("height","1024");
-        form.append("output_format","png");
         if(isEdit){
           const match=inputImage.match(/^data:image\\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
           const bytes=Buffer.from(match[2],"base64");
