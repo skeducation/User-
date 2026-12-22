@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>AI Fast Solution - HIM APP</title>
+<title>HIM APPS AI</title>
 <meta name="theme-color" content="#071a32">
 <link rel="icon" href="icons/him-app-icon.webp">
 <link rel="apple-touch-icon" href="icons/him-app-icon.webp">
@@ -57,23 +57,48 @@ body .app>.topbar{flex:0 0 auto}
 .ai-fast-page,.ai-fast-page *{box-sizing:border-box}.ai-fast-page{width:100%;max-width:100vw}.ai-fast-page .messages{width:100%;min-width:0;overflow-x:hidden}.ai-fast-page .bubble{position:relative;width:fit-content;max-width:min(94%,680px);min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word}.ai-fast-page .bubble>div{max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-word}.ai-fast-page .bubble pre,.ai-fast-page .bubble .ai-md-code{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-x:hidden}.ai-fast-page .bubble table{display:block;max-width:100%;width:100%;overflow-x:auto;table-layout:fixed}.ai-fast-page .bubble img,.ai-fast-page .bubble video,.ai-fast-page .bubble iframe{max-width:100%!important;height:auto}.ai-fast-page .bubble .ai-delete-message,.ai-fast-page .bubble .ai-copy-message{position:relative;z-index:40;pointer-events:auto;touch-action:manipulation;min-height:42px;min-width:48px;padding:8px 12px;margin:8px 6px 0 0;cursor:pointer}.ai-fast-page .jump-bottom{top:auto!important;bottom:104px!important;transform:none!important;z-index:5!important}@media(max-width:600px){.ai-fast-page{width:100vw;max-width:100vw}.ai-fast-page .bubble{max-width:94vw}.ai-fast-page .bubble .ai-md-code{font-size:11px}}
 
 .ai-tts-modal{position:fixed;inset:0;z-index:10050;background:rgba(2,8,20,.78);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(8px)}.ai-tts-modal[hidden]{display:none!important}.ai-tts-card{width:min(100%,420px);background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 70px rgba(0,0,0,.38)}.ai-tts-card h2{margin:0 0 7px;font-size:19px}.ai-tts-card p{color:var(--muted);font-size:13px;line-height:1.5}.ai-tts-card label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}.ai-tts-card select{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--text);font:inherit}.ai-tts-close{float:right;border:0;background:transparent;color:var(--text);font-size:22px}
+
+/* HIM APPS AI compact header and mobile controls */
+body .app>.ai-compact-header{min-height:72px;max-height:78px;flex:0 0 auto;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f7fbff;border-bottom:0}
+.ai-compact-header .brand{display:flex;align-items:center;gap:9px;min-width:0}
+.ai-compact-header .ai-robot-icon{width:42px;height:42px;flex-basis:42px;font-size:26px}
+.ai-brand-title{font-size:clamp(17px,4.4vw,22px);font-weight:850;letter-spacing:-.35px;color:var(--text);white-space:nowrap}
+.ai-header-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.ai-header-actions .icon-btn,.ai-header-actions .ai-tool-btn{min-width:38px;height:42px;padding:5px 8px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:18px}
+.ai-header-actions #aiClearAllBtn{font-size:11px;line-height:1.05;max-width:64px;white-space:normal;flex-direction:column}
+.ai-header-actions #aiClearAllBtn span{font-size:10px}
+.ai-crown-btn{font-size:19px!important}
+.ai-colour-flow{height:12px;flex:0 0 12px;margin:0 12px 7px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#00c7ee,#8b5cf6,#f43f5e,#facc15,#22c55e,#2563eb);border-radius:99px;box-shadow:0 0 13px rgba(14,165,233,.3)}
+.ai-colour-flow i{width:10px;height:10px;border:2px solid #fff;background:transparent;border-radius:50%;box-shadow:0 0 8px #fff;animation:himFlowPulse 1.8s ease-in-out infinite alternate}
+.ai-colour-flow i:nth-child(2){animation-delay:.2s}.ai-colour-flow i:nth-child(3){animation-delay:.4s}.ai-colour-flow i:nth-child(4){animation-delay:.6s}.ai-colour-flow i:nth-child(5){animation-delay:.8s}.ai-colour-flow i:nth-child(6){animation-delay:1s}
+@keyframes himFlowPulse{from{transform:scale(.78);opacity:.7}to{transform:scale(1.22);opacity:1}}
+.ai-fast-page{border-radius:14px 14px 0 0;border-top:1px solid var(--line)}
+.ai-fast-page .ai-tools{display:flex;align-items:center;gap:7px;padding:8px 10px 5px;flex-wrap:nowrap}
+.ai-fast-page .ai-tools .ai-tool-btn{min-height:52px;min-width:0;flex:0 1 112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 7px;font-size:12px;line-height:1.15}
+.ai-fast-page .ai-tools .ai-tools-mic{width:48px;min-width:48px;height:48px;border-radius:50%;font-size:21px;flex:0 0 48px}
+.ai-fast-page .ai-tools #aiPhotoStatus{display:none}
+.ai-fast-page .chat-compose{gap:7px;padding:7px 10px}
+.ai-fast-page .chat-compose input{height:48px;border-radius:24px;padding:0 15px;font-size:15px}
+.ai-fast-page .chat-compose .ai-voice-btn{width:42px;height:42px;border-radius:14px}
+.ai-fast-page .chat-compose .primary{height:48px;flex-basis:48px;border-radius:50%}
+@media(max-width:420px){body .app>.ai-compact-header{padding:7px 8px;min-height:66px}.ai-compact-header .ai-robot-icon{width:35px;height:35px;flex-basis:35px}.ai-header-actions{gap:3px}.ai-header-actions .icon-btn,.ai-header-actions .ai-tool-btn{min-width:34px;height:38px;padding:4px 6px}.ai-brand-title{font-size:16px}.ai-fast-page .ai-tools .ai-tool-btn{flex-basis:96px;font-size:11px}.ai-fast-page .ai-tools .ai-tools-mic{width:44px;min-width:44px;height:44px;flex-basis:44px}}
+
 </style>
 </head>
 <body>
 <div class="app">
-<header class="topbar">
- <div class="brand"><span class="ai-robot-icon" role="img" aria-label="AI robot">🤖</span><div><span>AI Fast Solution</span><small id="aiStatus" style="display:block;color:var(--muted);font-size:11px">Ask anything — AI assistant</small></div></div>
- <div style="display:flex;align-items:center;gap:7px"><button type="button" class="icon-btn" id="aiTtsSettingsOpen" aria-label="Text-to-speech voice settings" title="Voice settings">⚙️</button><button type="button" class="ai-tool-btn" id="aiClearAllBtn" title="Clear all AI messages">🗑️ Clear All</button><button type="button" class="icon-btn" onclick="nav('apks.html')" aria-label="Back to Free Batches">←</button></div>
+<header class="topbar ai-compact-header">
+ <div class="brand"><span class="ai-robot-icon" role="img" aria-label="AI robot">🤖</span><div class="ai-brand-title">HIM APPS AI</div></div>
+ <div class="ai-header-actions"><button type="button" class="icon-btn" id="aiTtsSettingsOpen" aria-label="Voice settings" title="Voice settings">⚙️</button><button type="button" class="ai-tool-btn" id="aiClearAllBtn" title="Clear all AI messages">🗑️<span>Clear All</span></button><button type="button" class="icon-btn" onclick="nav('apks.html')" aria-label="Back to Free Batches">←</button><button type="button" class="icon-btn ai-crown-btn" onclick="nav('profile.html')" aria-label="Profile / VIP" title="Profile / VIP">👑</button></div>
 </header>
+<div class="ai-colour-flow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <main class="ai-fast-page">
- <div class="ai-fast-intro">Ask anything: study, coding, science, writing, daily questions and more. Live information is searched when available. Your AI conversation stays separate from Chat with Admin and Group Discussion.</div>
  <div class="messages" id="aiMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:46px;width:65%"></div><div class="skel" style="height:46px;width:52%;margin-left:auto"></div></div></div>
  <button type="button" class="jump-bottom" id="aiJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
- <div class="ai-tools"><input id="aiPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="aiPhotoBtn" class="ai-tool-btn">📎 Gallery photo</button><button type="button" id="aiPhotoRemoveBtn" class="ai-tool-btn" hidden aria-label="Remove selected photo">✕ Remove</button><button type="button" id="aiGenerateBtn" class="ai-tool-btn">🎨 Generate / Edit</button><span id="aiPhotoStatus" aria-live="polite">Photo choose karke command likhein, phir Send dabayein.</span></div>
+ <div class="ai-tools"><input id="aiPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="aiPhotoBtn" class="ai-tool-btn">📎<span>Gallery photo</span></button><button type="button" id="aiPhotoRemoveBtn" class="ai-tool-btn" hidden aria-label="Remove selected photo">✕ Remove</button><button type="button" id="aiGenerateBtn" class="ai-tool-btn">🎨<span>Generate / Edit</span></button><button type="button" class="ai-voice-btn ai-tools-mic" id="aiMicBtn" aria-label="Speak your question" title="Speak your question">🎙️</button><span id="aiPhotoStatus" aria-live="polite">Photo choose karke command likhein, phir Send dabayein.</span></div>
  <div id="aiTtsSettings" class="ai-tts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="aiTtsSettingsTitle"><section class="ai-tts-card"><button type="button" class="ai-tts-close" id="aiTtsSettingsClose" aria-label="Close voice settings">×</button><h2 id="aiTtsSettingsTitle">🔊 Text-to-speech voice</h2><p>Installed device voices mein se chunein. Test se awaaz sunein, phir Apply karein. 15–20 voices tabhi dikhenge jab phone ke TTS engine mein utni voices installed hon.</p><label for="aiTtsVoiceSelect">Reply voice</label><select id="aiTtsVoiceSelect" aria-label="Choose AI speaking voice"><option value="">Loading device voices…</option></select><div style="display:flex;gap:9px;margin-top:14px"><button type="button" class="ai-tool-btn" id="aiTtsTest" style="flex:1;min-height:44px">▶ Test voice</button><button type="button" class="ai-tool-btn" id="aiTtsApply" style="flex:1;min-height:44px">✓ Apply voice</button></div><small id="aiTtsVoiceStatus" style="display:block;margin-top:9px;color:var(--muted)">Apply karne ke baad AI replies isi voice mein bolenge.</small></section></div>
  <div id="aiMicPermission" class="ai-mic-permission" hidden role="dialog" aria-modal="true" aria-labelledby="aiMicPermissionTitle"><div class="ai-mic-permission-card"><h3 id="aiMicPermissionTitle">🎙️ Allow microphone access?</h3><p>Voice se sawal bolne ke liye HIM APP ko microphone permission chahiye. Allow dabane par Android ka permission prompt khulega.</p><div class="ai-mic-permission-actions"><button type="button" id="aiMicCancel">Not now</button><button type="button" id="aiMicAllow">Allow</button></div></div></div>
  <div class="chat-compose">
-  <button type="button" class="ai-voice-btn" id="aiMicBtn" aria-label="Speak your question" title="Speak your question">🎙️</button>
   <input id="aiText" type="text" placeholder="Ask anything or describe an image…" autocomplete="off" maxlength="2000">
   <button type="button" class="ai-voice-btn" id="aiVoiceToggle" aria-label="Turn spoken AI replies on" title="Auto-speak AI replies: off">🔇</button>
   <button type="button" class="primary" id="aiSend" aria-label="Send">➤</button>
@@ -443,7 +468,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   }catch(e){
    delete rows[tempId];render();
    if(typeof toast==="function")toast(e.message||"Image generation failed","error");
-   if(status)status.textContent="Image generation issue — please retry";
+   if(status)status.textContent="Ready for your next question";
   }finally{
    busy=false;generateBtn.disabled=false;sendBtn.disabled=false;photoBtn.disabled=false;micBtn.disabled=!SpeechRecognition;
    generateBtn.textContent="🎨 Generate / Edit";sendBtn.textContent="➤";input.disabled=false;input.focus();
