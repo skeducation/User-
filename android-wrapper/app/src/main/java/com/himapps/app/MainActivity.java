@@ -150,7 +150,7 @@ public class MainActivity extends Activity {
             "var fix=function(){document.querySelectorAll('a[target=_blank],form[target=_blank]').forEach(function(e){e.setAttribute('target','_self');});};" +
             "fix();new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true});" +
             "window.open=function(u){if(u)location.href=u;return window;};" +
-            "document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('article.acard a.a-dl:not([data-vip]),#aiMessages .bubble a[href]'):null;if(!a)return;e.preventDefault();e.stopImmediatePropagation();try{window.HIMNative.openExternalUrl(a.href);}catch(x){window.location.href=a.href;}},true);" +
+            "" +
             "})();";
         webView.evaluateJavascript(js, null);
     }
