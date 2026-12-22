@@ -961,7 +961,7 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
 #himJoinGate .join-step small{display:block;color:#65738a;font-size:11px;margin-top:3px}
 #himJoinGate .join-step a{display:inline-flex;align-items:center;justify-content:center;min-width:84px;padding:9px 11px;border-radius:10px;background:#1769df;color:white;text-decoration:none;font-size:11px;font-weight:800}
 #himJoinGate .join-step a.done-link{background:#16865c}
-#himJoinGate .join-status{font-size:12px;color:#526078;margin:12px 0 8px;min-height:18px;line-height:1.5}
+#himJoinGate .join-status{display:block;box-sizing:border-box;font-size:13px;font-weight:850;color:#18365d;margin:12px 0 10px;min-height:42px;line-height:1.55;padding:12px 13px;border:1px solid #8db8ee;border-left:5px solid #1769df;border-radius:12px;background:linear-gradient(120deg,#edf6ff,#f7fbff);box-shadow:0 4px 14px rgba(23,105,223,.10)}
 #himJoinGate .telegram-widget{display:flex;justify-content:center;min-height:0;margin:5px 0}
 #himJoinGate .join-confirm{width:100%;border:0;border-radius:13px;padding:13px;background:#16865c;color:#fff;font-size:14px;font-weight:900}
 #himJoinGate .join-confirm:disabled{background:#aab6c5;color:#eef2f6}
@@ -993,7 +993,7 @@ html[data-theme^="neon-"] body.free-batches-neon .quick-icon{
       <div class="join-step" data-platform="youtube"><span class="step-mark">2</span><span class="step-copy"><b>YouTube Channel</b><small id="himStepYoutube">Follow / Join / Subscribe</small></span><a id="himLinkYoutube" href="#" target="_blank" rel="noopener">Open</a></div>
       <div class="join-step" data-platform="whatsapp"><span class="step-mark">3</span><span class="step-copy"><b>WhatsApp Channel</b><small id="himStepWhatsapp">Follow / Join / Subscribe</small></span><a id="himLinkWhatsapp" href="#" target="_blank" rel="noopener">Open</a></div>
     </div>
-    <div class="join-status" id="himJoinProgressStatus" aria-live="polite">Checking community access…</div>
+    <div class="join-status" id="himJoinProgressStatus" role="status" aria-live="polite"><strong>Checking community access…</strong></div>
     <button type="button" class="join-confirm" id="himTelegramVerify" style="display:none;margin:4px 0 10px;background:#1684d8">Verify Telegram with Bot</button>
     <button type="button" class="join-confirm" id="himJoinConfirm" disabled>I have joined all</button>
     <small class="join-note">Har channel ko Follow / Join / Subscribe karein. Telegram membership bot se verify hoti hai.</small>
