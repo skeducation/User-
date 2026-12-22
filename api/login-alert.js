@@ -117,8 +117,25 @@ async function generateAiReply(user, body) {
       const data=await callJson("Gemini","https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(keys.gemini),keys.gemini,{contents,generationConfig:{temperature:0.25,maxOutputTokens:1800},systemInstruction:{parts:[{text:String(sys.content||"")}] }});
       return String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
     }
-    const groqModel=String(imageUrl?(process.env.AI_VISION_MODEL||"meta-llama/llama-4-scout-17b-16e-instruct"):(process.env.GROQ_MODEL||"openai/gpt-oss-120b"));
-    const groqProvider=["Groq",()=>compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",groqModel,!imageUrl&&/^openai\/gpt-oss-(?:20b|120b)$/.test(groqModel)?{tools:[{type:"browser_search"}]}:{})];
+    const groqVisionModel=String(process.env.AI_VISION_MODEL||"meta-llama/llama-4-scout-17b-16e-instruct");
+    // Keep a second production model ready: the configured 120B model can hit
+    // a much smaller per-model daily token cap while the 20B production model
+    // may still have capacity. Never let one model's 429 disable all Groq use.
+    const groqTextModels=[...new Set([String(process.env.GROQ_MODEL||"openai/gpt-oss-20b").trim(),"openai/gpt-oss-20b","openai/gpt-oss-120b"].filter(Boolean))];
+    async function groq(){
+      if(!keys.groq)return "";
+      if(imageUrl)return compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",groqVisionModel);
+      const failures=[];
+      for(const model of groqTextModels){
+        try{
+          return await compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",model,/^openai\/gpt-oss-(?:20b|120b)$/.test(model)?{tools:[{type:"browser_search"}]}:{});
+        }catch(error){
+          failures.push(model+": "+String(error?.message||error).slice(0,180));
+        }
+      }
+      throw new Error("Groq model fallback exhausted: "+failures.join(" | ").slice(0,500));
+    }
+    const groqProvider=["Groq",groq];
     const geminiProvider=["Gemini",gemini];
     const openaiProvider=["OpenAI",()=>compatible("OpenAI",keys.openai,"https://api.openai.com/v1/chat/completions",String(process.env.OPENAI_CHAT_MODEL||"gpt-4o-mini"))];
     const deepseekProvider=["DeepSeek",()=>imageUrl?"":compatible("DeepSeek",keys.deepseek,"https://api.deepseek.com/chat/completions",String(process.env.DEEPSEEK_MODEL||"deepseek-chat"))];
