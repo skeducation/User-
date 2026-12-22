@@ -121,7 +121,7 @@ async function generateAiReply(user, body) {
     // Keep a second production model ready: the configured 120B model can hit
     // a much smaller per-model daily token cap while the 20B production model
     // may still have capacity. Never let one model's 429 disable all Groq use.
-    const groqTextModels=[...new Set([String(process.env.GROQ_MODEL||"openai/gpt-oss-20b").trim(),"openai/gpt-oss-20b","openai/gpt-oss-120b"].filter(Boolean))];
+    const groqTextModels=[...new Set(["openai/gpt-oss-20b",String(process.env.GROQ_MODEL||"").trim(),"openai/gpt-oss-120b"].filter(Boolean))];
     async function groq(){
       if(!keys.groq)return "";
       if(imageUrl)return compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",groqVisionModel);
