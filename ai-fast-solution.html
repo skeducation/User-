@@ -80,29 +80,6 @@ body .app>.topbar{flex:0 0 auto}
  </div>
 </main>
 
-<div id="aiLivePanel" class="ai-tts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="aiLiveTitle">
- <section class="ai-tts-card">
-  <button type="button" class="ai-tts-close" id="aiLiveClose" aria-label="Close live voice">×</button>
-  <h2 id="aiLiveTitle">🎧 HIM APPS Live Voice</h2>
-  <p>AI se seedha bolkar baat karein. Aap beech mein rok kar naya sawaal bhi pooch sakte hain.</p>
-  <div id="aiLiveStatus" class="ai-live-status" aria-live="polite">Ready. Pehle apni pasand ki voice chunein.</div>
-  <label for="aiLiveVoiceSelect">AI Voice</label>
-  <select id="aiLiveVoiceSelect">
-   <option value="marin">Marin</option><option value="cedar">Cedar</option><option value="alloy">Alloy</option><option value="ash">Ash</option>
-   <option value="ballad">Ballad</option><option value="coral">Coral</option><option value="echo">Echo</option>
-   <option value="sage">Sage</option><option value="shimmer">Shimmer</option><option value="verse">Verse</option>
-  </select>
-  <p class="ai-live-note">Voice selection is saved on this device. Preview and live conversations use API time and may incur usage charges.</p>
-  <div class="ai-live-actions">
-   <button type="button" id="aiLivePreview">🔊 Preview voice</button>
-   <button type="button" class="primary" id="aiLiveStart">🎙️ Start conversation</button>
-   <button type="button" id="aiLiveMute" disabled>🔇 Mute mic</button>
-   <button type="button" id="aiLiveEnd" disabled>⏹ End conversation</button>
-  </div>
-  <audio id="aiLiveAudio" autoplay playsinline></audio>
- </section>
-</div>
-
 <nav class="bottom-nav" aria-label="Main navigation">
  <button type="button" class="nav-item" onclick="nav('apks.html')"><span data-icon="book"></span>FREE BATCHES</button>
  <button type="button" class="nav-item active" onclick="nav('chat.html')"><span data-icon="chat"></span>CHAT</button>
