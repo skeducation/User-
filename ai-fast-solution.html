@@ -56,35 +56,20 @@ body .app>.topbar{flex:0 0 auto}
 .ai-fast-page .bubble strong{font-weight:800}
 .ai-fast-page,.ai-fast-page *{box-sizing:border-box}.ai-fast-page{width:100%;max-width:100vw}.ai-fast-page .messages{width:100%;min-width:0;overflow-x:hidden}.ai-fast-page .bubble{position:relative;width:fit-content;max-width:min(94%,680px);min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word}.ai-fast-page .bubble>div{max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-word}.ai-fast-page .bubble pre,.ai-fast-page .bubble .ai-md-code{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-x:hidden}.ai-fast-page .bubble table{display:block;max-width:100%;width:100%;overflow-x:auto;table-layout:fixed}.ai-fast-page .bubble img,.ai-fast-page .bubble video,.ai-fast-page .bubble iframe{max-width:100%!important;height:auto}.ai-fast-page .bubble .ai-delete-message,.ai-fast-page .bubble .ai-copy-message{position:relative;z-index:40;pointer-events:auto;touch-action:manipulation;min-height:42px;min-width:48px;padding:8px 12px;margin:8px 6px 0 0;cursor:pointer}.ai-fast-page .jump-bottom{top:auto!important;bottom:104px!important;transform:none!important;z-index:5!important}@media(max-width:600px){.ai-fast-page{width:100vw;max-width:100vw}.ai-fast-page .bubble{max-width:94vw}.ai-fast-page .bubble .ai-md-code{font-size:11px}}
 
-.ai-live-overlay{position:fixed;inset:0;z-index:10050;background:rgba(2,8,20,.78);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(8px)}
-.ai-live-overlay[hidden]{display:none!important}
-.ai-live-card{width:min(100%,460px);max-height:90dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 20px 70px rgba(0,0,0,.38)}
-.ai-live-card h2{margin:0 0 7px;font-size:21px}.ai-live-card p{color:var(--muted);font-size:13px;line-height:1.5}
-.ai-live-status{padding:12px;border-radius:12px;background:var(--surface2);margin:14px 0;font-size:13px}
-.ai-live-card label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
-.ai-live-card select{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--text);font:inherit}
-.ai-live-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
-.ai-live-actions button{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:9px 10px;background:var(--surface2);color:var(--text);font-weight:700}
-.ai-live-actions button.primary{background:var(--primary);color:white;border-color:transparent}
-.ai-live-actions button:disabled{opacity:.5}
-.ai-live-close{float:right;border:0;background:transparent;color:var(--text);font-size:22px}
-.ai-live-note{font-size:11px!important}
-@media(max-width:420px){.ai-live-card{padding:16px}.ai-live-actions{grid-template-columns:1fr 1fr}}
-
 </style>
 </head>
 <body>
 <div class="app">
 <header class="topbar">
  <div class="brand"><span class="ai-robot-icon" role="img" aria-label="AI robot">🤖</span><div><span>AI Fast Solution</span><small id="aiStatus" style="display:block;color:var(--muted);font-size:11px">Ask anything — AI assistant</small></div></div>
- <div style="display:flex;align-items:center;gap:7px"><button type="button" class="ai-tool-btn" id="aiLiveOpen" title="Start live voice conversation">🎧 Live Voice</button><button type="button" class="ai-tool-btn" id="aiClearAllBtn" title="Clear all AI messages">🗑️ Clear All</button><button type="button" class="icon-btn" onclick="nav('apks.html')" aria-label="Back to Free Batches">←</button></div>
+ <div style="display:flex;align-items:center;gap:7px"><button type="button" class="icon-btn" id="aiTtsSettingsOpen" aria-label="Text-to-speech voice settings" title="Voice settings">⚙️</button><button type="button" class="ai-tool-btn" id="aiClearAllBtn" title="Clear all AI messages">🗑️ Clear All</button><button type="button" class="icon-btn" onclick="nav('apks.html')" aria-label="Back to Free Batches">←</button></div>
 </header>
 <main class="ai-fast-page">
  <div class="ai-fast-intro">Ask anything: study, coding, science, writing, daily questions and more. Live information is searched when available. Your AI conversation stays separate from Chat with Admin and Group Discussion.</div>
  <div class="messages" id="aiMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:46px;width:65%"></div><div class="skel" style="height:46px;width:52%;margin-left:auto"></div></div></div>
  <button type="button" class="jump-bottom" id="aiJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
  <div class="ai-tools"><input id="aiPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="aiPhotoBtn" class="ai-tool-btn">📎 Gallery photo</button><button type="button" id="aiPhotoRemoveBtn" class="ai-tool-btn" hidden aria-label="Remove selected photo">✕ Remove</button><button type="button" id="aiGenerateBtn" class="ai-tool-btn">🎨 Generate / Edit</button><span id="aiPhotoStatus" aria-live="polite">Photo choose karke command likhein, phir Send dabayein.</span></div>
- <div class="ai-tts-settings" style="display:flex;align-items:center;gap:8px;padding:6px 12px 8px;flex:0 0 auto"><label for="aiTtsVoiceSelect" style="font-size:11px;color:var(--muted);white-space:nowrap">🔊 Reply voice</label><select id="aiTtsVoiceSelect" aria-label="Choose AI speaking voice" style="flex:1;min-width:0;max-width:260px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--text)"><option value="">Loading device voices…</option></select><button type="button" id="aiTtsPreview" class="ai-tool-btn" style="padding:7px 9px">▶ Preview</button></div>
+ <div id="aiTtsSettings" class="ai-live-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="aiTtsSettingsTitle"><section class="ai-live-card"><button type="button" class="ai-live-close" id="aiTtsSettingsClose" aria-label="Close voice settings">×</button><h2 id="aiTtsSettingsTitle">🔊 Text-to-speech voice</h2><p>AI ke spoken replies ke liye apne device ki available voice chunein.</p><label for="aiTtsVoiceSelect">Reply voice</label><select id="aiTtsVoiceSelect" aria-label="Choose AI speaking voice"><option value="">Loading device voices…</option></select></section></div>
  <div id="aiMicPermission" class="ai-mic-permission" hidden role="dialog" aria-modal="true" aria-labelledby="aiMicPermissionTitle"><div class="ai-mic-permission-card"><h3 id="aiMicPermissionTitle">🎙️ Allow microphone access?</h3><p>Voice se sawal bolne ke liye HIM APP ko microphone permission chahiye. Allow dabane par Android ka permission prompt khulega.</p><div class="ai-mic-permission-actions"><button type="button" id="aiMicCancel">Not now</button><button type="button" id="aiMicAllow">Allow</button></div></div></div>
  <div class="chat-compose">
   <button type="button" class="ai-voice-btn" id="aiMicBtn" aria-label="Speak your question" title="Speak your question">🎙️</button>
@@ -131,102 +116,9 @@ document.addEventListener("DOMContentLoaded",async function(){
  // an API request is made, so a delayed Firebase restore cannot leave dead buttons.
  const $=id=>document.getElementById(id),box=$("aiMessages"),input=$("aiText"),sendBtn=$("aiSend");
  const micBtn=$("aiMicBtn"),voiceToggle=$("aiVoiceToggle");
- const ttsVoiceSelect=$("aiTtsVoiceSelect"),ttsPreviewBtn=$("aiTtsPreview");
+ const ttsVoiceSelect=$("aiTtsVoiceSelect");
+ const ttsSettings=$("aiTtsSettings"),ttsSettingsOpen=$("aiTtsSettingsOpen"),ttsSettingsClose=$("aiTtsSettingsClose");
  const micPermissionDialog=$("aiMicPermission"),micAllow=$("aiMicAllow"),micCancel=$("aiMicCancel");
-
- const livePanel=$("aiLivePanel"),liveOpen=$("aiLiveOpen"),liveClose=$("aiLiveClose"),liveStart=$("aiLiveStart"),liveEnd=$("aiLiveEnd"),livePreview=$("aiLivePreview"),liveMute=$("aiLiveMute"),liveVoice=$("aiLiveVoiceSelect"),liveStatus=$("aiLiveStatus"),liveAudio=$("aiLiveAudio");
- const liveVoiceIds=["marin","cedar","alloy","ash","ballad","coral","echo","sage","shimmer","verse"];
- let livePc=null,liveStream=null,liveChannel=null,liveIsPreview=false,liveMuted=false,liveStarting=false;
- try{const saved=localStorage.getItem("himAiLiveVoice");if(liveVoiceIds.includes(saved))liveVoice.value=saved;}catch(e){}
- liveVoice.onchange=()=>{try{localStorage.setItem("himAiLiveVoice",liveVoice.value);}catch(e){}};
- function setLiveStatus(message){if(liveStatus)liveStatus.textContent=message;}
- function stopLiveVoice(){
-  try{if(liveChannel&&liveChannel.readyState!=="closed")liveChannel.close();}catch(e){}
-  try{if(livePc)livePc.close();}catch(e){}
-  try{if(liveStream)liveStream.getTracks().forEach(track=>track.stop());}catch(e){}
-  try{liveAudio.pause();liveAudio.srcObject=null;}catch(e){}
-  livePc=null;liveStream=null;liveChannel=null;liveIsPreview=false;liveMuted=false;liveStarting=false;
-  liveStart.disabled=false;livePreview.disabled=false;liveMute.disabled=true;liveEnd.disabled=true;liveMute.textContent="🔇 Mute mic";
- }
- async function getLiveAuthToken(){
-  const deadline=Date.now()+30000;
-  while((!himAuth||!himAuth.currentUser)&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,250));
-  if(!himAuth||!himAuth.currentUser)throw new Error("Login session connect nahi hua. Dobara login karke try karein.");
-  return await himAuth.currentUser.getIdToken();
- }
- function waitForIce(pc){
-  if(pc.iceGatheringState==="complete")return Promise.resolve();
-  return new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>reject(new Error("Secure voice connection timeout. Please retry.")),12000);
-   const check=()=>{if(pc.iceGatheringState==="complete"){clearTimeout(timer);pc.removeEventListener("icegatheringstatechange",check);resolve();}};
-   pc.addEventListener("icegatheringstatechange",check);
-  });
- }
- async function connectLiveVoice(preview){
-  if(liveStarting||livePc)return;
-  if(!window.RTCPeerConnection||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setLiveStatus("Is WebView/browser mein Live Voice support available nahi hai.");return;}
-  liveStarting=true;liveIsPreview=!!preview;liveStart.disabled=true;livePreview.disabled=true;
-  setLiveStatus(preview?"Selected voice ka preview connect ho raha hai…":"Microphone permission maangi ja rahi hai…");
-  try{
-   if(!preview){
-    if(!window.isSecureContext)throw new Error("Live Voice ke liye secure HTTPS connection zaroori hai.");
-    liveStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-   }
-   livePc=new RTCPeerConnection();
-   if(liveStream)liveStream.getTracks().forEach(track=>livePc.addTrack(track,liveStream));
-   else livePc.addTransceiver("audio",{direction:"recvonly"});
-   livePc.ontrack=event=>{
-    const stream=event.streams&&event.streams[0];
-    if(stream){liveAudio.srcObject=stream;liveAudio.play().catch(()=>setLiveStatus("Audio playback ke liye screen par ek baar tap karein."));}
-   };
-   livePc.onconnectionstatechange=()=>{
-    if(!livePc)return;
-    if(livePc.connectionState==="connected"){setLiveStatus(preview?"Voice preview chal raha hai…":"Connected. Ab naturally bolkar sawaal poochhein.");}
-    if(livePc.connectionState==="failed"||livePc.connectionState==="disconnected"){setLiveStatus("Voice connection toot gaya. End karke dobara connect karein.");}
-   };
-   liveChannel=livePc.createDataChannel("oai-events");
-   liveChannel.addEventListener("message",event=>{
-    let data;try{data=JSON.parse(event.data);}catch(e){return;}
-    if(data.type==="session.created"){
-     if(preview){
-      try{
-       liveChannel.send(JSON.stringify({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_text",text:"Say a brief friendly greeting in Hindi and English so the user can preview this selected voice. Speak only the greeting."}]}}));
-       liveChannel.send(JSON.stringify({type:"response.create"}));
-      }catch(e){setLiveStatus("Voice preview start nahi hua.");}
-     }else setLiveStatus("Connected. Bolna shuru karein — AI awaaz mein jawab dega.");
-    }
-    if(data.type==="error"){const msg=String(data.error&&data.error.message||"").slice(0,120);setLiveStatus(msg||"Live Voice mein error aaya.");}
-    if(data.type==="response.done"&&preview){setLiveStatus("Preview complete. Voice badal kar dobara preview kar sakte hain.");setTimeout(()=>{if(liveIsPreview)stopLiveVoice();},1800);}
-   });
-   const offer=await livePc.createOffer();
-   await livePc.setLocalDescription(offer);
-   await waitForIce(livePc);
-   const token=await getLiveAuthToken();
-   const response=await fetch("/api/login-alert",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({type:"live-session",sdp:livePc.localDescription.sdp,voice:liveVoice.value})});
-   const result=await response.json().catch(()=>({}));
-   if(!response.ok||!result.sdp||!String(result.sdp).startsWith("v=0"))throw new Error(result.error||"Live Voice session create nahi hua.");
-   await livePc.setRemoteDescription({type:"answer",sdp:result.sdp});
-   liveStarting=false;liveEnd.disabled=false;liveMute.disabled=!!preview;liveStart.disabled=!!preview;livePreview.disabled=false;
-   if(preview)setLiveStatus("Voice preview connect ho raha hai…");
-   else setLiveStatus("Connected. Bolna shuru karein.");
-  }catch(error){
-   stopLiveVoice();
-   setLiveStatus(error&&error.message||"Live Voice connect nahi hua.");
-   if(typeof toast==="function")toast(error&&error.message||"Live Voice connect nahi hua.","error");
-  }
- }
- liveOpen.onclick=()=>{livePanel.hidden=false;setLiveStatus("Ready. Apni pasand ki voice chunein.");};
- liveClose.onclick=()=>{stopLiveVoice();livePanel.hidden=true;};
- livePanel.addEventListener("click",event=>{if(event.target===livePanel){stopLiveVoice();livePanel.hidden=true;}});
- liveStart.onclick=()=>connectLiveVoice(false);
- livePreview.onclick=()=>connectLiveVoice(true);
- liveEnd.onclick=()=>{stopLiveVoice();setLiveStatus("Conversation ended.");};
- liveMute.onclick=()=>{
-  if(!liveStream)return;
-  liveMuted=!liveMuted;liveStream.getAudioTracks().forEach(track=>track.enabled=!liveMuted);
-  liveMute.textContent=liveMuted?"🎙️ Unmute mic":"🔇 Mute mic";
-  setLiveStatus(liveMuted?"Microphone muted.":"Microphone on. Bol sakte hain.");
- };
 
  let microphoneGranted=false;try{microphoneGranted=localStorage.getItem("himAiMicAllowed")==="1";}catch(e){}
  const nativeSpeech=!!(window.HIMNative&&typeof window.HIMNative.startSpeechRecognition==="function");
@@ -259,7 +151,9 @@ document.addEventListener("DOMContentLoaded",async function(){
   if(window.speechSynthesis&&window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener("voiceschanged",renderTtsVoices);
   ttsVoiceSelect.onchange=()=>{const v=ttsVoiceSelect.value;try{localStorage.setItem("himAiTtsVoice",v);}catch(e){}if(window.HIMNative&&typeof window.HIMNative.setTtsVoice==="function")window.HIMNative.setTtsVoice(v);};
  }
- if(ttsPreviewBtn)ttsPreviewBtn.onclick=()=>speakText("नमस्ते! Hello, this is your selected HIM APPS AI voice preview.","voice-preview");
+ if(ttsSettingsOpen)ttsSettingsOpen.onclick=()=>{ttsSettings.hidden=false;renderTtsVoices();};
+ if(ttsSettingsClose)ttsSettingsClose.onclick=()=>{ttsSettings.hidden=true;};
+ if(ttsSettings)ttsSettings.addEventListener("click",event=>{if(event.target===ttsSettings)ttsSettings.hidden=true;});
  const canSpeak=!!((window.speechSynthesis&&SpeechUtterance)||(window.HIMNative&&typeof window.HIMNative.speakText==="function"));
  let recognition=null,listening=false,autoSpeak=false,lastSpokenId="";
  function prepareSpeechText(value){
