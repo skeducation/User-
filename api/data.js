@@ -593,7 +593,7 @@ export default async function handler(req, res) {
         for (const name of required) {
           const item = progress[name];
           const startedAt = Number(item && item.startedAt || 0);
-          if (!item || !Number.isFinite(startedAt) || startedAt <= 0 || now - startedAt < 10000) {
+          if (!item || !Number.isFinite(startedAt) || startedAt <= 0 || now - startedAt < 2000) {
             return res.status(403).json({ ok: false, error: 'community_incomplete', platform: name });
           }
           if (name === 'telegram' && item.verified !== true) {
@@ -646,7 +646,7 @@ export default async function handler(req, res) {
       let changed = false;
       for (const name of ['telegram', 'youtube', 'whatsapp']) {
         const item = progress[name];
-        if (item && item.completed !== true && Number(item.startedAt) > 0 && Date.now() - Number(item.startedAt) >= 10000) {
+        if (item && item.completed !== true && Number(item.startedAt) > 0 && Date.now() - Number(item.startedAt) >= 2000) {
           progress[name] = { ...item, completed: true, completedAt: Date.now() };
           changed = true;
         }
@@ -659,7 +659,7 @@ export default async function handler(req, res) {
           const merged = Number(latest.progressVersion ?? 0) === latestVersion && latest.progress && typeof latest.progress === 'object' ? { ...latest.progress } : {};
           for (const name of ['telegram', 'youtube', 'whatsapp']) {
             const item = merged[name];
-            if (item && item.completed !== true && Number(item.startedAt) > 0 && Date.now() - Number(item.startedAt) >= 10000) merged[name] = { ...item, completed: true, completedAt: Date.now() };
+            if (item && item.completed !== true && Number(item.startedAt) > 0 && Date.now() - Number(item.startedAt) >= 2000) merged[name] = { ...item, completed: true, completedAt: Date.now() };
           }
           const saved = await dbPutIfMatch(basePath, { ...latest, progress: merged, progressVersion: latestVersion, updatedAt: Date.now() }, current.etag);
           if (saved.ok) { Object.assign(progress, merged); break; }
