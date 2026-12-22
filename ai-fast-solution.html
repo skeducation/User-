@@ -86,13 +86,8 @@ body .app>.topbar{flex:0 0 auto}
 <script>
  window.jumpToChatComposer=function(id){const input=document.getElementById(id);if(!input)return;input.scrollIntoView({behavior:"smooth",block:"center"});try{input.focus({preventScroll:true})}catch(e){input.focus()} };
 document.addEventListener("DOMContentLoaded",async function(){
- if(typeof requireApp==="function"&&!requireApp())return;
- try{await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,20000))]);}catch(e){}
- // himAuthReady has a 15-second safety watchdog and may resolve before Firebase auth restoration.
- // Wait for onAuthStateChanged so the AI controls are not skipped while login is still loading.
- const authDeadline=Date.now()+12000;
- while(typeof _authStateKnown!=="undefined"&&!_authStateKnown&&Date.now()<authDeadline){await new Promise(resolve=>setTimeout(resolve,250));}
- if(!himAuth||!himAuth.currentUser){document.getElementById("aiMessages").innerHTML='<div class="empty">Login session is still connecting. Please reload once.</div>';return;}
+ // Initialize every AI control immediately. Authentication is awaited only when
+ // an API request is made, so a delayed Firebase restore cannot leave dead buttons.
  const $=id=>document.getElementById(id),box=$("aiMessages"),input=$("aiText"),sendBtn=$("aiSend");
  const micBtn=$("aiMicBtn"),voiceToggle=$("aiVoiceToggle");
  const micPermissionDialog=$("aiMicPermission"),micAllow=$("aiMicAllow"),micCancel=$("aiMicCancel");
@@ -230,6 +225,13 @@ document.addEventListener("DOMContentLoaded",async function(){
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),type==="ai-fast-image"||type==="ai-fast-edit-image"?100000:42000);
   try{
+   // Firebase may restore the saved session after DOMContentLoaded. Keep the UI
+   // interactive while waiting, then authenticate the actual request.
+   const authDeadline=Date.now()+30000;
+   while((!himAuth||!himAuth.currentUser)&&Date.now()<authDeadline){
+    await new Promise(resolve=>setTimeout(resolve,250));
+   }
+   if(!himAuth||!himAuth.currentUser)throw new Error("Login session abhi connect ho raha hai. Internet check karke dobara try karein.");
    let token=await himAuth.currentUser.getIdToken();
    let response=await fetch("/api/login-alert",{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({type,message,...extra})});
    if(response.status===401){
