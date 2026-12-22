@@ -227,7 +227,7 @@ export default async function handler(req, res) {
     }
     if (type === "ai-fast") {
       const message = String(b.message || "").trim().slice(0, 2000);
-      if (!message) return res.status(400).json({ ok: false, error: "empty_message" });
+      if (!message && !String(b.imageUrl || "").trim()) return res.status(400).json({ ok: false, error: "empty_message" });
       let messageId = "";
       try {
         messageId = Date.now() + "_" + randomBytes(5).toString("hex");
@@ -282,7 +282,7 @@ export default async function handler(req, res) {
         form.append("width","1024");
         form.append("height","1024");
         if(isEdit){
-          const match=inputImage.match(/^data:image\\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
+          const match=inputImage.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
           const bytes=Buffer.from(match[2],"base64");
           const mime=match[1].toLowerCase()==="jpg"?"image/jpeg":"image/"+match[1].toLowerCase();
           form.append("input_image_0",new Blob([bytes],{type:mime}),"reference."+match[1].toLowerCase());
