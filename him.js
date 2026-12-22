@@ -598,13 +598,11 @@ function bindApkList(list){
 
 
 
-/* In the Android HIM APP, send Drive, Telegram, YouTube and WhatsApp links
-   to Android ACTION_VIEW (Chrome / the installed app). This also covers links
-   embedded in Admin text and bot/community verification text. Other hosts stay
-   inside the HIM APP WebView. */
+/* Only social/community destinations leave the Android WebView.
+   Google Drive and every other Admin-provided website stay inside HIM APP. */
 function isHimChromeHost(host){
-  host=String(host||"").toLowerCase().replace(/\\.$/,"");
-  return ["drive.google.com","t.me","telegram.me","youtube.com","youtu.be","whatsapp.com","wa.me"]
+  host=String(host||"").toLowerCase().replace(/\.$/,"");
+  return ["t.me","telegram.me","telegram.org","youtube.com","youtu.be","youtube-nocookie.com","whatsapp.com","wa.me"]
     .some(domain=>host===domain||host.endsWith("."+domain));
 }
 (function bindAdminExternalLinks(){
