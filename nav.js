@@ -109,6 +109,23 @@ registerServiceWorker();
 /* Warm-route prefetch disabled: it caused unnecessary network/CPU pressure on low-end mobile devices. */
 function requireLogin(){if(!isLoggedIn()){location.replace("signup.html");return false}return true}
 function requireApp(){return requireLogin()}
+/* New signups must complete the community gate before opening any other app route. */
+(function(){
+  const path=String(location.pathname||"").toLowerCase();
+  if(/(apks|login|signup|him)\.html$/.test(path)||path==="/"||/index\.html$/.test(path))return;
+  document.addEventListener("DOMContentLoaded",function(){
+    if(!isLoggedIn())return;
+    Promise.resolve(window.himToken?window.himToken():"").then(function(token){
+      if(!token)return null;
+      return fetch("/api/data?p=joinReminder",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+    }).then(function(response){
+      if(!response||!response.ok)return null;
+      return response.json();
+    }).then(function(data){
+      if(data&&data.requiredBySignup===true&&Number(data.dismissedVersion)!==Number(data.version))location.replace("apks.html?community=required");
+    }).catch(function(error){console.warn("Community route check unavailable:",error)});
+  });
+})();
 function openSheet(id){document.getElementById(id)?.classList.add("open")}
 function closeSheet(id){document.getElementById(id)?.classList.remove("open")}
 function openSocialMenu(){openSocial(TELEGRAM_URL)}
