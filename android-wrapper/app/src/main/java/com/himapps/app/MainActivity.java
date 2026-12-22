@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     private final ArrayList<String> pendingRuntimePermissions = new ArrayList<>();
     private TextToSpeech textToSpeech;
     private boolean ttsReady = false;
+    private final ArrayList<Runnable> pendingTtsTasks = new ArrayList<>();
     private final Handler downloadHandler = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle state) {
@@ -59,10 +60,18 @@ public class MainActivity extends Activity {
         GoogleSignInOptions googleOptions = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                 .requestEmail().requestProfile().requestIdToken(GOOGLE_WEB_CLIENT_ID).build();
         googleSignInClient = GoogleSignIn.getClient(this, googleOptions);
-        textToSpeech = new TextToSpeech(this, status -> {
+        textToSpeech = new TextToSpeech(this, status -> runOnUiThread(() -> {
             ttsReady = status == TextToSpeech.SUCCESS;
-            if (ttsReady) textToSpeech.setLanguage(new Locale("hi", "IN"));
-        });
+            if (ttsReady) {
+                textToSpeech.setLanguage(new Locale("hi", "IN"));
+                ArrayList<Runnable> waiting = new ArrayList<>(pendingTtsTasks);
+                pendingTtsTasks.clear();
+                for (Runnable task : waiting) task.run();
+            } else {
+                pendingTtsTasks.clear();
+                Toast.makeText(this, "Android Text-to-Speech engine initialize nahi hua.", Toast.LENGTH_LONG).show();
+            }
+        }));
         webView = new WebView(this);
         // Register the native bridge before the first page starts loading so JavaScript
         // can call it on the initial Free Batches page as well as after navigation.
@@ -244,6 +253,31 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void speakNativeText(String text, String language, boolean append) {
+        if (textToSpeech == null || !ttsReady) return;
+        try {
+            Locale requested = language != null && language.toLowerCase(Locale.ROOT).startsWith("hi")
+                    ? new Locale("hi", "IN") : new Locale("en", "IN");
+            int availability = textToSpeech.setLanguage(requested);
+            if (availability < TextToSpeech.LANG_AVAILABLE) {
+                Locale fallback = new Locale("en", "IN");
+                if (textToSpeech.setLanguage(fallback) < TextToSpeech.LANG_AVAILABLE) {
+                    Toast.makeText(this, "Hindi/English voice data unavailable. Install a TTS voice in Android settings.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
+            textToSpeech.setSpeechRate(0.88f);
+            textToSpeech.setPitch(1.0f);
+            int queue = append ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH;
+            int result = textToSpeech.speak(text, queue, null, "him-ai-" + System.currentTimeMillis());
+            if (result == TextToSpeech.ERROR) {
+                Toast.makeText(this, "Speaker playback start nahi hua. Android TTS engine check karein.", Toast.LENGTH_LONG).show();
+            }
+        } catch (Exception error) {
+            Toast.makeText(this, "Speaker playback start nahi hua.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private class NativeBridge {
         @JavascriptInterface public void onFirebaseIdToken(String token) {
             if (token == null || token.length() < 100 || token.length() > 5000) return;
@@ -263,22 +297,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void speakText(String text, String language, boolean append) {
             if (text == null || text.trim().isEmpty() || text.length() > 12000) return;
             runOnUiThread(() -> {
-                try {
-                    if (textToSpeech == null || !ttsReady) return;
-                    Locale locale = language != null && language.toLowerCase().startsWith("hi")
-                            ? new Locale("hi", "IN") : new Locale("en", "IN");
-                    int available = textToSpeech.setLanguage(locale);
-                    if (available < TextToSpeech.LANG_AVAILABLE &&
-                            textToSpeech.setLanguage(new Locale("en", "IN")) < TextToSpeech.LANG_AVAILABLE) return;
-                    textToSpeech.setSpeechRate(0.88f);
-                    textToSpeech.setPitch(1.0f);
-                    int queue = append ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH;
-                    textToSpeech.speak(text, queue, null, "him-ai-" + System.currentTimeMillis());
-                } catch (Exception ignored) {}
+                if (textToSpeech == null) {
+                    Toast.makeText(MainActivity.this, "Android Text-to-Speech service unavailable.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                Runnable task = () -> speakNativeText(text, language, append);
+                if (!ttsReady) {
+                    // TTS initialization is asynchronous; keep the user's first request
+                    // instead of silently dropping it while the engine is starting.
+                    if (!append) pendingTtsTasks.clear();
+                    if (pendingTtsTasks.size() >= 8) pendingTtsTasks.remove(0);
+                    pendingTtsTasks.add(task);
+                    return;
+                }
+                task.run();
             });
         }
         @JavascriptInterface public void stopSpeaking() {
-            runOnUiThread(() -> { try { if (textToSpeech != null) textToSpeech.stop(); } catch (Exception ignored) {} });
+            runOnUiThread(() -> {
+                pendingTtsTasks.clear();
+                try { if (textToSpeech != null) textToSpeech.stop(); } catch (Exception ignored) {}
+            });
         }
         @JavascriptInterface public void startSpeechRecognition() {
             runOnUiThread(() -> {
