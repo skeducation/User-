@@ -46,9 +46,29 @@ function showGoogle(){gUser=null;$("signupForm").style.display="none";$("stepGoo
 
 // a Google account that already finished registration -> send to login
 async function afterGoogle(u){
-  let done=false;
-  try{done=(await withTimeout(testDb.ref("accounts/"+u.uid).once("value"),8000)).exists()}catch(e){}
-  if(done){await himAuth.signOut();toast("✅ This Gmail is already registered. Please login.","ok");setTimeout(()=>location.replace("login.html"),1400);return}
+  // Check both the UID record and email index so older registrations are
+  // detected even when the same Gmail was stored under a different UID.
+  let existing=false;
+  try{
+    const byUid=await withTimeout(testDb.ref("accounts/"+u.uid).once("value"),8000);
+    existing=byUid.exists();
+    if(!existing){
+      const byEmail=await withTimeout(testDb.ref("accounts").orderByChild("email").equalTo(String(u.email||"").toLowerCase()).limitToFirst(1).once("value"),8000);
+      existing=byEmail.exists();
+    }
+  }catch(e){
+    toast("⚠️ Account check failed. Please check your internet and try again.","error");
+    try{await himAuth.signOut()}catch(x){}
+    showGoogle();
+    return;
+  }
+  if(existing){
+    const email=encodeURIComponent(String(u.email||"").trim().toLowerCase());
+    try{await himAuth.signOut()}catch(e){}
+    toast("✅ This Gmail is already registered. Please login with your password.","ok");
+    setTimeout(()=>location.replace("login.html?switchEmail="+email),900);
+    return;
+  }
   showForm(u);
 }
 const waitAuth=async()=>{for(let i=0;i<50&&!himAuth;i++)await new Promise(r=>setTimeout(r,100));return !!himAuth};
@@ -66,16 +86,24 @@ window.addEventListener("himapp:google-signin", async event => {
     await afterGoogle(result.user);
   }catch(err){
     const code=err&&err.code||"";
-    toast(code==="auth/account-exists-with-different-credential"
-      ?"❌ This Gmail is already linked to another sign-in method. Please login."
-      :(err&&err.message||"❌ Google sign-in failed. Please try again."),"error");
-  }finally{b.disabled=false}
+    if(code==="auth/account-exists-with-different-credential" || code==="auth/email-already-in-use"){
+      const email=encodeURIComponent(String(detail.email||"").trim().toLowerCase());
+      toast("✅ This Gmail is already registered. Please login with your password.","ok");
+      setTimeout(()=>location.replace("login.html?switchEmail="+email),900);
+    }else{
+      toast(err&&err.message||"❌ Google sign-in failed. Please try again.","error");
+    }
+  }finally{
+    b.disabled=false;
+    try{if(window.HIMNative&&typeof window.HIMNative.acknowledgeGoogleSignIn==="function")window.HIMNative.acknowledgeGoogleSignIn()}catch(x){}
+  }
 });
 
 window.addEventListener("himapp:google-signin-error", event => {
   const b=$("gBtn");b.disabled=false;
   const message=event.detail&&event.detail.message||"Google sign-in failed. Please try again.";
   if(!/cancelled/i.test(message)) toast("❌ "+message,"error");
+  try{if(window.HIMNative&&typeof window.HIMNative.acknowledgeGoogleSignIn==="function")window.HIMNative.acknowledgeGoogleSignIn()}catch(x){}
 });
 
 $("gBtn").onclick=async()=>{
