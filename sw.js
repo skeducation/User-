@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v69-fast-cache";
+const CACHE = "him-app-v70-ai-fresh-cache";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "maintenance.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "ai-fast-solution.html", "test-series.html", "test-play.html", "access-choice.html", "vip-access.html", "ts.js", "quiz-parser.js",
   "style.css", "silky-theme.css", "data.js", "him.js", "nav.js", "theme-picker.js", "manifest.json",
@@ -45,6 +45,15 @@ self.addEventListener("fetch", event => {
   // The community gate must always load the latest production HTML, never an old offline cache.
   if (url.pathname === "/apks.html" || url.pathname === "/maintenance.html") {
     event.respondWith(timeoutFetch(req, 7000).catch(() => offlinePage()));
+    return;
+  }
+
+  // AI page must prefer the latest deployed HTML; stale cached scripts can disable every control.
+  if (url.pathname === "/ai-fast-solution.html") {
+    event.respondWith(timeoutFetch(req, 7000).catch(async () => {
+      const cache = await caches.open(CACHE);
+      return (await cache.match(req)) || offlinePage();
+    }));
     return;
   }
 
