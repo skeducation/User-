@@ -56,6 +56,8 @@ jobs:
             exit 1
           fi
           echo "Persistent HIM APP signing certificate fingerprint verified."
+          echo "Android OAuth SHA-1 fingerprint (add this to the Firebase Android app):"
+          keytool -list -v -keystore app/release.keystore -storepass "$HIMAPP_KEYSTORE_PASSWORD" -alias "$HIMAPP_KEY_ALIAS" | sed -n '/SHA1:/p'
       - name: Publish APK to stable download release
         if: github.event_name != 'pull_request'
         working-directory: android-wrapper
