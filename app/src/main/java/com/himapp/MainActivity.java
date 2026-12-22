@@ -152,14 +152,30 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (isInternalAppUrl(uri)) return false;
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+                if (("http".equals(scheme) || "https".equals(scheme))) {
+                    if (isSocialHost(uri.getHost())) {
+                        openExternalUrl(uri);
+                        return true;
+                    }
+                    // All ordinary websites, including admin-added Free Batches,
+                    // Book Zone, Chill Zone and Game Zone links, stay in this WebView.
+                    return false;
+                }
                 openExternalUrl(uri);
                 return true;
             }
 
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 Uri uri = Uri.parse(url);
-                if (isInternalAppUrl(uri)) return false;
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+                if (("http".equals(scheme) || "https".equals(scheme))) {
+                    if (isSocialHost(uri.getHost())) {
+                        openExternalUrl(uri);
+                        return true;
+                    }
+                    return false;
+                }
                 openExternalUrl(uri);
                 return true;
             }
@@ -185,6 +201,15 @@ public class MainActivity extends Activity {
         } else {
             webView.restoreState(savedInstanceState);
         }
+    }
+
+    private boolean isSocialHost(String host) {
+        if (host == null) return false;
+        String h = host.toLowerCase(Locale.ROOT);
+        return h.equals("wa.me") || h.equals("whatsapp.com") || h.endsWith(".whatsapp.com")
+                || h.equals("t.me") || h.equals("telegram.me") || h.equals("telegram.org") || h.endsWith(".telegram.org")
+                || h.equals("youtube.com") || h.endsWith(".youtube.com") || h.equals("youtu.be")
+                || h.equals("youtube-nocookie.com") || h.endsWith(".youtube-nocookie.com");
     }
 
     private class HimNativeBridge {
