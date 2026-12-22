@@ -283,21 +283,6 @@ public class MainActivity extends Activity {
     }
 
     private void speakNativeText(String text, String language, boolean append) {
-        try {
-            if (selectedTtsVoice != null && !selectedTtsVoice.isEmpty() && Build.VERSION.SDK_INT >= 21) {
-                Set<Voice> available = textToSpeech.getVoices();
-                String wantedLanguage = language != null && language.toLowerCase(Locale.ROOT).startsWith("hi") ? "hi" : "en";
-                if (available != null) for (Voice voice : available) {
-                    if (voice != null && selectedTtsVoice.equals(voice.getName())
-                            && voice.getLocale() != null
-                            && voice.getLocale().getLanguage().equalsIgnoreCase(wantedLanguage)) {
-                        textToSpeech.setVoice(voice);
-                        break;
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
-
         if (textToSpeech == null || !ttsReady) return;
         try {
             Locale requested = language != null && language.toLowerCase(Locale.ROOT).startsWith("hi")
@@ -308,6 +293,20 @@ public class MainActivity extends Activity {
                 if (textToSpeech.setLanguage(fallback) < TextToSpeech.LANG_AVAILABLE) {
                     Toast.makeText(this, "Hindi/English voice data unavailable. Install a TTS voice in Android settings.", Toast.LENGTH_LONG).show();
                     return;
+                }
+                requested = fallback;
+            }
+            // setLanguage() can reset the active voice, so apply the selected voice AFTER language.
+            if (selectedTtsVoice != null && !selectedTtsVoice.isEmpty() && Build.VERSION.SDK_INT >= 21) {
+                Set<Voice> available = textToSpeech.getVoices();
+                String wantedLanguage = requested.getLanguage();
+                if (available != null) for (Voice voice : available) {
+                    if (voice != null && selectedTtsVoice.equals(voice.getName())
+                            && voice.getLocale() != null
+                            && voice.getLocale().getLanguage().equalsIgnoreCase(wantedLanguage)) {
+                        textToSpeech.setVoice(voice);
+                        break;
+                    }
                 }
             }
             textToSpeech.setSpeechRate(0.88f);
