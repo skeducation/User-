@@ -2,6 +2,7 @@ package com.himapps.app;
 
 import android.Manifest;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.database.Cursor;
@@ -28,6 +29,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.ValueCallback;
 import android.widget.Toast;
 
 import com.google.firebase.messaging.FirebaseMessaging;
@@ -40,10 +42,11 @@ import com.google.android.gms.common.api.ApiException;
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://himapps000122.vercel.app/";
     private static final String PREFS = "him_native_push";
-    private static final int WEB_AUDIO_PERMISSION = 7101, NATIVE_SPEECH_REQUEST = 7102, GOOGLE_SIGN_IN_REQUEST = 7103;
+    private static final int WEB_AUDIO_PERMISSION = 7101, NATIVE_SPEECH_REQUEST = 7102, GOOGLE_SIGN_IN_REQUEST = 7103, FILE_CHOOSER_REQUEST = 7104;
     private static final String GOOGLE_WEB_CLIENT_ID = "709583427121-rkucf4cbr5rmn6bhb11pou45ivn6aj9d.apps.googleusercontent.com";
     private GoogleSignInClient googleSignInClient;
     private WebView webView;
+    private ValueCallback<Uri[]> pendingFileChooser;
     // Keep the account result until the signup page confirms it handled the event.
     private String pendingGoogleIdToken, pendingGoogleEmail, pendingGoogleName;
     private PermissionRequest pendingWebPermission;
@@ -87,6 +90,26 @@ public class MainActivity extends Activity {
         settings.setLoadsImagesAutomatically(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         webView.setWebChromeClient(new WebChromeClient() {
+            // Open Android's built-in document/photo picker for HTML file inputs.
+            // This keeps image uploads inside the existing HIM APP; no extra app is needed.
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback,
+                                                       FileChooserParams fileChooserParams) {
+                if (pendingFileChooser != null) {
+                    pendingFileChooser.onReceiveValue(null);
+                    pendingFileChooser = null;
+                }
+                pendingFileChooser = filePathCallback;
+                try {
+                    Intent pickerIntent = fileChooserParams.createIntent();
+                    startActivityForResult(pickerIntent, FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (Exception error) {
+                    pendingFileChooser = null;
+                    filePathCallback.onReceiveValue(null);
+                    Toast.makeText(MainActivity.this, "File picker could not be opened.", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+            }
             @Override public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> {
                     ArrayList<String> missing = new ArrayList<>();
@@ -407,6 +430,26 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CHOOSER_REQUEST) {
+            ValueCallback<Uri[]> callback = pendingFileChooser;
+            pendingFileChooser = null;
+            if (callback != null) {
+                Uri[] results = null;
+                if (resultCode == RESULT_OK && data != null) {
+                    ClipData clipData = data.getClipData();
+                    if (clipData != null && clipData.getItemCount() > 0) {
+                        results = new Uri[clipData.getItemCount()];
+                        for (int i = 0; i < clipData.getItemCount(); i++) {
+                            results[i] = clipData.getItemAt(i).getUri();
+                        }
+                    } else if (data.getData() != null) {
+                        results = new Uri[]{data.getData()};
+                    }
+                }
+                callback.onReceiveValue(results);
+            }
+            return;
+        }
         if (requestCode == GOOGLE_SIGN_IN_REQUEST) {
             if (resultCode != RESULT_OK || data == null) {
                 dispatchGoogleSignInError("Google account selection was cancelled.");
@@ -465,6 +508,7 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
     @Override protected void onDestroy() {
+        if (pendingFileChooser != null) { pendingFileChooser.onReceiveValue(null); pendingFileChooser = null; }
         if (pendingWebPermission != null) { try { pendingWebPermission.deny(); } catch (Exception ignored) {} pendingWebPermission = null; }
         if (textToSpeech != null) { try { textToSpeech.stop(); textToSpeech.shutdown(); } catch (Exception ignored) {} textToSpeech = null; }
         if (webView != null) { webView.stopLoading(); webView.setWebChromeClient(null); webView.setWebViewClient(null); webView.destroy(); webView = null; }
