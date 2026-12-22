@@ -191,17 +191,20 @@ public class MainActivity extends Activity {
                 pendingGoogleName = null;
             });
         }
-        @JavascriptInterface public void speakText(String text, String language) {
+        @JavascriptInterface public void speakText(String text, String language, boolean append) {
             if (text == null || text.trim().isEmpty() || text.length() > 12000) return;
             runOnUiThread(() -> {
                 try {
                     if (textToSpeech == null || !ttsReady) return;
-                    Locale locale = language != null && language.toLowerCase().startsWith("en")
-                            ? new Locale("en", "IN") : new Locale("hi", "IN");
-                    textToSpeech.setLanguage(locale);
-                    textToSpeech.setSpeechRate(0.92f);
-                    textToSpeech.setPitch(1.02f);
-                    textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null, "him-ai-" + System.currentTimeMillis());
+                    Locale locale = language != null && language.toLowerCase().startsWith("hi")
+                            ? new Locale("hi", "IN") : new Locale("en", "IN");
+                    int available = textToSpeech.setLanguage(locale);
+                    if (available < TextToSpeech.LANG_AVAILABLE &&
+                            textToSpeech.setLanguage(new Locale("en", "IN")) < TextToSpeech.LANG_AVAILABLE) return;
+                    textToSpeech.setSpeechRate(0.88f);
+                    textToSpeech.setPitch(1.0f);
+                    int queue = append ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH;
+                    textToSpeech.speak(text, queue, null, "him-ai-" + System.currentTimeMillis());
                 } catch (Exception ignored) {}
             });
         }
