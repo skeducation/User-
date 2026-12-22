@@ -273,6 +273,8 @@ document.addEventListener("DOMContentLoaded",async function(){
  const aiUrlPattern=/https?:\/\/[^\s<>"']+/gi;
  function normalizeAiMarkup(value){
   let s=String(value||"").replace(/\r/g,"");
+  // Hide inline web-source line references (for example [1+L48-L52] or 【1+L72-L73】) without changing the answer text.
+  s=s.replace(/\s*(?:\[\s*\d+\s*\+\s*L\d+(?:\s*-\s*L?\d+)?\s*\]|【\s*\d+\s*\+\s*L\d+(?:\s*-\s*L?\d+)?\s*】)/g,"");
   s=s.replace(/<br\s*\/?\s*>/gi,"\n").replace(/<\/(?:p|div|section|h[1-6]|li|tr)>/gi,"\n").replace(/<(?:p|div|section|h[1-6])(?:\s[^>]*)?>/gi,"\n");
   s=s.replace(/<b\b[^>]*>([\s\S]*?)<\/b>/gi,"**$1**").replace(/<strong\b[^>]*>([\s\S]*?)<\/strong>/gi,"**$1**").replace(/<i\b[^>]*>([\s\S]*?)<\/i>/gi,"*$1*").replace(/<em\b[^>]*>([\s\S]*?)<\/em>/gi,"*$1*");
   s=s.replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,"$2 ($1)").replace(/<[^>]+>/g,"");
