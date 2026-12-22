@@ -84,6 +84,7 @@ body .app>.topbar{flex:0 0 auto}
  <div class="messages" id="aiMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:46px;width:65%"></div><div class="skel" style="height:46px;width:52%;margin-left:auto"></div></div></div>
  <button type="button" class="jump-bottom" id="aiJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
  <div class="ai-tools"><input id="aiPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="aiPhotoBtn" class="ai-tool-btn">📎 Gallery photo</button><button type="button" id="aiPhotoRemoveBtn" class="ai-tool-btn" hidden aria-label="Remove selected photo">✕ Remove</button><button type="button" id="aiGenerateBtn" class="ai-tool-btn">🎨 Generate / Edit</button><span id="aiPhotoStatus" aria-live="polite">Photo choose karke command likhein, phir Send dabayein.</span></div>
+ <div class="ai-tts-settings" style="display:flex;align-items:center;gap:8px;padding:6px 12px 8px;flex:0 0 auto"><label for="aiTtsVoiceSelect" style="font-size:11px;color:var(--muted);white-space:nowrap">🔊 Reply voice</label><select id="aiTtsVoiceSelect" aria-label="Choose AI speaking voice" style="flex:1;min-width:0;max-width:260px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--text)"><option value="">Loading device voices…</option></select><button type="button" id="aiTtsPreview" class="ai-tool-btn" style="padding:7px 9px">▶ Preview</button></div>
  <div id="aiMicPermission" class="ai-mic-permission" hidden role="dialog" aria-modal="true" aria-labelledby="aiMicPermissionTitle"><div class="ai-mic-permission-card"><h3 id="aiMicPermissionTitle">🎙️ Allow microphone access?</h3><p>Voice se sawal bolne ke liye HIM APP ko microphone permission chahiye. Allow dabane par Android ka permission prompt khulega.</p><div class="ai-mic-permission-actions"><button type="button" id="aiMicCancel">Not now</button><button type="button" id="aiMicAllow">Allow</button></div></div></div>
  <div class="chat-compose">
   <button type="button" class="ai-voice-btn" id="aiMicBtn" aria-label="Speak your question" title="Speak your question">🎙️</button>
@@ -130,6 +131,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  // an API request is made, so a delayed Firebase restore cannot leave dead buttons.
  const $=id=>document.getElementById(id),box=$("aiMessages"),input=$("aiText"),sendBtn=$("aiSend");
  const micBtn=$("aiMicBtn"),voiceToggle=$("aiVoiceToggle");
+ const ttsVoiceSelect=$("aiTtsVoiceSelect"),ttsPreviewBtn=$("aiTtsPreview");
  const micPermissionDialog=$("aiMicPermission"),micAllow=$("aiMicAllow"),micCancel=$("aiMicCancel");
 
  const livePanel=$("aiLivePanel"),liveOpen=$("aiLiveOpen"),liveClose=$("aiLiveClose"),liveStart=$("aiLiveStart"),liveEnd=$("aiLiveEnd"),livePreview=$("aiLivePreview"),liveMute=$("aiLiveMute"),liveVoice=$("aiLiveVoiceSelect"),liveStatus=$("aiLiveStatus"),liveAudio=$("aiLiveAudio");
@@ -231,6 +233,31 @@ document.addEventListener("DOMContentLoaded",async function(){
  const NativeSpeechRecognition=nativeSpeech?function(){this.start=()=>{if(this.onstart)this.onstart();window.HIMNative.startSpeechRecognition();};this.stop=()=>{};}:null;
  const SpeechRecognition=nativeSpeech?NativeSpeechRecognition:(window.SpeechRecognition||window.webkitSpeechRecognition);
  const SpeechUtterance=window.SpeechSynthesisUtterance||window.webkitSpeechSynthesisUtterance;
+ const selectedTtsVoiceKey=()=>{try{return localStorage.getItem("himAiTtsVoice")||"";}catch(e){return "";}};
+ let availableTtsVoices=[];
+ function renderTtsVoices(){
+  if(!ttsVoiceSelect)return;
+  const saved=selectedTtsVoiceKey(),current=ttsVoiceSelect.value;
+  ttsVoiceSelect.innerHTML="";
+  if(window.HIMNative&&typeof window.HIMNative.getAvailableTtsVoices==="function"){
+   try{availableTtsVoices=JSON.parse(window.HIMNative.getAvailableTtsVoices()||"[]");}catch(e){availableTtsVoices=[];}
+  }else if(window.speechSynthesis&&window.speechSynthesis.getVoices){
+   availableTtsVoices=window.speechSynthesis.getVoices().map(v=>({name:v.name,locale:v.lang,key:v.voiceURI}));
+  }
+  const usable=availableTtsVoices.filter(v=>v&&v.name&&v.locale);
+  if(!usable.length){const o=document.createElement("option");o.value="";o.textContent="Device default voice";ttsVoiceSelect.appendChild(o);return;}
+  usable.forEach(v=>{const o=document.createElement("option");o.value=v.key||v.name;o.textContent=v.name+" ("+v.locale+")";ttsVoiceSelect.appendChild(o);});
+  const desired=usable.some(v=>(v.key||v.name)===(saved||current))?(saved||current):(usable[0].key||usable[0].name);
+  ttsVoiceSelect.value=desired;
+  try{localStorage.setItem("himAiTtsVoice",desired);}catch(e){}
+  if(window.HIMNative&&typeof window.HIMNative.setTtsVoice==="function")window.HIMNative.setTtsVoice(desired);
+ }
+ if(ttsVoiceSelect){
+  renderTtsVoices();
+  if(window.speechSynthesis&&window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener("voiceschanged",renderTtsVoices);
+  ttsVoiceSelect.onchange=()=>{const v=ttsVoiceSelect.value;try{localStorage.setItem("himAiTtsVoice",v);}catch(e){}if(window.HIMNative&&typeof window.HIMNative.setTtsVoice==="function")window.HIMNative.setTtsVoice(v);};
+ }
+ if(ttsPreviewBtn)ttsPreviewBtn.onclick=()=>speakText("नमस्ते! Hello, this is your selected HIM APPS AI voice preview.","voice-preview");
  const canSpeak=!!((window.speechSynthesis&&SpeechUtterance)||(window.HIMNative&&typeof window.HIMNative.speakText==="function"));
  let recognition=null,listening=false,autoSpeak=false,lastSpokenId="";
  function prepareSpeechText(value){
@@ -280,7 +307,8 @@ document.addEventListener("DOMContentLoaded",async function(){
   segments.forEach(part=>{
    const utterance=new SpeechUtterance(part.text);
    utterance.lang=part.lang;utterance.rate=0.94;utterance.pitch=1.0;
-   const voice=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(part.lang.toLowerCase().slice(0,2)));
+   const chosen=selectedTtsVoiceKey();
+   const voice=voices.find(v=>v.voiceURI===chosen)||voices.find(v=>v.name===chosen)||voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(part.lang.toLowerCase().slice(0,2)));
    if(voice)utterance.voice=voice;
    utterance.onerror=()=>{if(typeof toast==="function")toast("Speaker playback start nahi hua. Device ka Text-to-Speech engine check karein.","error");};
    window.speechSynthesis.speak(utterance);
