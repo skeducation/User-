@@ -86,6 +86,17 @@ body .app>.ai-compact-header{min-height:72px;max-height:78px;flex:0 0 auto;paddi
 /* Keep the AI chat panel slightly below the colour strip on small screens. */
 .ai-fast-page{margin-top:8px!important;height:calc(100dvh - 72px)!important}
 @media(max-width:600px){.ai-fast-page{margin-top:8px!important;height:calc(100dvh - 70px)!important}}
+
+.ai-activity{margin:0 12px 7px;padding:6px 10px;min-height:30px;display:flex;align-items:center;gap:8px;border:1px solid rgba(99,102,241,.18);border-radius:10px;background:linear-gradient(100deg,rgba(14,165,233,.07),rgba(139,92,246,.08),rgba(236,72,153,.06));color:var(--text);font-size:11px;font-weight:650;overflow:hidden}
+.ai-activity-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.12)}
+.ai-activity.is-busy .ai-activity-dot{background:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.14);animation:himActivityPulse .9s ease-in-out infinite alternate}
+.ai-activity-label{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-activity-track{margin-left:auto;width:54px;height:3px;flex:0 0 54px;border-radius:99px;background:rgba(129,140,248,.18);overflow:hidden}
+.ai-activity-track i{display:block;width:35%;height:100%;border-radius:99px;background:linear-gradient(90deg,#06b6d4,#8b5cf6,#ec4899);transform:translateX(-120%)}
+.ai-activity.is-busy .ai-activity-track i{animation:himActivityRun 1.15s ease-in-out infinite}
+@keyframes himActivityPulse{to{transform:scale(1.35);opacity:.65}}
+@keyframes himActivityRun{to{transform:translateX(300%)}}
+@media(max-width:600px){.ai-activity{margin-left:9px;margin-right:9px;margin-bottom:6px;min-height:29px}}
 </style>
 </head>
 <body>
@@ -95,6 +106,7 @@ body .app>.ai-compact-header{min-height:72px;max-height:78px;flex:0 0 auto;paddi
  <div class="ai-header-actions"><button type="button" class="icon-btn" id="aiTtsSettingsOpen" aria-label="Voice settings" title="Voice settings">⚙️</button><button type="button" class="ai-tool-btn" id="aiClearAllBtn" title="Clear all AI messages">🗑️<span>Clear All</span></button><button type="button" class="icon-btn" onclick="nav('apks.html')" aria-label="Back to Free Batches">←</button><button type="button" class="icon-btn ai-crown-btn" onclick="nav('profile.html')" aria-label="Profile / VIP" title="Profile / VIP">👑</button></div>
 </header>
 <div class="ai-colour-flow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="ai-activity" id="aiActivity" role="status" aria-live="polite"><span class="ai-activity-dot"></span><span class="ai-activity-label" id="aiActivityText">AI तैयार है · आपका इंतज़ार कर रहा है</span><span class="ai-activity-track" aria-hidden="true"><i></i></span></div>
 <main class="ai-fast-page">
  <div class="messages" id="aiMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:46px;width:65%"></div><div class="skel" style="height:46px;width:52%;margin-left:auto"></div></div></div>
  <button type="button" class="jump-bottom" id="aiJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
@@ -122,6 +134,9 @@ document.addEventListener("DOMContentLoaded",async function(){
  // an API request is made, so a delayed Firebase restore cannot leave dead buttons.
  const $=id=>document.getElementById(id),box=$("aiMessages"),input=$("aiText"),sendBtn=$("aiSend");
  const micBtn=$("aiMicBtn"),voiceToggle=$("aiVoiceToggle");
+ const activity=$("aiActivity"),activityText=$("aiActivityText");
+ function setAiActivity(message,busyState){if(activityText)activityText.textContent=message;if(activity)activity.classList.toggle("is-busy",!!busyState);}
+
  const ttsVoiceSelect=$("aiTtsVoiceSelect");
  const ttsSettings=$("aiTtsSettings"),ttsSettingsOpen=$("aiTtsSettingsOpen"),ttsSettingsClose=$("aiTtsSettingsClose");
  const micPermissionDialog=$("aiMicPermission"),micAllow=$("aiMicAllow"),micCancel=$("aiMicCancel");
@@ -243,10 +258,10 @@ document.addEventListener("DOMContentLoaded",async function(){
    });
   }
   recognition.lang="hi-IN";recognition.continuous=false;recognition.interimResults=true;
-  recognition.onstart=()=>{listening=true;micBtn.classList.add("active");micBtn.textContent="⏹️";micBtn.title="Stop listening";const st=$("aiStatus");if(st)st.textContent="Listening… boliye";};
+  recognition.onstart=()=>{listening=true;setAiActivity("🎙️ आपकी आवाज़ सुन रहा है…",true);micBtn.classList.add("active");micBtn.textContent="⏹️";micBtn.title="Stop listening";const st=$("aiStatus");if(st)st.textContent="Listening… boliye";};
   recognition.onresult=e=>{let finalText="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part;}if(finalText)input.value=(input.value.trim()?input.value.trim()+" ":"")+finalText;else if(interim)input.placeholder=interim;};
-  recognition.onerror=e=>{const st=$("aiStatus");if(st)st.textContent=e.error==="not-allowed"?"Microphone permission denied":"Voice input unavailable";if(typeof toast==="function"&&e.error!=="no-speech")toast("Mic error: "+e.error,"error");};
-  recognition.onend=()=>{listening=false;micBtn.classList.remove("active");micBtn.textContent="🎙️";micBtn.title="Speak your question";input.placeholder="Ask anything or describe an image…";const st=$("aiStatus");if(st&&st.textContent==="Listening… boliye")st.textContent="Ready for your question";};
+  recognition.onerror=e=>{setAiActivity("माइक्रोफ़ोन उपलब्ध नहीं · कृपया अनुमति जाँचें",false);const st=$("aiStatus");if(st)st.textContent=e.error==="not-allowed"?"Microphone permission denied":"Voice input unavailable";if(typeof toast==="function"&&e.error!=="no-speech")toast("Mic error: "+e.error,"error");};
+  recognition.onend=()=>{listening=false;setAiActivity("AI तैयार है · आपका इंतज़ार कर रहा है",false);micBtn.classList.remove("active");micBtn.textContent="🎙️";micBtn.title="Speak your question";input.placeholder="Ask anything or describe an image…";const st=$("aiStatus");if(st&&st.textContent==="Listening… boliye")st.textContent="Ready for your question";};
   async function startMicCapture(){
    if(nativeSpeech){
     micBtn.disabled=true;
@@ -323,7 +338,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   ctx.drawImage(img,0,0,canvas.width,canvas.height);
   return canvas.toDataURL("image/jpeg",.82);
  }
- photoFile.onchange=async()=>{const file=photoFile.files&&photoFile.files[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>8*1024*1024){if(typeof toast==="function")toast("PNG/JPG/WEBP image, maximum 8 MB.","error");photoFile.value="";return;}photoBtn.disabled=true;photoStatus.textContent="Preparing photo…";try{pendingImageUrl=await compressPhoto(file);photoStatus.textContent="Photo attached ✓ — use Send to ask about it or Generate / Edit to edit it.";photoBtn.textContent="📎 Change photo";photoRemoveBtn.hidden=false;}catch(e){pendingImageUrl="";photoRemoveBtn.hidden=true;photoBtn.textContent="📎 Gallery photo";photoStatus.textContent=e.message||"Photo could not be prepared";if(typeof toast==="function")toast(photoStatus.textContent,"error");}finally{photoBtn.disabled=false;photoFile.value="";}};
+ photoFile.onchange=async()=>{const file=photoFile.files&&photoFile.files[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>8*1024*1024){if(typeof toast==="function")toast("PNG/JPG/WEBP image, maximum 8 MB.","error");photoFile.value="";return;}photoBtn.disabled=true;setAiActivity("🖼️ फोटो तैयार की जा रही है…",true);photoStatus.textContent="Preparing photo…";try{pendingImageUrl=await compressPhoto(file);photoStatus.textContent="Photo attached ✓ — use Send to ask about it or Generate / Edit to edit it.";setAiActivity("📎 फोटो जुड़ गई · अब सवाल पूछें या Edit करें",false);photoBtn.textContent="📎 Change photo";photoRemoveBtn.hidden=false;}catch(e){pendingImageUrl="";photoRemoveBtn.hidden=true;photoBtn.textContent="📎 Gallery photo";photoStatus.textContent=e.message||"Photo could not be prepared";setAiActivity("फोटो तैयार नहीं हो पाई · दोबारा कोशिश करें",false);if(typeof toast==="function")toast(photoStatus.textContent,"error");}finally{photoBtn.disabled=false;photoFile.value="";}};
  async function request(type,message,extra={}){
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),type==="ai-fast-image"||type==="ai-fast-edit-image"?100000:42000);
@@ -432,7 +447,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   busy=true;
   sendBtn.disabled=true;generateBtn.disabled=true;photoBtn.disabled=true;micBtn.disabled=true;input.disabled=true;
   sendBtn.textContent="…";
-  const status=$("aiStatus");if(status)status.textContent="AI is thinking…";
+  const status=$("aiStatus");if(status)status.textContent="AI is thinking…";setAiActivity("🧠 AI सोच रहा है · जवाब तैयार कर रहा है…",true);
   const tempId="pending_"+Date.now();
   const prompt=message||(pendingImageUrl?"Please help me understand this image.":"");
   rows[tempId]={sender:"user",text:prompt,...(pendingImageUrl?{imageUrl:pendingImageUrl}:{}),timestamp:new Date().toISOString()};
@@ -445,13 +460,13 @@ document.addEventListener("DOMContentLoaded",async function(){
    render();
    if(autoSpeak&&result.aiMessage)speakText(result.aiMessage.text,result.aiMessage.id);
    input.value="";clearSelectedPhoto();
-   if(result.disabled&&status)status.textContent="AI assistant is temporarily paused";
-   else if(status)status.textContent="Ready for your next question";
+   if(result.disabled&&status)status.textContent="AI assistant is temporarily paused";setAiActivity(result.disabled?"AI सेवा अभी रुकी हुई है":"✓ जवाब तैयार · AI फिर से तैयार है",false);
+   else if(status)status.textContent="Ready for your next question";setAiActivity("⚠️ इमेज तैयार नहीं हो पाई · दोबारा कोशिश करें",false);
    if(result.disabled&&typeof toast==="function")toast("AI assistant is temporarily paused","error");
   }catch(e){
    delete rows[tempId];render();
    if(typeof toast==="function")toast(e.message||"AI reply failed","error");
-   if(status)status.textContent="Connection issue — you can retry";
+   if(status)status.textContent="Connection issue — you can retry";setAiActivity("⚠️ AI जवाब नहीं दे पाया · दोबारा कोशिश करें",false);
   }finally{
    busy=false;sendBtn.disabled=false;generateBtn.disabled=false;photoBtn.disabled=false;micBtn.disabled=!SpeechRecognition;
    sendBtn.textContent="➤";input.disabled=false;input.focus();
@@ -461,7 +476,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   const prompt=input.value.trim();if(!prompt||busy){if(typeof toast==="function")toast("Pehle image ka description ya edit instruction likhein.","error");return;}
   if(pendingImageUrl&&!/^data:image\/(?:png|jpeg|webp);base64,/i.test(pendingImageUrl)){if(typeof toast==="function")toast("Please select the photo again before editing.","error");return;}
   busy=true;generateBtn.disabled=true;sendBtn.disabled=true;photoBtn.disabled=true;micBtn.disabled=true;input.disabled=true;
-  generateBtn.textContent="Working…";sendBtn.textContent="…";
+  generateBtn.textContent="Working…";sendBtn.textContent="…";setAiActivity(pendingImageUrl?"✏️ आपकी फोटो edit हो रही है…":"🎨 AI image generate कर रहा है…",true);
   const status=$("aiStatus");if(status)status.textContent=pendingImageUrl?"Photo edit ho rahi hai…":"AI image bana raha hai…";
   const tempId="pending_"+Date.now();
   rows[tempId]={sender:"user",text:(pendingImageUrl?"Edit image: ":"Generate image: ")+prompt,...(pendingImageUrl?{imageUrl:pendingImageUrl}:{}),timestamp:new Date().toISOString()};
@@ -473,7 +488,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    if(result.userMessage)rows[result.userMessage.id]=result.userMessage;
    if(result.aiMessage)rows[result.aiMessage.id]=result.aiMessage;
    render();input.value="";clearSelectedPhoto();
-   if(status)status.textContent="Image ready ✓";
+   if(status)status.textContent="Image ready ✓";setAiActivity("✓ इमेज तैयार हो गई",false);
   }catch(e){
    delete rows[tempId];render();
    if(typeof toast==="function")toast(e.message||"Image generation failed","error");
