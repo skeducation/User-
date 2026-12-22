@@ -413,8 +413,9 @@ document.addEventListener("DOMContentLoaded",async function(){
    render();
    if(autoSpeak&&result.aiMessage)speakText(result.aiMessage.text,result.aiMessage.id);
    input.value="";clearSelectedPhoto();
-   if(result.disabled&&status)status.textContent="AI assistant is temporarily paused";setAiActivity(result.disabled?"AI सेवा अभी रुकी हुई है":"✓ जवाब तैयार · AI फिर से तैयार है",false);
-   else if(status)status.textContent="Ready for your next question";setAiActivity("⚠️ इमेज तैयार नहीं हो पाई · दोबारा कोशिश करें",false);
+   if(result.disabled&&status)status.textContent="AI assistant is temporarily paused";
+   else if(status)status.textContent="Ready for your next question";
+   setAiActivity(result.disabled?"AI सेवा अभी रुकी हुई है":"✓ जवाब तैयार · AI फिर से तैयार है",false);
    if(result.disabled&&typeof toast==="function")toast("AI assistant is temporarily paused","error");
   }catch(e){
    delete rows[tempId];render();
