@@ -38,6 +38,8 @@ public class MainActivity extends Activity {
     private static final String GOOGLE_WEB_CLIENT_ID = "709583427121-rkucf4cbr5rmn6bhb11pou45ivn6aj9d.apps.googleusercontent.com";
     private GoogleSignInClient googleSignInClient;
     private WebView webView;
+    // Keep the account result until the signup page confirms it handled the event.
+    private String pendingGoogleIdToken, pendingGoogleEmail, pendingGoogleName;
     private PermissionRequest pendingWebPermission;
     private final ArrayList<String> pendingRuntimePermissions = new ArrayList<>();
     private TextToSpeech textToSpeech;
@@ -120,7 +122,10 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                if ("himapps000122.vercel.app".equalsIgnoreCase(Uri.parse(url).getHost())) installAuthBridge();
+                if ("himapps000122.vercel.app".equalsIgnoreCase(Uri.parse(url).getHost())) {
+                    installAuthBridge();
+                    deliverPendingGoogleSignIn();
+                }
             }
         });
         if (state == null) webView.loadUrl(resolveLaunchUrl(getIntent()));
@@ -178,6 +183,13 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void startGoogleSignIn() {
             runOnUiThread(() -> launchNativeGooglePicker());
+        }
+        @JavascriptInterface public void acknowledgeGoogleSignIn() {
+            runOnUiThread(() -> {
+                pendingGoogleIdToken = null;
+                pendingGoogleEmail = null;
+                pendingGoogleName = null;
+            });
         }
         @JavascriptInterface public void speakText(String text, String language) {
             if (text == null || text.trim().isEmpty() || text.length() > 12000) return;
@@ -242,11 +254,19 @@ public class MainActivity extends Activity {
     }
 
     private void dispatchGoogleSignInEvent(String idToken, String email, String displayName) {
-        if (webView == null || idToken == null || idToken.isEmpty()) return;
+        if (idToken == null || idToken.isEmpty()) return;
+        pendingGoogleIdToken = idToken;
+        pendingGoogleEmail = email == null ? "" : email;
+        pendingGoogleName = displayName == null ? "" : displayName;
+        runOnUiThread(this::deliverPendingGoogleSignIn);
+    }
+
+    private void deliverPendingGoogleSignIn() {
+        if (webView == null || pendingGoogleIdToken == null || pendingGoogleIdToken.isEmpty()) return;
         String js = "window.dispatchEvent(new CustomEvent('himapp:google-signin',{detail:{idToken:"
-                + JSONObject.quote(idToken) + ",email:" + JSONObject.quote(email == null ? "" : email)
-                + ",displayName:" + JSONObject.quote(displayName == null ? "" : displayName) + "}}));";
-        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
+                + JSONObject.quote(pendingGoogleIdToken) + ",email:" + JSONObject.quote(pendingGoogleEmail)
+                + ",displayName:" + JSONObject.quote(pendingGoogleName) + "}}));";
+        webView.evaluateJavascript(js, null);
     }
 
     private void dispatchGoogleSignInError(String message) {
