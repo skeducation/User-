@@ -156,15 +156,39 @@ document.addEventListener("DOMContentLoaded",async function(){
   else if(window.speechSynthesis&&window.speechSynthesis.getVoices){availableTtsVoices=window.speechSynthesis.getVoices().map(v=>({name:v.name,locale:v.lang,key:v.voiceURI}));}
   const seen=new Set();
   const usable=availableTtsVoices.filter(v=>{
-   if(!v||!v.name||!v.locale)return false;
+   if(!v||!v.name||!v.locale||!/^(hi|en)(-|$)/i.test(v.locale))return false;
    const key=String(v.name).trim().toLowerCase()+"|"+String(v.locale).trim().toLowerCase();
    if(!key||seen.has(key))return false;
-   seen.add(key);return /^(hi|en)(-|$)/i.test(v.locale);
-  }).sort((a,b)=>{const ah=/^hi/i.test(a.locale)?0:1,bh=/^hi/i.test(b.locale)?0:1;return ah-bh||a.locale.localeCompare(b.locale)||a.name.localeCompare(b.name);});
-  if(!usable.length){const o=document.createElement("option");o.value="";o.textContent="No Hindi/English device voice found — check Android Text-to-Speech settings";ttsVoiceSelect.appendChild(o);const status=$("aiTtsVoiceStatus");if(status)status.textContent="Android TTS engine mein Hindi/English voices available nahi hain.";return;}
-  usable.forEach((v,index)=>{const o=document.createElement("option");o.value=v.key||v.name;o.textContent=(index+1)+". "+v.name+" ("+v.locale+")";ttsVoiceSelect.appendChild(o);});
-  ttsVoiceSelect.value=usable.some(v=>(v.key||v.name)===(saved||current))?(saved||current):(usable[0].key||usable[0].name);
-  const status=$("aiTtsVoiceStatus");if(status)status.textContent=usable.length+" real device voice option(s) found. Har option ko Test karke hi Apply karein; same name/locale duplicates hide kiye gaye hain.";
+   seen.add(key);return true;
+  });
+  const genderOf=v=>{
+   const n=String(v.name||"").toLowerCase();
+   if(/(?:^|[^a-z])female(?:[^a-z]|$)|#female[_-]?\\d|[_-]female[_-]?/i.test(n))return "female";
+   if(/(?:^|[^a-z])male(?:[^a-z]|$)|#male[_-]?\\d|[_-]male[_-]?/i.test(n))return "male";
+   return "";
+  };
+  const choose=gender=>usable.filter(v=>genderOf(v)===gender).sort((a,b)=>{
+   const ah=/^hi/i.test(a.locale)?0:1,bh=/^hi/i.test(b.locale)?0:1;
+   return ah-bh||a.locale.localeCompare(b.locale)||a.name.localeCompare(b.name);
+  })[0]||null;
+  const voices={female:choose("female"),male:choose("male")};
+  const labels=[["female","👩 महिला आवाज़"],["male","👨 पुरुष आवाज़"]];
+  labels.forEach(([gender,label])=>{
+   const v=voices[gender],o=document.createElement("option");
+   o.value=v?(v.key||v.name):"";
+   o.textContent=v?label+" — "+v.name+" ("+v.locale+")":label+" — इस फोन में उपलब्ध नहीं";
+   o.disabled=!v;
+   ttsVoiceSelect.appendChild(o);
+  });
+  const choices=labels.map(([gender])=>voices[gender]).filter(Boolean);
+  const selected=choices.find(v=>(v.key||v.name)===(saved||current))||voices.female||voices.male;
+  ttsVoiceSelect.value=selected?(selected.key||selected.name):"";
+  const status=$("aiTtsVoiceStatus");
+  if(status)status.textContent=choices.length===2
+   ?"सिर्फ 2 असली अलग आवाज़ें उपलब्ध हैं। Test करें, फिर Apply करें।"
+   :choices.length===1
+    ?"एक असली gender-labelled आवाज़ मिली है। दूसरी आवाज़ इस फोन के TTS engine में उपलब्ध नहीं है।"
+    :"इस फोन के TTS engine ने महिला/पुरुष की पहचान वाली अलग आवाज़ें नहीं दीं। गलत नाम से आवाज़ नहीं दिखाई जाएगी।";
  }
  if(ttsVoiceSelect){
   renderTtsVoices();
