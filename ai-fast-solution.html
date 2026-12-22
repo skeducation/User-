@@ -83,6 +83,9 @@ body .app>.ai-compact-header{min-height:72px;max-height:78px;flex:0 0 auto;paddi
 .ai-fast-page .chat-compose .primary{height:48px;flex-basis:48px;border-radius:50%}
 @media(max-width:420px){body .app>.ai-compact-header{padding:7px 8px;min-height:66px}.ai-compact-header .ai-robot-icon{width:35px;height:35px;flex-basis:35px}.ai-header-actions{gap:3px}.ai-header-actions .icon-btn,.ai-header-actions .ai-tool-btn{min-width:34px;height:38px;padding:4px 6px}.ai-brand-title{font-size:16px}.ai-fast-page .ai-tools .ai-tool-btn{flex-basis:96px;font-size:11px}.ai-fast-page .ai-tools .ai-tools-mic{width:44px;min-width:44px;height:44px;flex-basis:44px}}
 
+/* Keep the AI chat panel slightly below the colour strip on small screens. */
+.ai-fast-page{margin-top:8px!important;height:calc(100dvh - 72px)!important}
+@media(max-width:600px){.ai-fast-page{margin-top:8px!important;height:calc(100dvh - 70px)!important}}
 </style>
 </head>
 <body>
