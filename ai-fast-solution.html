@@ -101,27 +101,37 @@ document.addEventListener("DOMContentLoaded",async function(){
  let recognition=null,listening=false,autoSpeak=false,lastSpokenId="";
  function speakText(text,id){
   if(!canSpeak){if(typeof toast==="function")toast("Text-to-speech is not available on this device.","error");return;}
-  // Read the explanation, not decorative formatting, URLs, emoji or special symbols.
   const clean=String(text||"")
    .replace(/<[^>]*>/g," ")
-   .replace(/\[([^\]]+)\]\((?:https?:\/\/)?[^)]+\)/g,"$1")
-   .replace(/https?:\/\/\S+/gi," ")
-   .replace(/[*_~#>|[\]{}()=+\-/\\@#$%^&]/g," ")
-   .replace(/[^\p{L}\p{N}\s.,!?;:।]/gu," ")
-   .replace(/[ \t]{2,}/g," ")
-   .replace(/\n{3,}/g,"\n\n").trim();
+   .replace(/\\[([^\\]]+)\\]\\((?:https?:\\/\\/)?[^)]+\\)/g,"$1")
+   .replace(/https?:\\/\\/\\S+/gi," ")
+   .replace(/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/gu," ")
+   .replace(/[ \\t]{2,}/g," ")
+   .replace(/\\n{3,}/g,"\\n\\n").trim();
   if(!clean)return;
-  const language=/[\u0900-\u097F]/.test(clean)?"hi-IN":"en-IN";
+  const tokens=clean.match(/[\\u0900-\\u097F]+|[A-Za-z]+(?:['’][A-Za-z]+)?|[0-9]+|[^\\s]+|\\s+/g)||[];
+  const chunks=[];let current="",currentLang="en-IN";
+  for(const token of tokens){
+   const hasHindi=/[\\u0900-\\u097F]/.test(token),hasLatin=/[A-Za-z]/.test(token);
+   const nextLang=hasHindi?"hi-IN":hasLatin?"en-IN":currentLang;
+   if((hasHindi||hasLatin)&&current&&nextLang!==currentLang){chunks.push({text:current,lang:currentLang});current="";}
+   if(hasHindi||hasLatin)currentLang=nextLang;
+   current+=token;
+  }
+  if(current.trim())chunks.push({text:current,lang:currentLang});
+  const usable=chunks.filter(x=>x.text.trim()).slice(0,80);
+  if(!usable.length)return;
   if(window.HIMNative&&typeof window.HIMNative.speakText==="function"){
-   try{window.HIMNative.speakText(clean.slice(0,3500),language);lastSpokenId=String(id||"");return;}
+   try{usable.forEach((part,index)=>window.HIMNative.speakText(part.text.slice(0,3500),part.lang,index>0));lastSpokenId=String(id||"");return;}
    catch(error){if(typeof toast==="function")toast("Speaker playback start nahi hua.","error");return;}
   }
   window.speechSynthesis.cancel();
-  const utterance=new SpeechUtterance(clean.slice(0,3500));
-  utterance.lang=language;
-  utterance.rate=0.92;utterance.pitch=1.02;
-  utterance.onerror=()=>{if(typeof toast==="function")toast("Speaker playback start nahi hua. Device ka Text-to-Speech engine check karein.","error");};
-  window.speechSynthesis.speak(utterance);
+  usable.forEach((part,index)=>{
+   const utterance=new SpeechUtterance(part.text);
+   utterance.lang=part.lang;utterance.rate=0.88;utterance.pitch=1.0;
+   if(index===usable.length-1)utterance.onerror=()=>{if(typeof toast==="function")toast("Speaker playback start nahi hua. Device ka Text-to-Speech engine check karein.","error");};
+   window.speechSynthesis.speak(utterance);
+  });
   lastSpokenId=String(id||"");
  }
  if(!SpeechRecognition){micBtn.disabled=true;micBtn.title="Speech input is not supported in this browser";}
