@@ -54,6 +54,10 @@ export default async function handler(req, res) {
   try {
     if (await dbGet('accounts/' + u.uid)) return res.status(200).json({ ok: true, existing: true });
     const now = new Date().toISOString();
+    // Every genuinely new account starts with a mandatory community round.
+    // Create this first so a database failure cannot leave a registered user ungated.
+    const communityNow = Date.now();
+    await dbSet('joinReminders/' + u.uid, { version: 1, progress: {}, progressVersion: 1, dismissedVersion: null, requiredBySignup: true, createdAt: communityNow, updatedAt: communityNow, updatedBy: 'signup' });
     await dbSet('accounts/' + u.uid, { name, email: u.email, createdAt: now, welcomeSent: false });
     await dbPatch('users/' + u.uid, { name, loginId: u.email, userId: u.uid, firstSeen: now, lastSeen: now });
     let mail = false;

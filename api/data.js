@@ -578,7 +578,7 @@ export default async function handler(req, res) {
       const basePath = 'joinReminders/' + u.uid;
       const links = await dbGet('settings/socialLinks/main') || {};
       const required = ['youtube', 'whatsapp'];
-      if (links.telegramRequired === true) required.unshift('telegram');
+      if (value.requiredBySignup === true || links.telegramRequired === true) required.unshift('telegram');
       for (let i = 0; i < 5; i++) {
         const current = await dbGetEtag(basePath);
         const value = current.value && typeof current.value === 'object' ? current.value : {};
@@ -661,7 +661,7 @@ export default async function handler(req, res) {
           if (saved.ok) { Object.assign(progress, merged); break; }
         }
       }
-      return res.status(200).json({ ok: true, version, progressVersion: progressIsCurrent ? version : null, dismissedVersion: value.dismissedVersion == null ? null : Math.max(0, Number(value.dismissedVersion) || 0), progress });
+      return res.status(200).json({ ok: true, version, progressVersion: progressIsCurrent ? version : null, dismissedVersion: value.dismissedVersion == null ? null : Math.max(0, Number(value.dismissedVersion) || 0), requiredBySignup: value.requiredBySignup === true, progress });
     }
     if (isCount) {
       const value = await dbGet('communityStats/' + platform);
