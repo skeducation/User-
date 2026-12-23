@@ -575,12 +575,13 @@ function openServerPicker(siteId){
     const legacyUrl=site.shortId&&site.useOriginalUrl!==true?"/app/"+encodeURIComponent(String(site.shortId)):safeUrl(site.url);
     rows.push({id:"legacy",name:"Default Server",url:legacyUrl,legacy:true});
   }
-  Object.entries(site.servers||{}).forEach(([id,x])=>{
+  const serverEntries=Object.entries(site.servers||{}).map(([id,x,i])=>({id,x,i})).sort((a,b)=>{const ao=Number(a.x&&a.x.serverOrder),bo=Number(b.x&&b.x.serverOrder),av=Number.isFinite(ao)&&ao>0,bv=Number.isFinite(bo)&&bo>0;if(av&&bv&&ao!==bo)return ao-bo;if(av!==bv)return av?-1:1;return a.i-b.i;});
+  serverEntries.forEach(({id,x})=>{
     if(x&&x.active!==false&&x.name)rows.push({id,name:x.name,url:safeUrl(x.url)});
   });
   const old=document.getElementById("himServerPicker");if(old)old.remove();
   const overlay=document.createElement("div");overlay.id="himServerPicker";overlay.className="him-server-overlay";
-  const rowsHtml=rows.length?rows.map(x=>'<div class="him-server-option"><span class="him-server-copy">'+esc(x.name)+'</span><button type="button" class="him-server-open" data-server-id="'+esc(x.id)+'">OPEN</button></div>').join(""):'<div class="him-server-empty">No servers added yet. Please contact Admin.</div>';
+  const rowsHtml=rows.length?rows.map((x,i)=>'<div class="him-server-option"><span class="him-server-copy"><b class="him-server-number">Server '+(i+1)+'</b><span>'+esc(x.name)+'</span></span><button type="button" class="him-server-open" data-server-id="'+esc(x.id)+'">OPEN</button></div>').join(""):'<div class="him-server-empty">No servers added yet. Please contact Admin.</div>';
   overlay.innerHTML='<div class="him-server-backdrop" data-close="1"></div><section class="him-server-sheet" role="dialog" aria-modal="true" aria-labelledby="himServerTitle"><div class="him-server-grab"></div><header class="him-server-head"><div><h2 id="himServerTitle">Choose a Server</h2><p>If one server is slow or not working, try another one.</p></div><button type="button" class="him-server-close" aria-label="Close" data-close="1">×</button></header><div class="him-server-list">'+rowsHtml+'</div></section>';
   document.body.appendChild(overlay);requestAnimationFrame(()=>overlay.classList.add("open"));
   const close=()=>{overlay.classList.remove("open");setTimeout(()=>overlay.remove(),220)};
