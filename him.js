@@ -561,7 +561,7 @@ function loadApks(onUpdate){
 
 function apkCard(x,priority){
   const ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
-  const action='<button class="a-dl'+(vip?' vip-link':'')+'" type="button" data-choose-server="'+esc(x.id)+'">'+(vip?icon("crown",18)+' ':'')+'Choose a Server</button>';
+  const action='<button class="a-dl'+(vip?' vip-link':'')+'" type="button" data-choose-server="'+esc(x.id)+'">'+(vip?icon("crown",18)+' ':'')+'OPEN</button>';
   return '<article class="acard'+(x.pin?' pinned':'')+'" data-id="'+esc(x.id)+'"><div class="a-meta"><span class="a-chip">MOD</span>'+(x.hot?'<span class="a-chip hot-chip">HOT 💙</span>':'')+(x.premium?'<span class="a-chip premium-chip">PREMIUM</span>':'')+(x.size?'<span class="a-chip size-chip">'+esc(x.size)+'</span>':'')+(vip?'<span class="a-chip vip-chip">👑 VIP</span>':'')+'</div><div class="a-top"><div class="a-ic"><img src="'+esc(ic)+'" loading="'+(priority===true?'eager':'lazy')+'" fetchpriority="'+(priority===true?'high':'low')+'" decoding="async" alt="" onerror="this.onerror=null;this.src=\''+APP_LOGO+'\';this.classList.add(\'fb\')"></div><div class="a-info"><h3>'+esc(x.name)+'</h3></div></div><button type="button" class="a-fav'+(fav?' on':'')+'" data-fav="'+esc(x.id)+'" aria-label="Favourite" aria-pressed="'+fav+'">'+icon("heart",20)+'</button>'+(x.about?'<p class="a-about">'+esc(x.about)+'</p>'+(String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':''):'')+action+'</article>';
 }
 function openServerPicker(siteId){
@@ -580,7 +580,7 @@ function openServerPicker(siteId){
   const old=document.getElementById("himServerPicker");if(old)old.remove();
   const overlay=document.createElement("div");overlay.id="himServerPicker";overlay.className="him-server-overlay";
   const rowsHtml=rows.length?rows.map(x=>'<div class="him-server-option"><span class="him-server-copy">'+esc(x.name)+'</span><button type="button" class="him-server-open" data-server-id="'+esc(x.id)+'">OPEN</button></div>').join(""):'<div class="him-server-empty">No servers added yet. Please contact Admin.</div>';
-  overlay.innerHTML='<div class="him-server-backdrop" data-close="1"></div><section class="him-server-sheet" role="dialog" aria-modal="true" aria-labelledby="himServerTitle"><div class="him-server-grab"></div><header class="him-server-head"><div><h2 id="himServerTitle">Choose a server</h2><p>If one server is slow or not working, try another one.</p></div><button type="button" class="him-server-close" aria-label="Close" data-close="1">×</button></header><div class="him-server-list">'+rowsHtml+'</div></section>';
+  overlay.innerHTML='<div class="him-server-backdrop" data-close="1"></div><section class="him-server-sheet" role="dialog" aria-modal="true" aria-labelledby="himServerTitle"><div class="him-server-grab"></div><header class="him-server-head"><div><h2 id="himServerTitle">Choose a Server</h2><p>If one server is slow or not working, try another one.</p></div><button type="button" class="him-server-close" aria-label="Close" data-close="1">×</button></header><div class="him-server-list">'+rowsHtml+'</div></section>';
   document.body.appendChild(overlay);requestAnimationFrame(()=>overlay.classList.add("open"));
   const close=()=>{overlay.classList.remove("open");setTimeout(()=>overlay.remove(),220)};
   overlay.addEventListener("click",e=>{
