@@ -569,7 +569,7 @@ function openServerPicker(siteId){
   const site=sites.find(x=>String(x.id)===String(siteId));
   if(!site)return toast("Site details are still loading. Please try again.","error");
   const rows=[];
-  if(site.url){
+  if(site.url||site.vipEnabled===true){
     const legacyUrl=site.shortId&&site.useOriginalUrl!==true?"/app/"+encodeURIComponent(String(site.shortId)):safeUrl(site.url);
     rows.push({id:"legacy",name:"Default Server",url:legacyUrl,legacy:true});
   }
