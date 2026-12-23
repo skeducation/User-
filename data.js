@@ -4,7 +4,7 @@
    with stale-while-revalidate so repeat visits can paint quickly while fresh data is checked. */
 (function () {
   function dbUrl() { try { return String(firebaseConfig.databaseURL || "").replace(/\/$/, ""); } catch (e) { return ""; } }
-  var VER = "4"; // bump to invalidate every user's cache
+  var VER = "5"; // invalidate cached parent-site order data
   var TTL = { banners: 60 * 1e3, zoneContent: 20 * 1e3, apks: 20 * 1e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
   var inflight = {};
   var sigCache = {};
@@ -88,14 +88,14 @@
     if (name !== "apks") return JSON.stringify(d == null ? null : d);
     var rows = Array.isArray(d) ? d : Object.keys(d || {}).map(function (k) { var x = d[k] || {}; return { id:k, active:x.active, pin:x.pin, vipEnabled:x.vipEnabled, createdAt:x.createdAt, updatedAt:x.updatedAt, name:x.name, url:x.url, icon:x.icon }; });
     var h=2166136261;
-    rows.forEach(function(x){var s=[x.id,x.active!==false?1:0,x.pin?1:0,x.vipEnabled?1:0,x.createdAt||"",x.updatedAt||"",x.name||"",x.url||"",x.icon||""].join("~");for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24);}});
+    rows.forEach(function(x){var s=[x.id,x.active!==false?1:0,x.pin?1:0,x.vipEnabled?1:0,x.createdAt||"",x.updatedAt||"",x.displayOrder||"",x.name||"",x.url||"",x.icon||""].join("~");for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24);}});
     return String(h>>>0)+":"+rows.length;
   }
 
   function apkMap(r) {
     return Object.keys(r).map(function (k) { var o = r[k]; o.id = k; return o; })
       .filter(function (x) { return x.active !== false && x.name; })
-      .sort(function (a, b) { return (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+      .sort(function (a, b) { var ao=Number(a.displayOrder),bo=Number(b.displayOrder),av=Number.isFinite(ao)&&ao>0,bv=Number.isFinite(bo)&&bo>0;if(av&&bv&&ao!==bo)return ao-bo;if(av!==bv)return av?-1:1;return (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
   }
 
   /* ---- Test Series: testMeta/<id> list (active only, newest first), testSeries overrides, questions, server API ---- */
