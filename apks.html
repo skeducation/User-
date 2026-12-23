@@ -800,8 +800,15 @@ window.addEventListener("popstate",e=>{if(e.state&&e.state.himZone)showZone(e.st
 HIMData.zoneContent(data=>{zoneContent=data||{};if(activeZone)renderZonePage(activeZone);}).catch(e=>console.warn("Zone content unavailable",e));
 // Load the same banner collection managed from the Admin panel.
 HIMData.banners(items=>{const track=document.getElementById("bannerTrack"),dots=document.getElementById("bannerDots");if(!track||!Array.isArray(items)||!items.length)return;const valid=items.filter(x=>x&&x.image);if(!valid.length)return;track.innerHTML=valid.map((x,i)=>'<div class="banner-slide">' +(x.link?'<a href="'+esc(x.link)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(x.title||"Open HIM APP banner link")+'"> ':'')+'<img src="'+esc(x.image)+'" alt="'+esc(x.title||"HIM APP banner")+'" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' decoding="async">'+(x.link?'</a>':'')+'</div>').join("");if(dots&&valid.length>1){dots.innerHTML=valid.map((_,i)=>`<i class="dot ${i===0?"active":""}"></i>`).join("");let index=0;setInterval(()=>{if(document.hidden)return;index=(index+1)%valid.length;track.style.transform=`translateX(-${index*100}%)`;[...dots.children].forEach((d,n)=>d.classList.toggle("active",n===index));},4500);}}).catch(()=>{});
-const list=document.getElementById("list"),search=document.getElementById("search");let items=null,t=null;window.__himApkRecords=[];
+const list=document.getElementById("list"),search=document.getElementById("search");let items=null,searchRows=[],t=null;window.__himApkRecords=[];
 let renderSeq=0,renderQueued=false,lastRenderKey="";
+function setApkItems(data){
+  items=Array.isArray(data)?data:[];
+  searchRows=items.map(x=>({item:x,search:(String(x.name||"")+" "+String(x.about||"")).toLowerCase()}));
+  window.__himApkRecords=items;
+  lastRenderKey="";
+  render();
+}
 function updateFavoriteButtons(){
   if(!list)return;
   list.querySelectorAll(".a-fav[data-fav]").forEach(f=>{
@@ -816,7 +823,7 @@ function render(){
   requestAnimationFrame(()=>{
     renderQueued=false;
     const seq=++renderSeq,q=search.value.trim().toLowerCase();
-    const r=items.filter(x=>(x.name+" "+(x.about||"")).toLowerCase().includes(q));
+    const r=searchRows.filter(x=>x.search.includes(q)).map(x=>x.item);
     const key=String(items.length)+"|"+q+"|"+r.map(x=>x.id).join(",");
     if(key===lastRenderKey)return;
     lastRenderKey=key;
@@ -839,10 +846,10 @@ function render(){
   });
 }
 bindApkList(list);
-search.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{lastRenderKey="";render()},100)});
+search.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{lastRenderKey="";render()},55)});
 syncFavs(updateFavoriteButtons);
-HIMData.apks(d=>{items=d;window.__himApkRecords=d;lastRenderKey="";render()}).then(d=>{
-  items=d;window.__himApkRecords=d;
+HIMData.apks(setApkItems).then(d=>{
+  setApkItems(d);
   const st=window.__himReturnBatches;
   if(st){
     if(st.search)search.value=String(st.search);
