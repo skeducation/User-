@@ -575,7 +575,7 @@ function openServerPicker(siteId){
     const legacyUrl=site.shortId&&site.useOriginalUrl!==true?"/app/"+encodeURIComponent(String(site.shortId)):safeUrl(site.url);
     rows.push({id:"legacy",name:"Default Server",url:legacyUrl,legacy:true});
   }
-  const serverEntries=Object.entries(site.servers||{}).map(([id,x,i])=>({id,x,i})).sort((a,b)=>{const ao=Number(a.x&&a.x.serverOrder),bo=Number(b.x&&b.x.serverOrder),av=Number.isFinite(ao)&&ao>0,bv=Number.isFinite(bo)&&bo>0;if(av&&bv&&ao!==bo)return ao-bo;if(av!==bv)return av?-1:1;return a.i-b.i;});
+  const serverEntries=Object.entries(site.servers||{}).map(([id,x],i)=>({id,x,i})).sort((a,b)=>{const ao=Number(a.x&&a.x.serverOrder),bo=Number(b.x&&b.x.serverOrder),av=Number.isFinite(ao)&&ao>0,bv=Number.isFinite(bo)&&bo>0;if(av&&bv&&ao!==bo)return ao-bo;if(av!==bv)return av?-1:1;return a.i-b.i;});
   serverEntries.forEach(({id,x})=>{
     if(x&&x.active!==false&&x.name)rows.push({id,name:x.name,url:safeUrl(x.url)});
   });
