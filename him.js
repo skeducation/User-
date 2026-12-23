@@ -560,11 +560,38 @@ function loadApks(onUpdate){
 }
 
 function apkCard(x,priority){
-  const isUnique=!!(x.shortId&&x.useOriginalUrl!==true&&safeUrl(x.url)),url=isUnique?"/app/"+encodeURIComponent(String(x.shortId)):safeUrl(x.url),ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
-  const action=vip
-    ? `<a class="a-dl vip-link" href="vip-access.html?v=20261118-3&apkId=${encodeURIComponent(x.id)}" data-vip="1" data-apk-id="${esc(x.id)}" data-apk-name="${esc(x.name)}">${icon("crown",18)} ACCESS VIP</a>`
-    : (url?`<a class="a-dl${isUnique?" him-unique-url":""}" href="${esc(url)}"${isUnique?' target="_blank" rel="noopener noreferrer" data-him-unique-url="1"':""}>ACCESS FREE 🆓</a>`:'<span class="a-dl dis">Link not available</span>');
-  return `<article class="acard${x.pin?" pinned":""}" data-id="${esc(x.id)}"><div class="a-meta"><span class="a-chip">MOD</span>${x.hot?'<span class="a-chip hot-chip">HOT 💙</span>':""}${x.premium?'<span class="a-chip premium-chip">PREMIUM</span>':""}${x.size?`<span class="a-chip size-chip">${esc(x.size)}</span>`:""}${vip?'<span class="a-chip vip-chip">👑 VIP</span>':""}</div><div class="a-top"><div class="a-ic"><img src="${esc(ic)}" loading="${priority===true?"eager":"lazy"}" fetchpriority="${priority===true?"high":"low"}" decoding="async" alt="" onerror="this.onerror=null;this.src='${APP_LOGO}';this.classList.add('fb')"></div><div class="a-info"><h3>${esc(x.name)}</h3></div></div><button type="button" class="a-fav${fav?" on":""}" data-fav="${esc(x.id)}" aria-label="Favourite" aria-pressed="${fav}">${icon("heart",20)}</button>${x.about?`<p class="a-about">${esc(x.about)}</p>${String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':""}`:""}${action}</article>`;
+  const ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
+  const action='<button class="a-dl'+(vip?' vip-link':'')+'" type="button" data-choose-server="'+esc(x.id)+'">'+(vip?icon("crown",18)+' ':'')+'Choose a Server</button>';
+  return '<article class="acard'+(x.pin?' pinned':'')+'" data-id="'+esc(x.id)+'"><div class="a-meta"><span class="a-chip">MOD</span>'+(x.hot?'<span class="a-chip hot-chip">HOT 💙</span>':'')+(x.premium?'<span class="a-chip premium-chip">PREMIUM</span>':'')+(x.size?'<span class="a-chip size-chip">'+esc(x.size)+'</span>':'')+(vip?'<span class="a-chip vip-chip">👑 VIP</span>':'')+'</div><div class="a-top"><div class="a-ic"><img src="'+esc(ic)+'" loading="'+(priority===true?'eager':'lazy')+'" fetchpriority="'+(priority===true?'high':'low')+'" decoding="async" alt="" onerror="this.onerror=null;this.src=\''+APP_LOGO+'\';this.classList.add(\'fb\')"></div><div class="a-info"><h3>'+esc(x.name)+'</h3></div></div><button type="button" class="a-fav'+(fav?' on':'')+'" data-fav="'+esc(x.id)+'" aria-label="Favourite" aria-pressed="'+fav+'">'+icon("heart",20)+'</button>'+(x.about?'<p class="a-about">'+esc(x.about)+'</p>'+(String(x.about).length>110?'<button type="button" class="a-more">Read more</button>':''):'')+action+'</article>';
+}
+function openServerPicker(siteId){
+  const sites=Array.isArray(window.__himApkRecords)?window.__himApkRecords:[];
+  const site=sites.find(x=>String(x.id)===String(siteId));
+  if(!site)return toast("Site details are still loading. Please try again.","error");
+  const rows=[];
+  if(site.url||site.vipEnabled===true){
+    const legacyUrl=site.shortId&&site.useOriginalUrl!==true?"/app/"+encodeURIComponent(String(site.shortId)):safeUrl(site.url);
+    rows.push({id:"legacy",name:"Default Server",url:legacyUrl,legacy:true});
+  }
+  Object.entries(site.servers||{}).forEach(([id,x])=>{
+    if(x&&x.active!==false&&x.name)rows.push({id,name:x.name,url:safeUrl(x.url)});
+  });
+  const old=document.getElementById("himServerPicker");if(old)old.remove();
+  const overlay=document.createElement("div");overlay.id="himServerPicker";overlay.className="him-server-overlay";
+  const rowsHtml=rows.length?rows.map((x,i)=>'<button type="button" class="him-server-option" data-server-id="'+esc(x.id)+'"><span class="him-server-number">'+(i+1)+'</span><span class="him-server-copy"><b>'+esc(x.name)+'</b><small>'+(x.legacy?'Existing site link':'Server')+'</small></span><span class="him-server-arrow">›</span></button>').join(""):'<div class="him-server-empty">No servers added yet. Please contact Admin.</div>';
+  overlay.innerHTML='<div class="him-server-backdrop" data-close="1"></div><section class="him-server-sheet" role="dialog" aria-modal="true" aria-labelledby="himServerTitle"><div class="him-server-grab"></div><header class="him-server-head"><div><h2 id="himServerTitle">Choose a Server</h2><p>'+esc(site.name||"Select a server")+'</p></div><button type="button" class="him-server-close" aria-label="Close" data-close="1">×</button></header><div class="him-server-list">'+rowsHtml+'</div></section>';
+  document.body.appendChild(overlay);requestAnimationFrame(()=>overlay.classList.add("open"));
+  const close=()=>{overlay.classList.remove("open");setTimeout(()=>overlay.remove(),220)};
+  overlay.addEventListener("click",e=>{
+    if(e.target.closest("[data-close]")){close();return;}
+    const button=e.target.closest("[data-server-id]");if(!button)return;
+    const selected=rows.find(x=>String(x.id)===button.dataset.serverId);if(!selected)return;
+    if(site.vipEnabled===true){location.href="vip-access.html?apkId="+encodeURIComponent(site.id)+"&serverId="+encodeURIComponent(selected.id);return;}
+    if(!selected.url){toast("This server link is not available yet.","error");return;}
+    location.href=selected.url;
+  });
+  const onKey=e=>{if(e.key==="Escape"){close();document.removeEventListener("keydown",onKey)}};
+  document.addEventListener("keydown",onKey);
 }
 function bindApkList(list){
   if(!list)return;
@@ -575,6 +602,8 @@ function bindApkList(list){
       toast(on?"Added to Favourite APK ❤️":"Removed from favourites");
       list.dispatchEvent(new CustomEvent("favchange",{detail:{id:f.dataset.fav,on}}));return;
     }
+    const choose=e.target.closest("[data-choose-server]");
+    if(choose){e.preventDefault();openServerPicker(choose.dataset.chooseServer);return;}
     const vip=e.target.closest("a.a-dl[data-vip='1']");
     if(vip&&typeof window.openVipPurchase==="function"){
       e.preventDefault();window.openVipPurchase(vip.dataset.apkId,vip.dataset.apkName||"VIP Batch");return;
