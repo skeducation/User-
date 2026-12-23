@@ -115,18 +115,24 @@ export default async function handler(req,res){
 
     if(action==='open'){
       if(!idRe.test(apkId))return res.status(400).json({ok:false,error:'invalid_input'});
+      const serverId=clean(b.serverId,120)||'legacy';
+      if(serverId!=='legacy'&&!idRe.test(serverId))return res.status(400).json({ok:false,error:'invalid_input'});
       const apk=await dbGet('apks/'+apkId);
       if(!apk||apk.active===false)return res.status(404).json({ok:false,error:'batch_not_found'});
-      // VIP disabled means the site is public/direct-access. Do not send users
-      // through plans or key redemption when the Admin has turned VIP off.
-      if(apk.vipEnabled!==true)return res.status(200).json({ok:true,url:apk.shortId?'https://himapps000122.vercel.app/app/'+encodeURIComponent(String(apk.shortId)):clean(apk.url,2000),direct:true,validUntil:0,lifetime:false});
+      const server=serverId==='legacy'?null:((apk.servers&&apk.servers[serverId])||null);
+      if(serverId!=='legacy'&&(!server||server.active===false))return res.status(404).json({ok:false,error:'server_not_found'});
+      const serverUrl=serverId==='legacy'?clean(apk.url,2000):clean(server.url,2000);
+      if(!/^https:\/\//i.test(serverUrl))return res.status(404).json({ok:false,error:'server_not_found'});
+      const targetUrl=serverId==='legacy'&&apk.shortId?'https://himapps000122.vercel.app/app/'+encodeURIComponent(String(apk.shortId)):serverUrl;
+      // Selected subsite is returned only after the parent site's access check.
+      if(apk.vipEnabled!==true)return res.status(200).json({ok:true,url:targetUrl,direct:true,validUntil:0,lifetime:false});
       const [specific,all]=await Promise.all([dbGet('vipAccess/'+u.uid+'/'+apkId),dbGet('vipAccess/'+u.uid+'/all')]);
       const alive=x=>x&&x.status!=='revoked'&&x.status!=='expired'&&(x.lifetime===true||Number(x.expiresAt||0)>Date.now());
       const access=alive(specific)?specific:(alive(all)?all:null);
       if(!access)return res.status(403).json({ok:false,error:'no_access'});
       const accessPlatform=String(access.platform||'all');
       if(accessPlatform!=='all'&&accessPlatform!==platform)return res.status(403).json({ok:false,error:'wrong_platform'});
-      return res.status(200).json({ok:true,url:apk.shortId?'https://himapps000122.vercel.app/app/'+encodeURIComponent(String(apk.shortId)):clean(apk.url,2000),validUntil:Number(access.expiresAt)||0,lifetime:access.lifetime===true});
+      return res.status(200).json({ok:true,url:targetUrl,validUntil:Number(access.expiresAt)||0,lifetime:access.lifetime===true});
     }
 
     if(action==='check'){
