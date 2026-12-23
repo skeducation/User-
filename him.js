@@ -569,6 +569,7 @@ function openServerPicker(siteId){
   const site=sites.find(x=>String(x.id)===String(siteId));
   if(!site)return toast("Site details are still loading. Please try again.","error");
   const rows=[];
+  // Keep every old Parent Site URL working as its first/default server.
   if(site.url||site.vipEnabled===true){
     const legacyUrl=site.shortId&&site.useOriginalUrl!==true?"/app/"+encodeURIComponent(String(site.shortId)):safeUrl(site.url);
     rows.push({id:"legacy",name:"Default Server",url:legacyUrl,legacy:true});
@@ -578,8 +579,8 @@ function openServerPicker(siteId){
   });
   const old=document.getElementById("himServerPicker");if(old)old.remove();
   const overlay=document.createElement("div");overlay.id="himServerPicker";overlay.className="him-server-overlay";
-  const rowsHtml=rows.length?rows.map((x,i)=>'<button type="button" class="him-server-option" data-server-id="'+esc(x.id)+'"><span class="him-server-number">'+(i+1)+'</span><span class="him-server-copy"><b>'+esc(x.name)+'</b><small>'+(x.legacy?'Existing site link':'Server')+'</small></span><span class="him-server-arrow">›</span></button>').join(""):'<div class="him-server-empty">No servers added yet. Please contact Admin.</div>';
-  overlay.innerHTML='<div class="him-server-backdrop" data-close="1"></div><section class="him-server-sheet" role="dialog" aria-modal="true" aria-labelledby="himServerTitle"><div class="him-server-grab"></div><header class="him-server-head"><div><h2 id="himServerTitle">Choose a Server</h2><p>'+esc(site.name||"Select a server")+'</p></div><button type="button" class="him-server-close" aria-label="Close" data-close="1">×</button></header><div class="him-server-list">'+rowsHtml+'</div></section>';
+  const rowsHtml=rows.length?rows.map(x=>'<div class="him-server-option"><span class="him-server-copy">'+esc(x.name)+'</span><button type="button" class="him-server-open" data-server-id="'+esc(x.id)+'">OPEN</button></div>').join(""):'<div class="him-server-empty">No servers added yet. Please contact Admin.</div>';
+  overlay.innerHTML='<div class="him-server-backdrop" data-close="1"></div><section class="him-server-sheet" role="dialog" aria-modal="true" aria-labelledby="himServerTitle"><div class="him-server-grab"></div><header class="him-server-head"><div><h2 id="himServerTitle">Choose a server</h2><p>If one server is slow or not working, try another one.</p></div><button type="button" class="him-server-close" aria-label="Close" data-close="1">×</button></header><div class="him-server-list">'+rowsHtml+'</div></section>';
   document.body.appendChild(overlay);requestAnimationFrame(()=>overlay.classList.add("open"));
   const close=()=>{overlay.classList.remove("open");setTimeout(()=>overlay.remove(),220)};
   overlay.addEventListener("click",e=>{
