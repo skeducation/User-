@@ -594,7 +594,7 @@ function openServerPicker(siteId){
   const old=document.getElementById("himServerPicker");if(old)old.remove();
   const overlay=document.createElement("div");overlay.id="himServerPicker";overlay.className="him-server-overlay";
   const rowsHtml=rows.length?rows.map((x,i)=>'<div class="him-server-option"><span class="him-server-copy"><b class="him-server-number">Server '+(i+1)+'</b><span>'+esc(x.name)+'</span></span>'+(x.favKey?'<button type="button" class="him-server-fav'+(isFav(x.favKey)?' on':'')+'" data-server-fav="'+esc(x.favKey)+'" aria-label="Add subsite to favourites" aria-pressed="'+isFav(x.favKey)+'">♥</button>':'')+'<button type="button" class="him-server-open" data-server-id="'+esc(x.id)+'">OPEN</button></div>').join(""):'<div class="him-server-empty">No servers added yet. Please contact Admin.</div>';
-  overlay.innerHTML='<div class="him-server-backdrop" data-close="1"></div><section class="him-server-sheet" role="dialog" aria-modal="true" aria-labelledby="himServerTitle"><div class="him-server-grab"></div><header class="him-server-head"><div><h2 id="himServerTitle">Choose a Server</h2><p>If one server is slow or not working, try another one.</p></div><button type="button" class="him-server-close" aria-label="Close" data-close="1">×</button></header><div class="him-server-list">'+rowsHtml+'</div></section>';
+  overlay.innerHTML='<style id="him-server-fav-state-style">#himServerPicker .him-server-fav{display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#98a2b3!important;background:#f3f4f6!important;border:1px solid #d0d5dd!important;font-size:22px!important;line-height:1!important}#himServerPicker .him-server-fav.on{color:#e11d48!important;background:#ffe4ec!important;border-color:#fb7185!important;text-shadow:0 0 1px #e11d48!important}#himServerPicker .him-server-fav:focus-visible{outline:2px solid #e11d48!important;outline-offset:2px!important}</style><div class="him-server-backdrop" data-close="1"></div><section class="him-server-sheet" role="dialog" aria-modal="true" aria-labelledby="himServerTitle"><div class="him-server-grab"></div><header class="him-server-head"><div><h2 id="himServerTitle">Choose a Server</h2><p>If one server is slow or not working, try another one.</p></div><button type="button" class="him-server-close" aria-label="Close" data-close="1">×</button></header><div class="him-server-list">'+rowsHtml+'</div></section>';
   document.body.appendChild(overlay);requestAnimationFrame(()=>overlay.classList.add("open"));
   const close=()=>{overlay.classList.remove("open");setTimeout(()=>overlay.remove(),220)};
   overlay.addEventListener("click",e=>{
@@ -602,7 +602,7 @@ function openServerPicker(siteId){
     const favButton=e.target.closest("[data-server-fav]");
     if(favButton){
       const key=favButton.dataset.serverFav,on=toggleFav(key);
-      favButton.classList.toggle("on",on);favButton.setAttribute("aria-pressed",String(on));
+      favButton.classList.toggle("on",on);favButton.style.setProperty("color",on?"#e11d48":"#98a2b3","important");favButton.style.setProperty("background",on?"#ffe4ec":"#f3f4f6","important");favButton.style.setProperty("border-color",on?"#fb7185":"#d0d5dd","important");favButton.setAttribute("aria-pressed",String(on));
       favButton.setAttribute("aria-label",on?"Remove subsite from favourites":"Add subsite to favourites");
       haptic("ok");toast(on?"Subsite added to Favourite ❤️":"Subsite removed from Favourite");return;
     }
