@@ -22,3 +22,6 @@ The repository workflow **Build HIM APP Windows** builds both:
 - `HIM-APP-Portable-1.0.0.exe` — portable app
 
 The workflow uploads them as a downloadable Actions artifact. It does not modify or redeploy the Android APK or the website.
+
+
+The packaged desktop target is intended for Windows 10 and Windows 11 (64-bit).
