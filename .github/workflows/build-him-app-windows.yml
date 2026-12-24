@@ -9,7 +9,7 @@ on:
       - ".github/workflows/build-him-app-windows.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
@@ -32,10 +32,12 @@ jobs:
       - name: Build Windows installer and portable app
         run: npm run dist:win
 
-      - name: Upload Windows builds
-        uses: actions/upload-artifact@v4
+      - name: Publish Windows EXE files to GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: HIM-APP-Windows
-          path: windows-app/dist/*.exe
-          if-no-files-found: error
-          retention-days: 30
+          tag_name: him-app-windows-${{ github.run_number }}
+          name: HIM APP Windows Build ${{ github.run_number }}
+          files: windows-app/dist/*.exe
+          draft: false
+          prerelease: false
+          make_latest: false
