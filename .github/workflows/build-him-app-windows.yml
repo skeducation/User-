@@ -1,0 +1,43 @@
+name: Build HIM APP Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "windows-app/**"
+      - ".github/workflows/build-him-app-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: windows-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Windows installer and portable app
+        run: npm run dist:win
+
+      - name: Upload Windows builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: HIM-APP-Windows
+          path: windows-app/dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
