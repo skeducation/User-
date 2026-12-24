@@ -1902,27 +1902,13 @@ body.free-batches-neon .zone-shortcuts .zone-tile b{font-size:7px!important;line
 </style>
 
 
-<style id="him-icon-background-border-vertical-v11">
-/* Shorten the outline on the icon's own background only.
-   Preserve the icon box dimensions, background fill and image sizing. */
-body.free-batches-neon #list .a-ic{
-  position:relative!important;
-  border:2px solid transparent!important;
-  box-sizing:border-box!important;
-}
-body.free-batches-neon #list .a-ic::after{
-  content:"";
-  position:absolute;
+<style id="him-pinned-border-vertical-only-v10">
+/* Shorten only the animated rainbow outline vertically. Keep card, icon,
+   title, badges and OPEN controls at their existing dimensions. */
+body.free-batches-neon .acard.pinned::after{
   inset:8px 0!important;
-  border-radius:inherit;
-  padding:2px;
-  pointer-events:none;
-  background:conic-gradient(from var(--him-pin-angle,0deg),#ff1744,#ff9100,#ffee00,#00e676,#00e5ff,#2979ff,#d500f9,#ff1744);
-  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
-  -webkit-mask-composite:xor;
-  mask-composite:exclude;
-  animation:himPinnedRainbow 3.2s linear infinite;
-  z-index:5;
+  border-radius:inherit!important;
+  pointer-events:none!important;
 }
 </style>
 </body></html>
