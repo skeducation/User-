@@ -10,26 +10,42 @@ const AUTH_HOSTS = new Set([
   "securetoken.googleapis.com",
   "www.googleapis.com"
 ]);
+const SOCIAL_HOSTS = new Set([
+  "wa.me", "whatsapp.com", "t.me", "telegram.me",
+  "telegram.org", "youtube.com", "youtu.be", "youtube-nocookie.com"
+]);
 
 let mainWindow;
 
-function isWebUrl(value) {
+function getHttpUrl(value) {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:";
+    return url.protocol === "https:" || url.protocol === "http:" ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function isTrustedAuthUrl(value) {
+  try {
+    const url = new URL(value);
+    return AUTH_HOSTS.has(url.hostname) ||
+      url.hostname.endsWith(".firebaseapp.com") ||
+      url.hostname.endsWith(".web.app");
   } catch {
     return false;
   }
 }
 
-function isTrustedAppUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.hostname === HOME_HOST || url.hostname.endsWith(".firebaseapp.com") ||
-      url.hostname.endsWith(".web.app") || AUTH_HOSTS.has(url.hostname);
-  } catch {
-    return false;
-  }
+function isSocialUrl(value) {
+  const url = getHttpUrl(value);
+  if (!url) return false;
+  const host = url.hostname.toLowerCase();
+  return [...SOCIAL_HOSTS].some(domain => host === domain || host.endsWith("." + domain));
+}
+
+function openExternal(value) {
+  if (getHttpUrl(value)) shell.openExternal(value);
 }
 
 function createWindow() {
@@ -54,7 +70,7 @@ function createWindow() {
   mainWindow.once("ready-to-show", () => mainWindow.show());
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (isTrustedAppUrl(url)) {
+    if (isTrustedAuthUrl(url)) {
       return {
         action: "allow",
         overrideBrowserWindowOptions: {
@@ -70,14 +86,16 @@ function createWindow() {
         }
       };
     }
-    if (isWebUrl(url)) shell.openExternal(url);
+
+    if (isSocialUrl(url)) openExternal(url);
+    else if (getHttpUrl(url) && mainWindow && !mainWindow.isDestroyed()) mainWindow.loadURL(url);
     return { action: "deny" };
   });
 
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!isTrustedAppUrl(url)) {
+    if (isSocialUrl(url)) {
       event.preventDefault();
-      if (isWebUrl(url)) shell.openExternal(url);
+      openExternal(url);
     }
   });
 
@@ -92,12 +110,12 @@ app.whenReady().then(() => {
   const ses = session.defaultSession;
   ses.setPermissionRequestHandler((_webContents, permission, callback, details) => {
     const origin = details && details.requestingUrl;
-    const allowed = isTrustedAppUrl(origin) &&
+    const allowed = isTrustedAuthUrl(origin) &&
       ["media", "notifications", "fullscreen", "clipboard-read"].includes(permission);
     callback(Boolean(allowed));
   });
   ses.setPermissionCheckHandler((_webContents, permission, requestingOrigin) => {
-    return isTrustedAppUrl(requestingOrigin) &&
+    return isTrustedAuthUrl(requestingOrigin) &&
       ["media", "notifications", "fullscreen", "clipboard-read"].includes(permission);
   });
 
