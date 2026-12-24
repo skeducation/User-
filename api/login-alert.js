@@ -144,7 +144,7 @@ async function generateAiReply(user, body) {
     const providers=imageUrl?[openaiProvider,geminiProvider,groqProvider]:[groqProvider,geminiProvider,openaiProvider,deepseekProvider];
     // Current/live questions must be answered by the provider configured with
     // browser_search; do not let a faster non-search provider win with stale facts.
-    const needsLiveSearch=/(\\b(today|latest|current|currently|now|recent|news|weather|temperature|live|updated|this week|this month|price|result|schedule|2026|2025)\\b|आज|अभी|ताजा|वर्तमान|लेटेस्ट|मौसम|तापमान|भाव|रिजल्ट|शेड्यूल)/i.test(inputText);
+    const needsLiveSearch=/(today|latest|current|currently|now|recent|news|weather|temperature|live|updated|this week|this month|price|result|schedule|2026|2025|आज|अभी|ताजा|वर्तमान|लेटेस्ट|मौसम|तापमान|भाव|रिजल्ट|शेड्यूल)/i.test(inputText);
     if(needsLiveSearch){
       try{answer=String(await groq()||"").trim();}
       catch(error){console.error("Live-search provider failed:",String(error?.message||error).slice(0,350));}
