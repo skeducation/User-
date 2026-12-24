@@ -538,6 +538,18 @@ function favKey(){ return "him_fav_"+getUserId(); }
 function getFavs(){ if(Array.isArray(_favCache))return _favCache; try{ const v=JSON.parse(localStorage.getItem(favKey())||"[]"); _favCache=Array.isArray(v)?v:[]; }catch(e){ _favCache=[]; } return _favCache; }
 function setFavs(a){ _favCache=Array.isArray(a)?a:[]; try{ localStorage.setItem(favKey(),JSON.stringify(_favCache)); }catch(e){} }
 function isFav(id){ return getFavs().indexOf(String(id))>-1; }
+function subsiteFavKey(parentId,serverId){
+  const part=v=>encodeURIComponent(String(v)).replace(/\./g,"%2E");
+  return "subsite:"+part(parentId)+":"+part(serverId);
+}
+function parseSubsiteFavKey(value){
+  const s=String(value||"");
+  if(!s.startsWith("subsite:"))return null;
+  const p=s.slice(8).split(":");
+  if(p.length!==2)return null;
+  try{return {parentId:decodeURIComponent(p[0]),serverId:decodeURIComponent(p[1]),key:s};}
+  catch(e){return null;}
+}
 function toggleFav(id){
   id=String(id);const f=getFavs(),i=f.indexOf(id);
   if(i>-1)f.splice(i,1);else f.push(id);
@@ -560,10 +572,10 @@ function loadApks(onUpdate){
 }
 
 function apkCard(x,priority){
-  const ic=safeUrl(x.icon)||APP_LOGO,fav=isFav(x.id),vip=x.vipEnabled===true;
+  const ic=safeUrl(x.icon)||APP_LOGO,vip=x.vipEnabled===true;
   const chips='<div class="a-meta"><span class="a-chip">MOD</span>'+(x.hot?'<span class="a-chip hot-chip">HOT 💙</span>':'')+(x.premium?'<span class="a-chip premium-chip">PREMIUM</span>':'')+(x.size?'<span class="a-chip size-chip">'+esc(x.size)+'</span>':'')+(vip?'<span class="a-chip vip-chip">👑 VIP</span>':'')+'</div>';
   const action='<button class="a-dl'+(vip?' vip-link':'')+'" type="button" data-choose-server="'+esc(x.id)+'">OPEN</button>';
-  return '<article class="acard'+(x.pin?' pinned':'')+'" data-id="'+esc(x.id)+'"><div class="a-top"><div class="a-ic"><img src="'+esc(ic)+'" loading="'+(priority===true?'eager':'lazy')+'" fetchpriority="'+(priority===true?'high':'low')+'" decoding="async" alt=""></div><div class="a-content"><div class="a-info"><h3>'+esc(x.name)+'</h3></div>'+chips+'</div><div class="a-actions"><button type="button" class="a-fav'+(fav?' on':'')+'" data-fav="'+esc(x.id)+'" aria-label="Favourite" aria-pressed="'+fav+'">'+icon("heart",24)+'</button>'+action+'</div></div></article>';
+  return '<article class="acard'+(x.pin?' pinned':'')+'" data-id="'+esc(x.id)+'"><div class="a-top"><div class="a-ic"><img src="'+esc(ic)+'" loading="'+(priority===true?'eager':'lazy')+'" fetchpriority="'+(priority===true?'high':'low')+'" decoding="async" alt=""></div><div class="a-content"><div class="a-info"><h3>'+esc(x.name)+'</h3></div>'+chips+'</div><div class="a-actions">'+action+'</div></div></article>';
 }
 function openServerPicker(siteId){
   const sites=Array.isArray(window.__himApkRecords)?window.__himApkRecords:[];
@@ -577,16 +589,23 @@ function openServerPicker(siteId){
   }
   const serverEntries=Object.entries(site.servers||{}).map(([id,x],i)=>({id,x,i})).sort((a,b)=>{const ao=Number(a.x&&a.x.serverOrder),bo=Number(b.x&&b.x.serverOrder),av=Number.isFinite(ao)&&ao>0,bv=Number.isFinite(bo)&&bo>0;if(av&&bv&&ao!==bo)return ao-bo;return a.i-b.i;});
   serverEntries.forEach(({id,x})=>{
-    if(x&&x.active!==false&&x.name)rows.push({id,name:x.name,url:safeUrl(x.url)});
+    if(x&&x.active!==false&&x.name)rows.push({id,name:x.name,url:safeUrl(x.url),favKey:subsiteFavKey(site.id,id)});
   });
   const old=document.getElementById("himServerPicker");if(old)old.remove();
   const overlay=document.createElement("div");overlay.id="himServerPicker";overlay.className="him-server-overlay";
-  const rowsHtml=rows.length?rows.map((x,i)=>'<div class="him-server-option"><span class="him-server-copy"><b class="him-server-number">Server '+(i+1)+'</b><span>'+esc(x.name)+'</span></span><button type="button" class="him-server-open" data-server-id="'+esc(x.id)+'">OPEN</button></div>').join(""):'<div class="him-server-empty">No servers added yet. Please contact Admin.</div>';
+  const rowsHtml=rows.length?rows.map((x,i)=>'<div class="him-server-option"><span class="him-server-copy"><b class="him-server-number">Server '+(i+1)+'</b><span>'+esc(x.name)+'</span></span>'+(x.favKey?'<button type="button" class="him-server-fav'+(isFav(x.favKey)?' on':'')+'" data-server-fav="'+esc(x.favKey)+'" aria-label="Add subsite to favourites" aria-pressed="'+isFav(x.favKey)+'">♥</button>':'')+'<button type="button" class="him-server-open" data-server-id="'+esc(x.id)+'">OPEN</button></div>').join(""):'<div class="him-server-empty">No servers added yet. Please contact Admin.</div>';
   overlay.innerHTML='<div class="him-server-backdrop" data-close="1"></div><section class="him-server-sheet" role="dialog" aria-modal="true" aria-labelledby="himServerTitle"><div class="him-server-grab"></div><header class="him-server-head"><div><h2 id="himServerTitle">Choose a Server</h2><p>If one server is slow or not working, try another one.</p></div><button type="button" class="him-server-close" aria-label="Close" data-close="1">×</button></header><div class="him-server-list">'+rowsHtml+'</div></section>';
   document.body.appendChild(overlay);requestAnimationFrame(()=>overlay.classList.add("open"));
   const close=()=>{overlay.classList.remove("open");setTimeout(()=>overlay.remove(),220)};
   overlay.addEventListener("click",e=>{
     if(e.target.closest("[data-close]")){close();return;}
+    const favButton=e.target.closest("[data-server-fav]");
+    if(favButton){
+      const key=favButton.dataset.serverFav,on=toggleFav(key);
+      favButton.classList.toggle("on",on);favButton.setAttribute("aria-pressed",String(on));
+      favButton.setAttribute("aria-label",on?"Remove subsite from favourites":"Add subsite to favourites");
+      haptic("ok");toast(on?"Subsite added to Favourite ❤️":"Subsite removed from Favourite");return;
+    }
     const button=e.target.closest("[data-server-id]");if(!button)return;
     const selected=rows.find(x=>String(x.id)===button.dataset.serverId);if(!selected)return;
     if(site.vipEnabled===true){location.href="vip-access.html?apkId="+encodeURIComponent(site.id)+"&serverId="+encodeURIComponent(selected.id);return;}
