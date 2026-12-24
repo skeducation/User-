@@ -1900,48 +1900,4 @@ body.free-batches-neon .zone-shortcuts .zone-tile b{font-size:7px!important;line
  body.free-batches-neon .zone-shortcuts .zone-tile{min-height:49px!important;height:49px!important}
 }
 </style>
-
-
-<style id="him-pinned-border-vertical-only-v10">
-/* Shorten only the animated rainbow outline vertically. Keep card, icon,
-   title, badges and OPEN controls at their existing dimensions. */
-body.free-batches-neon .acard.pinned::after{
-  inset:8px 0!important;
-  border-radius:inherit!important;
-  pointer-events:none!important;
-}
-</style>
-
-<style id="him-site-card-fit-v12">
-/* Restore the original icon artwork scale and outer icon column.
-   Preserve the currently approved white inner tile dimensions: 90x64. */
-body.free-batches-neon #list .a-ic{
-  position:relative!important;
-  width:94px!important;min-width:94px!important;max-width:94px!important;
-  height:94px!important;min-height:94px!important;max-height:94px!important;
-  flex:0 0 94px!important;
-  overflow:visible!important;
-  background:transparent!important;border:0!important;box-shadow:none!important;
-}
-body.free-batches-neon #list .a-ic::before{
-  content:""!important;position:absolute!important;z-index:0!important;
-  left:0!important;right:auto!important;top:0!important;width:90px!important;height:64px!important;
-  border-radius:13px!important;background:#f7f8fc!important;
-  border:2px solid #8b72ef!important;box-sizing:border-box!important;
-}
-body.free-batches-neon #list .a-ic img{
-  position:relative!important;z-index:1!important;display:block!important;
-  width:94px!important;height:94px!important;max-width:94px!important;max-height:94px!important;
-  object-fit:contain!important;padding:4%!important;
-}
-@media(max-width:370px){
-  body.free-batches-neon #list .a-ic{
-    width:90px!important;min-width:90px!important;max-width:90px!important;
-    height:90px!important;min-height:90px!important;max-height:90px!important;flex-basis:90px!important;
-  }
-  body.free-batches-neon #list .a-ic::before{width:82px!important;height:60px!important}
-  body.free-batches-neon #list .a-ic img{width:90px!important;height:90px!important;max-width:90px!important;max-height:90px!important}
-}
-</style>
-
 </body></html>
