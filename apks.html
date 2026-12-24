@@ -1911,4 +1911,39 @@ body.free-batches-neon .acard.pinned::after{
   pointer-events:none!important;
 }
 </style>
+
+<style id="him-site-card-fit-v12">
+/* Reduce the actual site card height; scale the icon slightly to fit.
+   Keep the existing rainbow outline and all text/actions visible. */
+body.free-batches-neon #list .acard{
+  height:82px!important;min-height:82px!important;max-height:82px!important;
+  padding:3px!important;box-sizing:border-box!important;overflow:hidden!important;
+}
+body.free-batches-neon #list .a-top{
+  grid-template-columns:78px minmax(0,1fr) 58px!important;
+  height:76px!important;min-height:76px!important;max-height:76px!important;
+  gap:7px!important;overflow:hidden!important;
+}
+body.free-batches-neon #list .a-ic{
+  width:76px!important;height:76px!important;min-width:76px!important;min-height:76px!important;
+  max-width:76px!important;max-height:76px!important;border-radius:12px!important;
+}
+body.free-batches-neon #list .a-content{height:76px!important;gap:5px!important;padding:3px 2px!important}
+body.free-batches-neon #list .a-actions{height:76px!important;min-height:76px!important;max-height:76px!important}
+@media(max-width:370px){
+  body.free-batches-neon #list .acard{height:76px!important;min-height:76px!important;max-height:76px!important}
+  body.free-batches-neon #list .a-top{
+    grid-template-columns:70px minmax(0,1fr) 52px!important;
+    height:70px!important;min-height:70px!important;max-height:70px!important;gap:5px!important;
+  }
+  body.free-batches-neon #list .a-ic{
+    width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;
+    max-width:68px!important;max-height:68px!important;
+  }
+  body.free-batches-neon #list .a-content{height:70px!important}
+  body.free-batches-neon #list .a-actions{width:52px!important;min-width:52px!important;max-width:52px!important;height:70px!important}
+  body.free-batches-neon #list .a-dl{width:52px!important;min-width:52px!important;max-width:52px!important}
+}
+</style>
+
 </body></html>
