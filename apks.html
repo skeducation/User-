@@ -1913,36 +1913,34 @@ body.free-batches-neon .acard.pinned::after{
 </style>
 
 <style id="him-site-card-fit-v12">
-/* Reduce the actual site card height; scale the icon slightly to fit.
-   Keep the existing rainbow outline and all text/actions visible. */
-body.free-batches-neon #list .acard{
-  height:82px!important;min-height:82px!important;max-height:82px!important;
-  padding:3px!important;box-sizing:border-box!important;overflow:hidden!important;
-}
-body.free-batches-neon #list .a-top{
-  grid-template-columns:78px minmax(0,1fr) 58px!important;
-  height:76px!important;min-height:76px!important;max-height:76px!important;
-  gap:7px!important;overflow:hidden!important;
-}
+/* Keep the site row, title, badges and icon artwork at their original scale.
+   Shorten only the light inner tile behind the icon. */
 body.free-batches-neon #list .a-ic{
-  width:76px!important;height:76px!important;min-width:76px!important;min-height:76px!important;
-  max-width:76px!important;max-height:76px!important;border-radius:12px!important;
+  position:relative!important;
+  width:90px!important;min-width:90px!important;max-width:90px!important;
+  height:64px!important;min-height:64px!important;max-height:64px!important;
+  flex:0 0 90px!important;
+  overflow:visible!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
 }
-body.free-batches-neon #list .a-content{height:76px!important;gap:5px!important;padding:3px 2px!important}
-body.free-batches-neon #list .a-actions{height:76px!important;min-height:76px!important;max-height:76px!important}
+body.free-batches-neon #list .a-ic::before{
+  content:""!important;position:absolute!important;z-index:0!important;
+  left:0!important;right:0!important;top:0!important;height:64px!important;
+  border-radius:13px!important;background:#f7f8fc!important;
+  border:2px solid #8b72ef!important;box-sizing:border-box!important;
+}
+body.free-batches-neon #list .a-ic img{
+  position:relative!important;z-index:1!important;display:block!important;
+  width:90px!important;height:90px!important;max-width:90px!important;max-height:90px!important;
+  object-fit:contain!important;padding:4%!important;
+}
 @media(max-width:370px){
-  body.free-batches-neon #list .acard{height:76px!important;min-height:76px!important;max-height:76px!important}
-  body.free-batches-neon #list .a-top{
-    grid-template-columns:70px minmax(0,1fr) 52px!important;
-    height:70px!important;min-height:70px!important;max-height:70px!important;gap:5px!important;
-  }
   body.free-batches-neon #list .a-ic{
-    width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;
-    max-width:68px!important;max-height:68px!important;
+    width:82px!important;min-width:82px!important;max-width:82px!important;
+    height:60px!important;min-height:60px!important;max-height:60px!important;flex-basis:82px!important;
   }
-  body.free-batches-neon #list .a-content{height:70px!important}
-  body.free-batches-neon #list .a-actions{width:52px!important;min-width:52px!important;max-width:52px!important;height:70px!important}
-  body.free-batches-neon #list .a-dl{width:52px!important;min-width:52px!important;max-width:52px!important}
+  body.free-batches-neon #list .a-ic::before{height:60px!important}
+  body.free-batches-neon #list .a-ic img{width:82px!important;height:82px!important;max-width:82px!important;max-height:82px!important}
 }
 </style>
 
