@@ -4,6 +4,12 @@ import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.app.Activity;
+import android.content.pm.ActivityInfo;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.app.DownloadManager;
 import android.database.Cursor;
 import android.os.Environment;
@@ -49,6 +55,10 @@ public class MainActivity extends Activity {
     private static final String GOOGLE_WEB_CLIENT_ID = "709583427121-rkucf4cbr5rmn6bhb11pou45ivn6aj9d.apps.googleusercontent.com";
     private GoogleSignInClient googleSignInClient;
     private WebView webView;
+    private FrameLayout rootLayout;
+    private View fullscreenView;
+    private WebChromeClient.CustomViewCallback fullscreenCallback;
+    private int previousRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     private ValueCallback<Uri[]> pendingFileChooser;
     // Keep the account result until the signup page confirms it handled the event.
     private String pendingGoogleIdToken, pendingGoogleEmail, pendingGoogleName;
@@ -85,7 +95,10 @@ public class MainActivity extends Activity {
         // Register the native bridge before the first page starts loading so JavaScript
         // can call it on the initial Free Batches page as well as after navigation.
         webView.addJavascriptInterface(new NativeBridge(), "HIMNative");
-        setContentView(webView);
+        rootLayout = new FrameLayout(this);
+        rootLayout.addView(webView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(rootLayout);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -96,6 +109,34 @@ public class MainActivity extends Activity {
         settings.setLoadsImagesAutomatically(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onShowCustomView(View view, CustomViewCallback callback) {
+                if (fullscreenView != null) {
+                    callback.onCustomViewHidden();
+                    return;
+                }
+                fullscreenView = view;
+                fullscreenCallback = callback;
+                previousRequestedOrientation = getRequestedOrientation();
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                rootLayout.addView(fullscreenView, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        Gravity.CENTER));
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                fullscreenView.setSystemUiVisibility(
+                        View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+                fullscreenView.requestFocus();
+            }
+
+            @Override public void onHideCustomView() {
+                exitVideoFullscreen();
+            }
+
             // Open Android's built-in document/photo picker for HTML file inputs.
             // This keeps image uploads inside the existing HIM APP; no extra app is needed.
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback,
@@ -547,7 +588,24 @@ public class MainActivity extends Activity {
         if (webView != null) webView.saveState(out);
         super.onSaveInstanceState(out);
     }
+    private void exitVideoFullscreen() {
+        if (fullscreenView == null) return;
+        View view = fullscreenView;
+        fullscreenView = null;
+        rootLayout.removeView(view);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        setRequestedOrientation(previousRequestedOrientation);
+        WebChromeClient.CustomViewCallback callback = fullscreenCallback;
+        fullscreenCallback = null;
+        if (callback != null) callback.onCustomViewHidden();
+        if (webView != null) webView.requestFocus();
+    }
+
     @Override public void onBackPressed() {
+        if (fullscreenView != null) {
+            exitVideoFullscreen();
+            return;
+        }
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
