@@ -3,7 +3,7 @@
    but show the real join gate immediately instead of a blocking loading page. */
 html.him-community-pending body>*{visibility:hidden!important}
 html.him-community-pending #himJoinGate{visibility:visible!important;display:flex!important}
-</style><script id="him-community-first-paint-init">document.documentElement.classList.add("him-community-pending");</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APPS</title><meta name="theme-color" content="#07111d"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css?v=20261223-freebatch-row-v4"><link rel="preload" href="icons/him-app-icon.webp" as="image" fetchpriority="high"><script defer src="/api/config"></script><script defer src="him.js?v=20261225-parent-row-fav-v1"></script><script defer src="data.js?v=20261209-social-links-auth-v2"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js?v=20261209-social-icons-v2"></script><script defer src="theme-picker.js?v=20261209-social-icons-v2"></script><style>
+</style><script id="him-community-first-paint-init">document.documentElement.classList.add("him-community-pending");</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APPS</title><meta name="theme-color" content="#07111d"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css?v=20261225-parent-site-tight-fit-v7"><link rel="preload" href="icons/him-app-icon.webp" as="image" fetchpriority="high"><script defer src="/api/config"></script><script defer src="him.js?v=20261225-parent-row-fav-v1"></script><script defer src="data.js?v=20261209-social-links-auth-v2"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js?v=20261209-social-icons-v2"></script><script defer src="theme-picker.js?v=20261209-social-icons-v2"></script><style>
 /* FREE BATCHES: compact 2x2 glass cards — tags never cover site icons */
 body.free-batches-neon .acard,
 html[data-theme="neon-glass"] .acard{
@@ -2312,6 +2312,71 @@ html body #list .acard .a-dl{
  html body #list .acard .a-ic{width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;max-width:68px!important;max-height:68px!important}
  html body #list .acard .a-actions{width:72px!important;min-width:72px!important;max-width:72px!important;height:90px!important}
  html body #list .acard .a-dl{width:72px!important;min-width:72px!important;max-width:72px!important;height:42px!important;min-height:42px!important;max-height:42px!important}
+}
+</style>
+
+<style id="him-parent-site-tight-fit-v7">
+/* Parent-site cards: border hugs the icon/content row; no square aspect ratio. */
+html body #list.alist > article.acard{
+  display:block!important;box-sizing:border-box!important;
+  width:100%!important;height:82px!important;min-height:82px!important;max-height:82px!important;
+  min-width:0!important;aspect-ratio:auto!important;
+  padding:6px!important;margin:0!important;overflow:hidden!important;
+}
+html body #list.alist > article.acard > .a-top{
+  display:grid!important;grid-template-columns:68px minmax(0,1fr) 72px!important;
+  grid-template-rows:68px!important;align-items:center!important;gap:8px!important;
+  width:100%!important;height:68px!important;min-height:68px!important;max-height:68px!important;
+  min-width:0!important;padding:0!important;margin:0!important;overflow:hidden!important;
+}
+html body #list.alist > article.acard .a-ic{
+  grid-column:1!important;grid-row:1!important;display:flex!important;
+  width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;
+  max-width:68px!important;max-height:68px!important;margin:0!important;flex:none!important;
+}
+html body #list.alist > article.acard .a-ic img{
+  display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;padding:5%!important;
+}
+html body #list.alist > article.acard .a-content{
+  grid-column:2!important;grid-row:1!important;display:flex!important;
+  align-items:flex-start!important;justify-content:center!important;
+  width:100%!important;height:68px!important;min-width:0!important;min-height:0!important;max-height:68px!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+}
+html body #list.alist > article.acard .a-info{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;
+  gap:4px!important;width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+}
+html body #list.alist > article.acard .a-info h3{
+  display:block!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+  font-size:15px!important;line-height:18px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+html body #list.alist > article.acard .a-meta{
+  position:static!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  flex-wrap:nowrap!important;gap:4px!important;width:100%!important;height:22px!important;min-height:22px!important;max-height:22px!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+}
+html body #list.alist > article.acard .a-chip{
+  flex:0 1 auto!important;height:20px!important;min-height:20px!important;max-height:20px!important;
+  padding:2px 6px!important;font-size:9px!important;line-height:16px!important;white-space:nowrap!important;
+}
+html body #list.alist > article.acard .a-actions{
+  grid-column:3!important;grid-row:1!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  width:72px!important;min-width:72px!important;max-width:72px!important;height:68px!important;margin:0!important;padding:0!important;
+}
+html body #list.alist > article.acard .a-dl{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:72px!important;min-width:72px!important;max-width:72px!important;height:40px!important;min-height:40px!important;max-height:40px!important;
+  margin:0!important;padding:0 4px!important;
+}
+@media(max-width:390px){
+ html body #list.alist > article.acard{height:80px!important;min-height:80px!important;max-height:80px!important;padding:5px!important}
+ html body #list.alist > article.acard > .a-top{grid-template-columns:64px minmax(0,1fr) 68px!important;grid-template-rows:68px!important;height:68px!important;min-height:68px!important;max-height:68px!important;gap:6px!important}
+ html body #list.alist > article.acard .a-ic{width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;max-width:64px!important;max-height:64px!important}
+ html body #list.alist > article.acard .a-content{height:68px!important;max-height:68px!important}
+ html body #list.alist > article.acard .a-actions{width:68px!important;min-width:68px!important;max-width:68px!important;height:68px!important}
+ html body #list.alist > article.acard .a-dl{width:68px!important;min-width:68px!important;max-width:68px!important;height:38px!important;min-height:38px!important;max-height:38px!important}
 }
 </style>
 </body></html>
