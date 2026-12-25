@@ -2037,3 +2037,44 @@ html{scroll-behavior:auto!important}
 .him-server-open:active{transform:scale(.97)}
 .him-server-empty{padding:22px 12px;text-align:center;color:#777d8d;font-size:12px;border:1px dashed #c8c9ed;border-radius:14px}
 @media(prefers-reduced-motion:reduce){.him-server-overlay,.him-server-sheet{transition:none}}
+
+
+/* HIM mobile rendering optimization — preserve layout and features, reduce GPU-heavy effects. */
+html.him-mobile .topbar,
+html.him-mobile .bottom-nav,
+html.him-mobile .drawer,
+html.him-mobile .home-theme-menu,
+html.him-mobile .page-card,
+html.him-mobile .pf-card,
+html.him-mobile .pf-stats,
+html.him-mobile .pf-row,
+html.him-mobile .pf-tile,
+html.him-mobile .feature,
+html.him-mobile .course-card,
+html.him-mobile .acard,
+html.him-mobile .banner,
+html.him-mobile .chat-window,
+html.him-mobile .chat-side,
+html.him-mobile .messages,
+html.him-mobile .install-banner,
+html.him-mobile .icon-btn{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html.him-mobile .acard,
+html.him-mobile .feature,
+html.him-mobile .course-card,
+html.him-mobile .page-card{
+  will-change:auto!important;
+}
+html.him-mobile body.free-batches-neon .acard.pinned::after{
+  animation:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  html.him-mobile *,html.him-mobile *::before,html.him-mobile *::after{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
