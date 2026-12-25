@@ -3,7 +3,7 @@
    but show the real join gate immediately instead of a blocking loading page. */
 html.him-community-pending body>*{visibility:hidden!important}
 html.him-community-pending #himJoinGate{visibility:visible!important;display:flex!important}
-</style><script id="him-community-first-paint-init">document.documentElement.classList.add("him-community-pending");</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APPS</title><meta name="theme-color" content="#07111d"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css?v=20261225-parent-sites-spacing-v8"><link rel="preload" href="icons/him-app-icon.webp" as="image" fetchpriority="high"><script defer src="/api/config"></script><script defer src="him.js?v=20261225-parent-row-fav-v1"></script><script defer src="data.js?v=20261209-social-links-auth-v2"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js?v=20261209-social-icons-v2"></script><script defer src="theme-picker.js?v=20261209-social-icons-v2"></script><style>
+</style><script id="him-community-first-paint-init">document.documentElement.classList.add("him-community-pending");</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HIM APPS</title><meta name="theme-color" content="#07111d"><meta name="description" content="HIM APP by Himanshu - best Mod Batches in one place."><link rel="icon" href="icons/him-app-icon.webp"><link rel="apple-touch-icon" href="icons/him-app-icon.webp"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css?v=20261225-parent-sites-row-v9"><link rel="preload" href="icons/him-app-icon.webp" as="image" fetchpriority="high"><script defer src="/api/config"></script><script defer src="him.js?v=20261225-parent-row-fav-v1"></script><script defer src="data.js?v=20261209-social-links-auth-v2"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script><script defer src="nav.js?v=20261209-social-icons-v2"></script><script defer src="theme-picker.js?v=20261209-social-icons-v2"></script><style>
 /* FREE BATCHES: compact 2x2 glass cards — tags never cover site icons */
 body.free-batches-neon .acard,
 html[data-theme="neon-glass"] .acard{
@@ -2434,6 +2434,94 @@ html body .content:has(#list){padding-left:10px!important;padding-right:10px!imp
  html body #list .acard .a-ic{flex-basis:62px!important;width:62px!important;height:62px!important;min-width:62px!important;min-height:62px!important;max-width:62px!important;max-height:62px!important}
  html body #list .acard .a-actions{flex-basis:66px!important;width:66px!important;min-width:66px!important;max-width:66px!important}
  html body #list .acard .a-dl{width:66px!important;min-width:66px!important;max-width:66px!important}
+}
+</style>
+
+<style id="him-parent-sites-row-compact-v9">
+/* Parent Sites are horizontal rows, not square tiles. Remove the lower blank area. */
+body.free-batches-neon .alist>.acard,
+html[data-theme="neon-glass"] body .alist>.acard,
+body.free-batches-neon .acard,
+html[data-theme="neon-glass"] .acard{
+  box-sizing:border-box!important;
+  display:block!important;
+  width:100%!important;
+  height:82px!important;min-height:82px!important;max-height:82px!important;
+  aspect-ratio:auto!important;
+  padding:7px!important;margin:0!important;
+  overflow:hidden!important;
+}
+body.free-batches-neon .alist>.acard>.a-top,
+html[data-theme="neon-glass"] .alist>.acard>.a-top,
+body.free-batches-neon .acard>.a-top,
+html[data-theme="neon-glass"] .acard>.a-top{
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  box-sizing:border-box!important;width:100%!important;height:66px!important;min-height:66px!important;max-height:66px!important;
+  flex:none!important;padding:0!important;margin:0!important;gap:9px!important;overflow:hidden!important;
+}
+body.free-batches-neon .acard .a-ic,
+html[data-theme="neon-glass"] .acard .a-ic{
+  position:static!important;display:flex!important;flex:0 0 64px!important;
+  width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;
+  max-width:64px!important;max-height:64px!important;margin:0!important;border-radius:17px!important;
+}
+body.free-batches-neon .acard .a-ic img,
+html[data-theme="neon-glass"] .acard .a-ic img{
+  width:100%!important;height:100%!important;object-fit:contain!important;padding:4%!important;
+}
+body.free-batches-neon .acard .a-content,
+html[data-theme="neon-glass"] .acard .a-content{
+  display:flex!important;flex:1 1 auto!important;align-items:center!important;justify-content:flex-start!important;
+  width:auto!important;height:64px!important;min-width:0!important;min-height:0!important;max-height:64px!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+}
+body.free-batches-neon .acard .a-info,
+html[data-theme="neon-glass"] .acard .a-info{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;
+  width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;gap:3px!important;overflow:hidden!important;
+}
+body.free-batches-neon .acard .a-info h3,
+html[data-theme="neon-glass"] .acard .a-info h3{
+  width:100%!important;margin:0!important;text-align:left!important;
+  font-size:15px!important;line-height:18px!important;min-height:0!important;max-height:20px!important;
+  display:block!important;white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important;
+}
+body.free-batches-neon .acard .a-meta,
+html[data-theme="neon-glass"] .acard .a-meta{
+  position:static!important;inset:auto!important;display:flex!important;flex:0 0 auto!important;
+  align-items:center!important;justify-content:flex-start!important;flex-wrap:nowrap!important;
+  width:100%!important;height:21px!important;min-height:21px!important;max-height:21px!important;
+  margin:0!important;padding:0!important;gap:4px!important;overflow:hidden!important;
+}
+body.free-batches-neon .acard .a-chip,
+html[data-theme="neon-glass"] .acard .a-chip{
+  flex:0 1 auto!important;height:20px!important;min-height:20px!important;max-height:20px!important;
+  padding:2px 6px!important;font-size:9px!important;line-height:16px!important;white-space:nowrap!important;
+}
+body.free-batches-neon .acard .a-actions,
+html[data-theme="neon-glass"] .acard .a-actions{
+  position:static!important;display:flex!important;flex:0 0 76px!important;
+  align-items:center!important;justify-content:center!important;width:76px!important;min-width:76px!important;max-width:76px!important;
+  height:64px!important;margin:0!important;padding:0!important;
+}
+body.free-batches-neon .acard .a-dl,
+html[data-theme="neon-glass"] .acard .a-dl{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 72px!important;width:72px!important;min-width:72px!important;max-width:72px!important;
+  height:40px!important;min-height:40px!important;max-height:40px!important;margin:0!important;padding:0 4px!important;
+}
+body.free-batches-neon .alist,
+html[data-theme="neon-glass"] .alist{
+  display:flex!important;flex-direction:column!important;gap:8px!important;margin-top:10px!important;
+}
+body.free-batches-neon .content{padding-left:10px!important;padding-right:10px!important}
+@media(max-width:390px){
+ body.free-batches-neon .acard,html[data-theme="neon-glass"] .acard{height:80px!important;min-height:80px!important;max-height:80px!important;padding:6px!important}
+ body.free-batches-neon .acard>.a-top,html[data-theme="neon-glass"] .acard>.a-top{height:66px!important;min-height:66px!important;max-height:66px!important;gap:7px!important}
+ body.free-batches-neon .acard .a-ic,html[data-theme="neon-glass"] .acard .a-ic{flex-basis:62px!important;width:62px!important;height:62px!important;min-width:62px!important;min-height:62px!important;max-width:62px!important;max-height:62px!important}
+ body.free-batches-neon .acard .a-actions,html[data-theme="neon-glass"] .acard .a-actions{flex-basis:68px!important;width:68px!important;min-width:68px!important;max-width:68px!important}
+ body.free-batches-neon .acard .a-dl,html[data-theme="neon-glass"] .acard .a-dl{flex-basis:66px!important;width:66px!important;min-width:66px!important;max-width:66px!important}
 }
 </style>
 </body></html>
