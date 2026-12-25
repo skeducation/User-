@@ -575,7 +575,7 @@ function apkCard(x,priority){
   const ic=safeUrl(x.icon)||APP_LOGO,vip=x.vipEnabled===true;
   const chips='<div class="a-meta"><span class="a-chip">MOD</span>'+(x.hot?'<span class="a-chip hot-chip">HOT 💙</span>':'')+(x.premium?'<span class="a-chip premium-chip">PREMIUM</span>':'')+(x.size?'<span class="a-chip size-chip">'+esc(x.size)+'</span>':'')+(vip?'<span class="a-chip vip-chip">👑 VIP</span>':'')+'</div>';
   const action='<button class="a-dl'+(vip?' vip-link':'')+'" type="button" data-choose-server="'+esc(x.id)+'">OPEN</button>';
-  return '<article class="acard'+(x.pin?' pinned':'')+'" data-id="'+esc(x.id)+'"><div class="a-top"><div class="a-ic"><img src="'+esc(ic)+'" loading="'+(priority===true?'eager':'lazy')+'" fetchpriority="'+(priority===true?'high':'low')+'" decoding="async" alt=""></div><div class="a-content"><div class="a-info"><h3>'+esc(x.name)+'</h3></div>'+chips+'</div><div class="a-actions">'+action+'</div></div></article>';
+  return '<article class="acard'+(x.pin?' pinned':'')+'" data-id="'+esc(x.id)+'"><div class="a-top"><div class="a-ic"><img src="'+esc(ic)+'" loading="'+(priority===true?'eager':'lazy')+'" fetchpriority="'+(priority===true?'high':'low')+'" decoding="async" alt=""></div><div class="a-content"><div class="a-info"><h3>'+esc(x.name)+'</h3><button type="button" class="a-fav'+(isFav(x.id)?' on':'')+'" data-fav="'+esc(x.id)+'" aria-label="Add to favourites" aria-pressed="'+isFav(x.id)+'">♡</button></div>'+chips+'</div><div class="a-actions">'+action+'</div></div></article>';
 }
 function openServerPicker(siteId){
   const sites=Array.isArray(window.__himApkRecords)?window.__himApkRecords:[];
