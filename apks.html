@@ -2732,4 +2732,60 @@ html body #list.alist > article.acard.pinned::before{content:none!important;disp
  html body #list.alist > article.acard .a-dl{width:64px!important;min-width:64px!important;max-width:64px!important;height:38px!important;min-height:38px!important;max-height:38px!important;font-size:11px!important}
 }
 </style>
+
+<style id="him-parent-site-zero-footer-gap-v12">
+/* Final minimal fix: keep the existing icon/name/badges/OPEN layout intact;
+   make the card border hug the 64px content row with only a 3px inset. */
+html body #list.alist > article.acard{
+  display:block!important;
+  box-sizing:border-box!important;
+  height:70px!important;min-height:70px!important;max-height:70px!important;
+  padding:3px!important;margin:0!important;aspect-ratio:auto!important;
+  overflow:hidden!important;
+}
+html body #list.alist > article.acard > .a-top{
+  display:grid!important;
+  grid-template-columns:64px minmax(0,1fr) 68px!important;
+  grid-template-rows:64px!important;
+  align-items:center!important;gap:7px!important;
+  width:100%!important;height:64px!important;min-height:64px!important;max-height:64px!important;
+  min-width:0!important;margin:0!important;padding:0!important;overflow:hidden!important;
+}
+html body #list.alist > article.acard .a-ic{
+  width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;
+  max-width:64px!important;max-height:64px!important;margin:0!important;
+}
+html body #list.alist > article.acard .a-content{
+  height:64px!important;max-height:64px!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+}
+html body #list.alist > article.acard .a-actions{
+  width:68px!important;min-width:68px!important;max-width:68px!important;height:64px!important;
+  margin:0!important;padding:0!important;
+}
+html body #list.alist > article.acard .a-dl{
+  width:68px!important;min-width:68px!important;max-width:68px!important;
+  height:40px!important;min-height:40px!important;max-height:40px!important;margin:0!important;
+}
+@media(max-width:390px){
+  html body #list.alist > article.acard{
+    height:68px!important;min-height:68px!important;max-height:68px!important;padding:3px!important;
+  }
+  html body #list.alist > article.acard > .a-top{
+    grid-template-columns:60px minmax(0,1fr) 64px!important;grid-template-rows:60px!important;
+    height:60px!important;min-height:60px!important;max-height:60px!important;gap:6px!important;
+  }
+  html body #list.alist > article.acard .a-ic{
+    width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;
+    max-width:60px!important;max-height:60px!important;
+  }
+  html body #list.alist > article.acard .a-content{height:60px!important;max-height:60px!important}
+  html body #list.alist > article.acard .a-actions{
+    width:64px!important;min-width:64px!important;max-width:64px!important;height:60px!important;
+  }
+  html body #list.alist > article.acard .a-dl{
+    width:64px!important;min-width:64px!important;max-width:64px!important;height:38px!important;min-height:38px!important;max-height:38px!important;
+  }
+}
+</style>
 </body></html>
