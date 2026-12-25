@@ -575,7 +575,7 @@ function apkCard(x,priority){
   const ic=safeUrl(x.icon)||APP_LOGO,vip=x.vipEnabled===true;
   const chips='<div class="a-meta"><span class="a-chip">MOD</span>'+(x.hot?'<span class="a-chip hot-chip">HOT 💙</span>':'')+(x.premium?'<span class="a-chip premium-chip">PREMIUM</span>':'')+(x.size?'<span class="a-chip size-chip">'+esc(x.size)+'</span>':'')+(vip?'<span class="a-chip vip-chip">👑 VIP</span>':'')+'</div>';
   const action='<button class="a-dl'+(vip?' vip-link':'')+'" type="button" data-choose-server="'+esc(x.id)+'">OPEN</button>';
-  return '<article class="acard'+(x.pin?' pinned':'')+'" data-id="'+esc(x.id)+'"><div class="a-top"><div class="a-ic"><img src="'+esc(ic)+'" loading="'+(priority===true?'eager':'lazy')+'" fetchpriority="'+(priority===true?'high':'low')+'" decoding="async" alt=""></div><div class="a-content"><div class="a-info"><h3>'+esc(x.name)+'</h3>'+chips+'</div></div><div class="a-actions">'+action+'</div></div></article>';
+  return '<article class="acard'+(x.pin?' pinned':'')+'" data-id="'+esc(x.id)+'" style="height:70px!important;min-height:70px!important;max-height:70px!important;flex:0 0 70px!important;box-sizing:border-box!important;padding:3px!important;overflow:hidden!important"><div class="a-top"><div class="a-ic"><img src="'+esc(ic)+'" loading="'+(priority===true?'eager':'lazy')+'" fetchpriority="'+(priority===true?'high':'low')+'" decoding="async" alt=""></div><div class="a-content"><div class="a-info"><h3>'+esc(x.name)+'</h3>'+chips+'</div></div><div class="a-actions">'+action+'</div></div></article>';
 }
 function openServerPicker(siteId){
   const sites=Array.isArray(window.__himApkRecords)?window.__himApkRecords:[];
