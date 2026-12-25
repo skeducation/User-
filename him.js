@@ -9,9 +9,11 @@ const HIM_READY = !!(firebaseConfig.databaseURL && firebaseConfig.apiKey && fire
   try{
     const ua=navigator.userAgent||"";
     const webview=/HIMAPPWebView\/1\.0/i.test(ua);
+    const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(ua);
     const low=webview || (navigator.deviceMemory && navigator.deviceMemory<=2) ||
       (navigator.hardwareConcurrency && navigator.hardwareConcurrency<=4) ||
       !!(navigator.connection&&navigator.connection.saveData);
+    if(mobile) document.documentElement.classList.add("him-mobile");
     if(webview) document.documentElement.classList.add("him-webview");
     if(low) document.documentElement.classList.add("him-low-perf");
   }catch(e){}
