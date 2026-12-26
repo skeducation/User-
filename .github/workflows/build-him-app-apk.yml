@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
-          NOTES="Latest native HIM APP WebView build. Ordinary websites, Free Batches, Book Zone, Chill Zone, Game Zone and PDF pages stay in the app WebView. WhatsApp, Telegram and YouTube links open externally. APK archive and persistent signing certificate verified."
+          NOTES="Latest native HIM APP WebView build. All HTTP/HTTPS destinations, including admin-added URLs, subsite links, short links and redirects, stay inside the app WebView. Non-web intents such as phone and email may open their supported apps. APK archive and persistent signing certificate verified."
           for TAG in him-app-latest him-app-webview-latest; do
             if gh release view "$TAG" >/dev/null 2>&1; then
               gh release upload "$TAG" "$APK" --clobber
