@@ -190,10 +190,9 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
-                if (("http".equals(scheme) || "https".equals(scheme)) && isSocialHost(uri.getHost())) {
-                    openInChrome(uri);
-                    return true;
-                }
+                // Keep every HTTP/HTTPS destination inside the native app WebView,
+                // including admin-added site URLs, short links, and their redirects.
+                // Non-web schemes (tel:, mailto:, intent:, etc.) are handled below.
                 if (("http".equals(scheme) || "https".equals(scheme)) && isPdfUrl(uri.toString())) {
                     downloadFile(uri.toString(), webView.getSettings().getUserAgentString(), null, "application/pdf");
                     return true;
