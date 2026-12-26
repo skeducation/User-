@@ -89,7 +89,7 @@ function requestPlatform(req) {
 
 
 const MAINT_COOKIE = 'him_maint';
-const MAINT_SESSION_MS = 2 * 60 * 1000;
+const MAINT_SESSION_MS = 12 * 60 * 60 * 1000;
 const MAINT_WINDOW_MS = 15 * 60 * 1000;
 const MAINT_MAX_ATTEMPTS = 5;
 const maintSha = value => createHash('sha256').update(String(value)).digest('hex');
@@ -168,11 +168,6 @@ async function maintenanceEndpoint(req, res) {
     return send(200, { ok: true });
   }
   if (body.action !== 'login') return send(400, { ok: false, error: 'bad_action' });
-  const maintenance = await dbGet('settings/maintenance');
-  if (maintenance?.enabled === true || maintenance?.enabled === 'true') {
-    maintSetCookie(res, '', 0);
-    return send(409, { ok: false, error: 'maintenance_on' });
-  }
   const password = String(body.password || '');
   if (!password || password.length > 128) return send(400, { ok: false, error: 'invalid_password' });
   const ip = clientIp(req), ipHash = maintSha(ip);
