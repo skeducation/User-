@@ -6,9 +6,10 @@ export const config = { runtime: 'nodejs' };
 
 function maintenanceCookie(request) {
   const raw = String(request.headers.get('cookie') || '');
-  for (const part of raw.split(/;\\s*/)) {
-    const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i) === 'him_maint') return part.slice(i + 1);
+  for (const part of raw.split(';')) {
+    const entry = part.trim();
+    const i = entry.indexOf('=');
+    if (i > 0 && entry.slice(0, i).trim() === 'him_maint') return entry.slice(i + 1).trim();
   }
   return '';
 }
