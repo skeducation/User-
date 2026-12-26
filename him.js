@@ -188,7 +188,7 @@ function vipPlatform(){
   const ua=navigator.userAgent||"";
   return /Android/i.test(ua)?"android":/iPhone|iPad|iPod/i.test(ua)?"ios":"web";
 }
-window.openVipPurchase = async function(apkId, apkName) {
+window.openVipPurchase = async function(apkId, apkName, serverId) {
   const id=String(apkId||"").trim().slice(0,120);
   if(!id) return;
   // When VIP is opened from FREE BATCHES, remember that section so browser/app
@@ -219,7 +219,7 @@ window.openVipPurchase = async function(apkId, apkName) {
         const r=await fetch("/api/vip",{
           method:"POST",cache:"no-store",
           headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},
-          body:JSON.stringify({action:"open",apkId:id,platform}),
+          body:JSON.stringify({action:"open",apkId:id,serverId:String(serverId||"legacy"),platform}),
           ...(ctl?{signal:ctl.signal}:{})
         });
         clearTimeout(timer);
@@ -228,7 +228,7 @@ window.openVipPurchase = async function(apkId, apkName) {
       }catch(e){console.warn("VIP direct open:",e&&e.message||e)}
     }
   }catch(e){console.warn("Access check:",e&&e.message||e)}
-  location.href="vip-access.html?v=20261121-vip-direct&apkId="+encodeURIComponent(id);
+  location.href="vip-access.html?v=20261226-vip-direct&apkId="+encodeURIComponent(id)+"&serverId="+encodeURIComponent(String(serverId||"legacy"));
 };
 window.openAllVipAccess = async function() {
   location.href="vip-access.html?v=20261118-3&scope=all";
@@ -610,7 +610,7 @@ function openServerPicker(siteId){
     }
     const button=e.target.closest("[data-server-id]");if(!button)return;
     const selected=rows.find(x=>String(x.id)===button.dataset.serverId);if(!selected)return;
-    if(site.vipEnabled===true){location.href="vip-access.html?apkId="+encodeURIComponent(site.id)+"&serverId="+encodeURIComponent(selected.id);return;}
+    if(site.vipEnabled===true){if(typeof window.openVipPurchase==="function"){window.openVipPurchase(site.id,site.name,selected.id);return;}location.href="vip-access.html?apkId="+encodeURIComponent(site.id)+"&serverId="+encodeURIComponent(selected.id);return;}
     if(!selected.url){toast("This server link is not available yet.","error");return;}
     location.href=selected.url;
   });
