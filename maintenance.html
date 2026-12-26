@@ -84,7 +84,7 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
    const r=await fetch('/api/data?p=maintenance&mode=guard',{cache:'no-store',credentials:'same-origin'});
    if(!r.ok)throw new Error('check');
    const d=await r.json();
-   if(d.enabled||d.admin){location.replace('/apks.html');return}
+   if(!d.enabled||d.admin){location.replace('/apks.html');return}
    renderReason(d.reason||'HIM APP is temporarily under maintenance. Please check back shortly.');
    status.textContent='';
   }catch(e){status.textContent='Unable to verify service status. Please retry in a moment.'}
@@ -109,7 +109,7 @@ h1{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:900;color:#182b4a}
    const r=await fetch('/api/data?p=maintenance',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'him-maintenance'},body:JSON.stringify({action:'login',password:$('adminPassword').value})});
    const d=await r.json().catch(()=>({}));
    if(!r.ok||!d.ok)throw new Error(d.error==='wrong_password'?'Password is incorrect.':d.error==='locked'?'Too many attempts. Please wait before trying again.':d.error==='maintenance_on'?'Maintenance is ON. Everyone can open the app directly.': 'Admin access could not be verified.');
-   status.textContent='Admin session active for 2 minutes.';
+   status.textContent='Admin session active for 12 hours.';
    location.replace('/apks.html');
   }catch(err){error.textContent=err.message||'Could not verify access.'}
   finally{button.disabled=false;button.textContent='Enter app'}
