@@ -125,11 +125,13 @@ function maintSetCookie(res, token, age) {
 }
 async function maintSession(req) {
   const token = maintCookie(req);
-  if (!/^[a-f0-9]{64}$/.test(token)) return null;
+  const clientSession = String(req.headers?.['x-him-maint-session'] || '');
+  if (!/^[a-f0-9]{64}$/.test(token) || !/^[a-f0-9]{64}$/.test(clientSession)) return null;
   const hash = maintSha(token);
   const session = await dbGet('private/maintenanceSessions/' + hash);
-  if (!session || Number(session.expiresAt) <= Date.now()) {
-    if (session) await dbDel('private/maintenanceSessions/' + hash).catch(() => {});
+  if (!session || Number(session.expiresAt) <= Date.now() ||
+      !maintEqual(session.clientSessionHash || '', maintSha(clientSession))) {
+    if (session && Number(session.expiresAt) <= Date.now()) await dbDel('private/maintenanceSessions/' + hash).catch(() => {});
     return null;
   }
   return { hash, session };
@@ -201,9 +203,11 @@ async function maintenanceEndpoint(req, res) {
     deviceHash, wrongRounds: 0, lockUntil: 0, permanentBan: false, ip,
     userAgent: String(req.headers?.['user-agent'] || '').slice(0, 200), lastAttempt: now
   }).catch(() => {});
+  const clientSession = String(req.headers?.['x-him-maint-session'] || '');
+  if (!/^[a-f0-9]{64}$/.test(clientSession)) return send(400, { ok: false, error: 'invalid_session' });
   const token = randomBytes(32).toString('hex'), hash = maintSha(token), expiresAt = now + MAINT_SESSION_MS;
   await dbSet('private/maintenanceSessions/' + hash, {
-    createdAt: now, expiresAt, ip,
+    createdAt: now, expiresAt, ip, clientSessionHash: maintSha(clientSession),
     userAgent: String(req.headers?.['user-agent'] || '').slice(0, 200)
   });
   maintSetCookie(res, token, Math.floor(MAINT_SESSION_MS / 1000));
