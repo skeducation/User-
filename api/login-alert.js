@@ -300,7 +300,7 @@ export default async function handler(req, res) {
         const isDiagram=/(diagram|flow ?chart|flowchart|labelled|labeled|डायग्राम|आरेख|प्रवाह चार्ट)/i.test(lower);
         const width=is360?1536:(isBanner?1536:1024);
         const height=is360?768:(isBanner?1024:1536);
-        const isStudyVisual=!isEdit&&(isChart||isSticky||isDiagram);
+        const isStudyVisual=!isEdit&&(isChart||isSticky||isDiagram)&&!isConstitutionSchedules;
         const designBrief=is360
           ?" Create a seamless 360-degree equirectangular environment in a strict 2:1 ratio. No poster layout or unrelated foreground object."
           :isAtmosphericBelt
