@@ -86,10 +86,12 @@
   /* object -> array of {id,...} (only active), pinned first, then newest */
   function signature(name, d) {
     if (name !== "apks") return JSON.stringify(d == null ? null : d);
-    var rows = Array.isArray(d) ? d : Object.keys(d || {}).map(function (k) { var x = d[k] || {}; return { id:k, active:x.active, pin:x.pin, vipEnabled:x.vipEnabled, createdAt:x.createdAt, updatedAt:x.updatedAt, name:x.name, url:x.url, icon:x.icon }; });
-    var h=2166136261;
-    rows.forEach(function(x){var s=[x.id,x.active!==false?1:0,x.pin?1:0,x.vipEnabled?1:0,x.createdAt||"",x.updatedAt||"",x.displayOrder||"",x.name||"",x.url||"",x.icon||""].join("~");for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24);}});
-    return String(h>>>0)+":"+rows.length;
+    // Compare the complete normalized records, not a small subset of fields.
+    // This prevents both unnecessary full-list renders and missed Admin edits.
+    return JSON.stringify(Array.isArray(d) ? d : Object.keys(d || {}).map(function (k) {
+      var x = d[k] || {};
+      return Object.assign({ id: k }, x);
+    }));
   }
 
   function apkMap(r) {
@@ -123,9 +125,15 @@
     refreshApks: function (cb) {
       return rest("apks", 7000).then(function (raw) {
         var fresh = apkMap(norm(raw));
-        cset("apks", fresh);
-        sigCache.apks = signature("apks", fresh);
-        if (cb) { try { cb(fresh, false); } catch (e) { console.error(e); } }
+        var nextSignature = signature("apks", fresh);
+        var changed = sigCache.apks !== nextSignature;
+        sigCache.apks = nextSignature;
+        // Do not write localStorage or rebuild the entire site grid when the
+        // server returned exactly the same catalogue as the previous refresh.
+        if (changed) {
+          cset("apks", fresh);
+          if (cb) { try { cb(fresh, false); } catch (e) { console.error(e); } }
+        }
         return fresh;
       });
     },
