@@ -292,7 +292,7 @@ export default async function handler(req, res) {
         // Quality-first model with a compatibility fallback.
         const imageModels=["@cf/black-forest-labs/flux-2-klein-9b","@cf/black-forest-labs/flux-2-klein-4b"];
         const lower=prompt.toLowerCase();
-        const is360=/(360\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख)/i.test(lower);
+        const is360=/(360\s*(?:(?:degree|degrees|डिग्री)\s*)?(?:view|panorama|photo|image|picture|environment|scene)?|panorama|equirectangular|spherical\s*(?:view|photo|image)|पूरा\s*360|360\s*डिग्री|चारों\s*तरफ|चारो\s*तरफ|चारों\s*ओर|चारो\s*ओर|घुमाकर\s*देख|हर\s*दिशा\s*से)/i.test(lower);
         const isAtmosphericBelt=/(air\s*pressure\s*belts?|pressure\s*belts?|वायुदाब\s*(?:पेटी|पट्टी|क्षेत्र))/i.test(lower);
         const isPhotosynthesis=/(photosynthesis|prakash.{0,12}sans|sans.{0,12}prakash|प्रकाश.?संश्लेषण)/i.test(lower);
         const isConstitutionSchedules=/(constitution|samvidhan|संविधान).*(schedule|anusuchi|अनुसूची)|(schedule|anusuchi|अनुसूची).*(constitution|samvidhan|संविधान)/i.test(lower);
@@ -302,7 +302,7 @@ export default async function handler(req, res) {
         const isDiagram=/(diagram|flow ?chart|flowchart|labelled|labeled|डायग्राम|आरेख|प्रवाह चार्ट)/i.test(lower);
         const width=is360?1536:(isBanner?1536:1024);
         const height=is360?768:(isBanner?1024:1536);
-        const isStudyVisual=!isEdit&&(isChart||isSticky||isDiagram)&&!isConstitutionSchedules;
+        const isStudyVisual=!isEdit&&(isChart||isSticky||isDiagram||isConstitutionSchedules);
         const designBrief=is360
           ?" Create a seamless 360-degree equirectangular environment in a strict 2:1 ratio. No poster layout or unrelated foreground object."
           :isAtmosphericBelt
@@ -321,7 +321,10 @@ export default async function handler(req, res) {
           ?" Create a polished wide educational banner that clearly depicts the exact subject requested. Use its real-world context and correct visual symbols; do not interpret scientific or geography terms as unrelated machines or products. Avoid fake text."
           :" Create a polished, high-detail image that depicts the exact subject requested. Prioritize semantic accuracy over decoration. Never substitute an unrelated object or generic illustration.";
         const watermarkBrief=" Add the exact text HIMAPPS AI as a very faint, semi-transparent background watermark, softly repeated or placed subtly behind the main composition. Use thin/light lettering, low opacity, and a muted tone; it must never be bold, prominent, distracting, or cover important text/subjects. Keep the watermark readable as HIMAPPS AI, not as foreground branding. "+(isEdit?" Preserve the original subject and composition while blending this subtle watermark into the background. ":"");
-        const hindiTextBrief=isStudyVisual?" IMPORTANT HINDI TYPOGRAPHY: This is a Hindi-first educational visual. Include only short, meaningful labels in correct Devanagari script (हिंदी), with clear readable spelling and proper मात्रा. Use a clean Devanagari-capable sans-serif style, large high-contrast lettering, and generous spacing. Do not use Roman Hindi, random Latin letters, invented words, decorative pseudo-writing, or gibberish. If a label cannot be rendered correctly, leave that label out rather than inventing characters. ":"";
+        const asksHindi=/(हिंदी|हिन्दी|देवनागरी|hindi|hindī|roman hindi|हिंदी में|hindi me|hindi mein)/i.test(prompt);
+        const asksEnglish=/(english|अंग्रेज़ी|अंग्रेजी|in english)/i.test(prompt);
+        const requestedLanguage=asksHindi?"Hindi in Devanagari":asksEnglish?"English":"the same language and writing script explicitly requested by the user; if unclear, use the language of the user's prompt";
+        const hindiTextBrief=(isStudyVisual||asksHindi||asksEnglish)?" TYPOGRAPHY REQUIREMENT: Any visible wording must use "+requestedLanguage+". Only render exact, meaningful, correctly spelled words; preserve proper nouns, numerals and the requested script. For Hindi use real Devanagari with correct मात्रा and natural spelling, never Romanized Hindi. Do not invent filler text, fake letters, pseudo-writing, scrambled words, or decorative glyphs. If exact spelling cannot be produced reliably, leave visual text areas blank and uncluttered instead of printing incorrect text. Use large, high-contrast, legible lettering and generous spacing. ":"";
         const safePrompt="Create a high-quality, age-appropriate visual. No sexual content, nudity, graphic violence, or dangerous activity. "+designBrief+hindiTextBrief+watermarkBrief+(isEdit?" Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"User request: "+prompt;
         let b64="",mime="image/png",lastModelError="";
         for(const model of imageModels){
