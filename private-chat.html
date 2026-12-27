@@ -11,10 +11,12 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ai-format.css">
 
 <script src="/api/config"></script>
 <script src="him.js?v=20261209-bootstrap-restored"></script>
 <script src="data.js"></script>
+<script src="ai-format.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
@@ -201,13 +203,13 @@ try {
       const messageUrl=safeUrl(m.link_url||chatUrlFromText(m.text));
       const imgCheck=!!messageUrl&&typeof isImageUrl==="function"&&isImageUrl(messageUrl);
       const videoCheck=!!messageUrl&&typeof isVideoUrl==="function"&&isVideoUrl(messageUrl);
-      const linkedText=linkifyChatText(m.text||"");
+      const linkedText=m.sender==="ai"&&window.HimAiFormat?window.HimAiFormat.render(m.text||""):linkifyChatText(m.text||"");
       html+=`<div class="bubble chat-bubble ${mine?"me":""}" data-key="${escFn(k)}">`+
        `${m.broadcast?'<small style="display:block;color:var(--brand1);font-weight:700;margin-bottom:4px">BROADCAST</small>':""}`+
        `${m.reply_to?`<div class="reply">${escFn(m.reply_to.text||"")}</div>`:""}`+
        `${imgCheck?`<img class="photo" src="${escFn(messageUrl)}" loading="lazy" decoding="async" alt="">`:""}`+
        `${videoCheck?`<video class="chat-video" src="${escFn(messageUrl)}" controls playsinline preload="metadata"></video>`:""}`+
-       `<div>${linkedText}</div>`+
+       `<div class="${m.sender==="ai"?"him-ai-content":""}">${linkedText}</div>`+
        `${m.link_url&&!imgCheck&&!videoCheck?`<a href="${escFn(messageUrl)}" target="_blank" rel="noopener" style="color:#1685ff;text-decoration:underline;font-size:11px">${escFn(m.link_title||"Open link")}</a>`:""}`+
        `<small>${time(m.timestamp)}${mine?(seen?" ✓✓":" ✓"):""}</small></div>`;
     });
