@@ -62,7 +62,12 @@
         if (first) { first = false; resolve(d); }
         if (onData) { try { onData(d, fromCache); } catch (e) { console.error(e); } }
       }
-      if (c && c.d != null) give(c.d, true);
+      if (c && c.d != null) {
+        // Seed the comparison signature from stale cache so the first network
+        // response does not trigger a duplicate callback/render when unchanged.
+        sigCache[name] = signature(name, c.d);
+        give(c.d, true);
+      }
       if (c && Date.now() - c.t < TTL[name] && !(name === "banners" && Array.isArray(c.d) && c.d.length === 0)) return; // Empty banner caches must recheck so a newly uploaded Admin banner appears immediately.
       rest(path, 7000).catch(function (e1) {
         HIMData.lastError = "REST " + path + ": " + (e1 && e1.message || e1);
