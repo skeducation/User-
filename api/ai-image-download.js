@@ -93,7 +93,7 @@ export default async function handler(req, res) {
       const ticket = randomBytes(32).toString('hex');
       const ticketKey = createHash('sha256').update(ticket).digest('hex');
       await dbSet('ai_image_download_tickets/' + ticketKey, {
-        uid: user.uid, messageId, expiresAt: Date.now() + 600000
+        uid: user.uid, messageId, expiresAt: Date.now() + 1800000
       });
       const host = String(req.headers?.host || 'himapps000122.vercel.app').replace(/[^a-zA-Z0-9.:-]/g, '');
       return res.status(200).json({ ok: true, downloadUrl: new URL('/api/ai-image-download?ticket=' + ticket, 'https://' + host).toString() });
@@ -119,11 +119,11 @@ export default async function handler(req, res) {
       console.error('AI image download image preparation failed:', JSON.stringify({ status: prepared.status, error: prepared.error }));
       return res.status(prepared.status).json({ ok: false, error: prepared.error });
     }
-    // Ticket cleanup happens before writing response headers/body. Never attempt
-    // to replace an already-started binary response with JSON/500 on cleanup failure.
-    try { await dbDel(ticketPath); } catch (cleanupError) {
-      console.warn('AI image ticket cleanup deferred until expiry:', cleanupError?.message || cleanupError);
-    }
+    // Keep the short-lived ticket valid for repeat GETs. Android DownloadManager
+    // can issue a second request/retry after the first response; deleting the ticket
+    // after one GET makes that retry fail with 410 even when image bytes were sent.
+    // Expired tickets are cleaned up on a later request; otherwise RTDB TTL is bounded
+    // by the ticket expiry and no secret value is stored (only its SHA-256 hash).
     const ext = prepared.type.includes('png') ? 'png' : prepared.type.includes('webp') ? 'webp' : 'jpg';
     console.info('AI image download sending bytes:', JSON.stringify({ mime: prepared.type, bytes: prepared.bytes.length }));
     res.setHeader('Content-Type', prepared.type);
