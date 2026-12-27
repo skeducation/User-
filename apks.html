@@ -853,6 +853,20 @@ HIMData.apks(d=>{items=d;window.__himApkRecords=d;lastRenderKey="";render()}).th
   }
 }).catch(()=>{list.innerHTML=stateHtml("Could not load","Check your internet connection.",retryBtn())});
 
+// Keep Admin-added sites and edits in sync while the page remains open.
+let himApkRefreshBusy=false;
+const himRefreshApks=()=>{
+  if(document.visibilityState!=="visible"||himApkRefreshBusy||!navigator.onLine)return;
+  himApkRefreshBusy=true;
+  HIMData.refreshApks(d=>{
+    items=d;window.__himApkRecords=d;lastRenderKey="";render();
+  }).catch(e=>console.warn("Site refresh failed:",e)).finally(()=>{himApkRefreshBusy=false;});
+};
+const himApkRefreshTimer=setInterval(himRefreshApks,30000);
+document.addEventListener("visibilitychange",himRefreshApks);
+window.addEventListener("pageshow",himRefreshApks);
+window.addEventListener("pagehide",()=>clearInterval(himApkRefreshTimer),{once:true});
+
 // Preserve the exact FREE BATCHES position/search when Android Chrome/PWA
 // recreates the document instead of restoring it from the back-forward cache.
 try{
