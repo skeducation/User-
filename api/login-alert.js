@@ -292,7 +292,7 @@ export default async function handler(req, res) {
         const lower=prompt.toLowerCase();
         const is360=/(360\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख)/i.test(lower);
         const isAtmosphericBelt=/(air\s*pressure\s*belts?|pressure\s*belts?|वायुदाब\s*(?:पेटी|पट्टी|क्षेत्र))/i.test(lower);
-        const isPhotosynthesis=/(photosynthesis|prakash\s*sans\w{0,6}|प्रकाश.?संश्लेषण)/i.test(lower);
+        const isPhotosynthesis=/(photosynthesis|prakash.{0,12}sans|sans.{0,12}prakash|प्रकाश.?संश्लेषण)/i.test(lower);
         const isConstitutionSchedules=/(constitution|samvidhan|संविधान).*(schedule|anusuchi|अनुसूची)|(schedule|anusuchi|अनुसूची).*(constitution|samvidhan|संविधान)/i.test(lower);
         const isBanner=/(banner|cover|header|thumbnail|youtube|poster|landscape|बैनर|पोस्टर|थंबनेल)/i.test(lower);
         const isChart=/(chart paper|chart|syllabus|notes|study sheet|revision sheet|mind map|चार्ट|चार्ट पेपर|सिलेबस|नोट्स|माइंड मैप)/i.test(lower);
