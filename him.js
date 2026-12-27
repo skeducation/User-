@@ -796,7 +796,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // deploy. Refresh it once and retry FCM token creation before showing an error.
       for(let attempt=0;attempt<2&&!token;attempt++){
         try{
-          reg=await navigator.serviceWorker.register("/sw.js?v=32",{scope:"/",updateViaCache:"none"});
+          reg=await navigator.serviceWorker.register("/sw.js?v=33",{scope:"/",updateViaCache:"none"});
           await reg.update().catch(()=>{});
           await navigator.serviceWorker.ready;
           messaging=firebase.messaging();

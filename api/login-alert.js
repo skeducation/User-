@@ -1,6 +1,6 @@
 import { guard } from '../lib/bot.js';
 import { randomBytes } from 'node:crypto';
-import { clientIp, isVpnIp, pushAdminAlert, pushAllUserAlert, tg } from '../lib/core.js';
+import { clientIp, isVpnIp, pushAdminAlert, pushAllUserAlert, pushUserAlert, tg } from '../lib/core.js';
 import { verifyIdToken, dbGet, dbSet, dbPatch, dbDel } from '../lib/fb.js';
 
 
@@ -172,6 +172,11 @@ async function generateAiReply(user, body) {
   const record=room==="group"?{uid:"him_ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:answer.slice(0,30000)+footer,timestamp,kind:"text"}:{sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:answer.slice(0,12000)+footer,timestamp};
   await dbSet(path+"/"+replyKey,record);
   if(room==="private")await dbPatch("chats/"+user.uid,{last_message:record.text,last_sender:"ai",last_timestamp:timestamp});
+  // Notify the same signed-in user when HIM APPS AI answers in AI Fast Solution or private chat.
+  if(room==="fast"||room==="private"){
+    const preview=String(record.text||"HIM APPS AI ne jawab diya hai.").replace(/https?:\/\/\S+/g,"").slice(0,180);
+    await pushUserAlert(user.uid,"HIM APPS AI",preview||"Aapka AI jawab taiyar hai.", "ai",room==="fast"?"/ai-fast-solution.html":"/private-chat.html");
+  }
   return{ok:true};
 }
 export default async function handler(req, res) {
@@ -348,6 +353,7 @@ export default async function handler(req, res) {
         const userMessage={sender:"user",text:(isEdit?"Edit image: ":"Generate image: ")+prompt,...(isEdit?{imageUrl:inputImage}:{}),timestamp};
         const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:isEdit?"Your edited image is ready.":(is360?"Your interactive 360° panorama is ready.":"Your generated image is ready."),imageUrl,...(is360?{is360:true}:{}),timestamp};
         try{await dbSet(path+"/"+messageId,userMessage);await dbSet(path+"/ai_"+messageId,aiMessage);}catch(saveError){console.error("Generated image Firebase save failed:",saveError&&saveError.message);throw new Error("Image ban gayi, lekin chat mein save nahi ho payi. Firebase database/storage limit ya write permission check karein.");}
+        await pushUserAlert(user.uid,"HIM APPS AI","Aapki image taiyar hai. Dekhne ke liye tap karein.","ai","/ai-fast-solution.html");
         return res.status(200).json({ok:true,userMessage:{...userMessage,id:messageId},aiMessage:{...aiMessage,id:"ai_"+messageId}});
       }catch(error){console.error("AI image generation/edit failed:",error&&error.message);return res.status(502).json({ok:false,error:String(error&&error.message||"image_generation_failed").slice(0,220)});}
     }

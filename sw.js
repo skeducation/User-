@@ -127,7 +127,7 @@ self.addEventListener("notificationclick", event => {
   let target="/chat.html";
   try{
     const u=new URL(raw||"/chat.html",self.location.origin);
-    if(u.origin===self.location.origin&&["/private-chat.html","/group-discuss.html","/chat.html","/profile.html","/apks.html","/access-choice.html","/vip-access.html"].includes(u.pathname))target=u.href;
+    if(u.origin===self.location.origin&&["/private-chat.html","/group-discuss.html","/ai-fast-solution.html","/chat.html","/profile.html","/apks.html","/access-choice.html","/vip-access.html"].includes(u.pathname))target=u.href;
   }catch(e){}
   event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{
     for(const c of list){if("focus" in c){c.navigate(target);return c.focus();}}
