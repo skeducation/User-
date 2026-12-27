@@ -120,6 +120,15 @@
     banners: function (cb) { return swr("banners", "banners", function (r) { return Object.values(r).filter(function (x) { return x && x.image; }); }, cb); },
     /* APKs / mod sites added from the admin panel (him.html): apks/<id> */
     apks: function (cb) { return swr("apks", "apks", apkMap, cb); },
+    refreshApks: function (cb) {
+      return rest("apks", 7000).then(function (raw) {
+        var fresh = apkMap(norm(raw));
+        cset("apks", fresh);
+        sigCache.apks = signature("apks", fresh);
+        if (cb) { try { cb(fresh, false); } catch (e) { console.error(e); } }
+        return fresh;
+      });
+    },
     zoneContent: function (cb) { return swr("zoneContent", "zoneContent", function (r) { return r || {}; }, cb); },
     socialLinks: function () {
       // Several page modules request the same links during startup. Share one in-flight
