@@ -288,7 +288,8 @@ export default async function handler(req, res) {
       }
       try{
         if(!await allowUserAiRequest(user.uid))return res.status(429).json({ok:false,error:"rate_limited",retryAfter:60});
-        const model="@cf/black-forest-labs/flux-2-klein-4b";
+        // Quality-first model with a compatibility fallback.
+        const imageModels=["@cf/black-forest-labs/flux-2-klein-9b","@cf/black-forest-labs/flux-2-klein-4b"];
         const lower=prompt.toLowerCase();
         const is360=/(360\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख)/i.test(lower);
         const isAtmosphericBelt=/(air\s*pressure\s*belts?|pressure\s*belts?|वायुदाब\s*(?:पेटी|पट्टी|क्षेत्र))/i.test(lower);
@@ -320,42 +321,49 @@ export default async function handler(req, res) {
           :" Create a polished, high-detail image that depicts the exact subject requested. Prioritize semantic accuracy over decoration. Never substitute an unrelated object or generic illustration.";
         const watermarkBrief=" Add the exact text HIMAPPS AI as a very faint, semi-transparent background watermark, softly repeated or placed subtly behind the main composition. Use thin/light lettering, low opacity, and a muted tone; it must never be bold, prominent, distracting, or cover important text/subjects. Keep the watermark readable as HIMAPPS AI, not as foreground branding. "+(isEdit?" Preserve the original subject and composition while blending this subtle watermark into the background. ":"");
         const safePrompt="Create a high-quality, age-appropriate visual. No sexual content, nudity, graphic violence, or dangerous activity. "+designBrief+(isStudyVisual?" IMPORTANT: absolutely no text or writing marks anywhere; all text areas must remain clean and empty. ":"")+watermarkBrief+(isEdit?" Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"User request: "+prompt;
-        const form=new FormData();
-        form.append("prompt",safePrompt);
-        form.append("width",String(width));
-        form.append("height",String(height));
-        if(isEdit){
-          const match=inputImage.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
-          const bytes=Buffer.from(match[2],"base64");
-          const mime=match[1].toLowerCase()==="jpg"?"image/jpeg":"image/"+match[1].toLowerCase();
-          form.append("input_image_0",new Blob([bytes],{type:mime}),"reference."+match[1].toLowerCase());
+        let b64="",mime="image/png",lastModelError="";
+        for(const model of imageModels){
+          const form=new FormData();
+          form.append("prompt",safePrompt);
+          form.append("width",String(width));
+          form.append("height",String(height));
+          if(isEdit){
+            const match=inputImage.match(/^data:image\\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
+            const bytes=Buffer.from(match[2],"base64");
+            const inputMime="image/"+match[1].toLowerCase();
+            form.append("input_image_0",new Blob([bytes],{type:inputMime}),"reference."+match[1].toLowerCase());
+          }
+          const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
+          let response;
+          try{
+            response=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId)+"/ai/run/"+model,{
+              method:"POST",signal:controller.signal,headers:{Authorization:"Bearer "+cfToken},body:form
+            });
+          }catch(providerError){
+            lastModelError=String(providerError&&providerError.message||providerError).slice(0,160);
+            console.error("Cloudflare image model request failed:",JSON.stringify({model,error:lastModelError}));
+            continue;
+          }finally{clearTimeout(timer);}
+          const contentType=String(response.headers.get("content-type")||"").toLowerCase();
+          if(!response.ok){
+            const failure=await response.json().catch(()=>({}));
+            const message=String((failure.errors&&failure.errors[0]&&failure.errors[0].message)||(failure.error&&failure.error.message)||failure.message||"Cloudflare image service unavailable ("+response.status+")");
+            if(/NSFW|safety|content moderation|sensitive content/i.test(message))throw new Error("Image provider ne is prompt ko safety filter se reject kiya. Kripya ek neutral, safe aur non-sensitive image description try karein.");
+            lastModelError="HTTP "+response.status+": "+message.slice(0,140);
+            console.error("Cloudflare image model unavailable; trying fallback:",JSON.stringify({model,status:response.status,message:lastModelError}));
+            continue;
+          }
+          let candidate="",candidateMime=contentType.includes("jpeg")?"image/jpeg":contentType.includes("webp")?"image/webp":"image/png";
+          if(contentType.startsWith("image/"))candidate=Buffer.from(await response.arrayBuffer()).toString("base64");
+          else{
+            const result=await response.json().catch(()=>({}));
+            candidate=String((result.result&&result.result.image)||result.image||"");
+            if(result.result&&result.result.mime_type)candidateMime=String(result.result.mime_type);
+          }
+          if(!candidate){lastModelError="Provider returned no image data";continue;}
+          b64=candidate;mime=candidateMime;break;
         }
-        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
-        let response;
-        try{
-          response=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId)+"/ai/run/"+model,{
-            method:"POST",signal:controller.signal,
-            headers:{Authorization:"Bearer "+cfToken},
-            body:form
-          });
-        }finally{clearTimeout(timer);}
-        const contentType=String(response.headers.get("content-type")||"").toLowerCase();
-        let b64="",mime=contentType.includes("jpeg")?"image/jpeg":contentType.includes("webp")?"image/webp":"image/png";
-        if(!response.ok){
-          const failure=await response.json().catch(()=>({}));
-          const message=String((failure.errors&&failure.errors[0]&&failure.errors[0].message)||(failure.error&&failure.error.message)||failure.message||"Cloudflare image service unavailable ("+response.status+")");
-          if(/NSFW|safety|content moderation|sensitive content/i.test(message))throw new Error("Image provider ne is prompt ko safety filter se reject kiya. Kripya ek neutral, safe aur non-sensitive image description try karein.");
-          if(response.status===429||message.toLowerCase().includes("daily free allocation"))throw new Error("Cloudflare ka free daily limit poora ho gaya hai. Limit reset hone par phir try karein.");
-          if(response.status===403){console.error("Cloudflare Workers AI model access denied:",JSON.stringify({model,status:response.status,errors:failure.errors||[],messages:failure.messages||[]}));throw new Error("FLUX.2 Klein 4B ka Cloudflare account access/token permission check karein (403).");}
-          throw new Error(message.slice(0,200));
-        }
-        if(contentType.startsWith("image/")) b64=Buffer.from(await response.arrayBuffer()).toString("base64");
-        else{
-          const result=await response.json().catch(()=>({}));
-          b64=String((result.result&&result.result.image)||result.image||"");
-          if(result.result&&result.result.mime_type)mime=String(result.result.mime_type);
-        }
-        if(!b64)throw new Error("Cloudflare ne image data return nahi kiya");
+        if(!b64)throw new Error("FLUX.2 Klein 9B aur 4B dono se image generate nahi hui. Aakhri error: "+(lastModelError||"unknown provider error").slice(0,180));
         if(b64.length>6500000)throw new Error("Generated image bahut badi hai. Dobara smaller prompt se try karein.");
         const imageUrl="data:"+mime+";base64,"+b64;
         const path="ai_fast_solution/"+user.uid+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
