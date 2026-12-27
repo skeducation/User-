@@ -158,7 +158,7 @@
   "proxy": {
     "entrypoint": "proxy.js",
     "matcher": [
-      "/((?!api/maintenance|.*\\.(?:css|js|png|jpg|jpeg|webp|svg|ico|json|woff2?|ttf|apk)$).*)"
+      "/((?!api/maintenance|api/ai-image-download|.*\\.(?:css|js|png|jpg|jpeg|webp|svg|ico|json|woff2?|ttf|apk)$).*)"
     ]
   }
 }
