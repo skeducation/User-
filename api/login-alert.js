@@ -292,19 +292,20 @@ export default async function handler(req, res) {
         const isDiagram=/(diagram|flow ?chart|flowchart|labelled|labeled|डायग्राम|आरेख|प्रवाह चार्ट)/i.test(lower);
         const width=is360?1536:(isBanner?1536:1024);
         const height=is360?768:(isBanner?1024:1536);
+        const isStudyVisual=!isEdit&&(isChart||isSticky||isDiagram);
         const designBrief=is360
           ?" Generate a seamless 360-degree spherical environment as a true equirectangular panorama in a strict 2:1 aspect ratio. The scene must wrap continuously from the left edge to the right edge, with a consistent horizon and no borders, frame, camera, labels, or flat poster layout. Compose the environment all around the viewer, not as a single front-facing photograph."
           :isChart
-          ?" Design as a premium school chart-paper infographic: portrait layout, clear large title, balanced topic sections, readable short labels, colourful but uncluttered hierarchy, key definitions, formulas and examples only when supplied or reliably known, small relevant educational illustrations, generous spacing, high contrast, no fake facts."
+          ?" Design a premium school chart-paper infographic background with clearly separated empty text panels, blank title area, blank labels and blank note spaces. Do not draw any letters, numbers, words, pseudo-text, symbols resembling writing, or gibberish. Leave all panels empty for accurate text to be typeset separately."
           :isSticky
-          ?" Create a coordinated set of 4-6 distinct colourful sticky-note revision cards arranged neatly on one clean page. Each card has one short heading and concise points, clear readable lettering, consistent visual system, subtle paper shadows, no clutter."
+          ?" Create a coordinated set of 4-6 distinct colourful sticky-note revision cards arranged neatly on one clean page. Every note must be completely blank with no letters, numbers, pseudo-text, handwriting, symbols resembling writing, or gibberish. Leave generous empty space inside each note for accurate text to be typeset separately."
           :isDiagram
-          ?" Create a clear educational diagram with logically connected steps, accurate arrows, large readable labels, a clear title, uncluttered spacing, and a small legend when useful. Do not invent labels or facts."
+          ?" Create a clear educational diagram background with empty labelled boxes and blank arrows only. Do not render letters, numbers, pseudo-text, or gibberish; leave all labels blank for accurate text to be typeset separately."
           :isBanner
           ?" Create a polished professional wide banner/poster composition with strong visual hierarchy, crisp typography, balanced negative space, premium lighting and high-resolution detail. Keep important text away from edges."
           :" Create a polished, high-detail, professional image with strong composition, clean edges, realistic lighting, coherent details and a visually striking finish.";
         const watermarkBrief=" Add the exact text HIMAPPS AI as a very faint, semi-transparent background watermark, softly repeated or placed subtly behind the main composition. Use thin/light lettering, low opacity, and a muted tone; it must never be bold, prominent, distracting, or cover important text/subjects. Keep the watermark readable as HIMAPPS AI, not as foreground branding. "+(isEdit?" Preserve the original subject and composition while blending this subtle watermark into the background. ":"");
-        const safePrompt="Create a high-quality, age-appropriate visual. No sexual content, nudity, graphic violence, or dangerous activity. "+designBrief+watermarkBrief+(isEdit?" Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"User request: "+prompt;
+        const safePrompt="Create a high-quality, age-appropriate visual. No sexual content, nudity, graphic violence, or dangerous activity. "+designBrief+(isStudyVisual?" IMPORTANT: absolutely no text or writing marks anywhere; all text areas must remain clean and empty. ":"")+watermarkBrief+(isEdit?" Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"User request: "+prompt;
         const form=new FormData();
         form.append("prompt",safePrompt);
         form.append("width",String(width));
