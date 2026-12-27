@@ -3,14 +3,14 @@ import { verifyIdToken, dbGet } from '../lib/fb.js';
 
 export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
-  if(req.method!=='GET')return res.status(405).json({ok:false,error:'Method not allowed'});
+  if(req.method!=='POST')return res.status(405).json({ok:false,error:'Method not allowed'});
   if(!guard(req,res,{name:'ai-image-download',limit:20}))return;
-  const user=await verifyIdToken(req);
+  const form=req.body&&typeof req.body==='object'?req.body:{};\n  const authReq={headers:{...(req.headers||{}),authorization:'Bearer '+String(form.idToken||'')}};\n  const user=await verifyIdToken(authReq);
   if(!user)return res.status(401).json({ok:false,error:'login_required'});
   try{
     const account=await dbGet('accounts/'+user.uid);
     if(!account||account.blocked===true)return res.status(403).json({ok:false,error:'account_not_allowed'});
-    const messageId=String(req.query?.messageId||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,160);
+    const messageId=String(form.messageId||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,160);
     if(!messageId)return res.status(400).json({ok:false,error:'bad_message'});
     const message=await dbGet('ai_fast_solution/'+user.uid+'/messages/ai_'+messageId);
     const imageUrl=String(message?.imageUrl||'');
