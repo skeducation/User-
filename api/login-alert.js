@@ -54,7 +54,8 @@ async function generateAiReply(user, body) {
   if(await dbGet(path+"/"+replyKey))return{ok:true,duplicate:true};
   if(!await allowUserAiRequest(user.uid))return{ok:false,error:"rate_limited",retryAfter:60};
   const [rulesRaw,promptRaw,stateRaw,history]=await Promise.all([dbGet("aiAssistant/rules"),dbGet("aiAssistant/prompt"),dbGet("aiAssistant/state"),dbGet(path)]);
-  if(stateRaw&&stateRaw.enabled===false)return{ok:true,disabled:true};
+  const roomEnabled=room==="group"?stateRaw?.groupEnabled:stateRaw?.privateEnabled;
+  if(roomEnabled===false||(roomEnabled===undefined&&stateRaw&&stateRaw.enabled===false))return{ok:true,disabled:true};
   const keys={groq:String(process.env.GROQ_API_KEY||"").trim(),gemini:String(process.env.GEMINI_API_KEY||"").trim(),openai:String(process.env.OPENAI_API_KEY||"").trim(),deepseek:String(process.env.DEEPSEEK_API_KEY||"").trim()};
   if(!Object.values(keys).some(Boolean))throw new Error("No AI provider API keys configured in User App Vercel environment");
   const rules=Array.isArray(rulesRaw)?rulesRaw.filter(x=>x&&x.keyword&&x.reply):[];
