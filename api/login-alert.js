@@ -284,11 +284,28 @@ export default async function handler(req, res) {
       try{
         if(!await allowUserAiRequest(user.uid))return res.status(429).json({ok:false,error:"rate_limited",retryAfter:60});
         const model="@cf/black-forest-labs/flux-2-klein-4b";
-        const safePrompt="Create a safe, age-appropriate image. No sexual content, nudity, graphic violence, or dangerous activity. "+(isEdit?"Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"Image request: "+prompt;
+        const lower=prompt.toLowerCase();
+        const isBanner=/(banner|cover|header|thumbnail|youtube|poster|landscape|बैनर|पोस्टर|थंबनेल)/i.test(lower);
+        const isChart=/(chart paper|chart|syllabus|notes|study sheet|revision sheet|mind map|चार्ट|चार्ट पेपर|सिलेबस|नोट्स|माइंड मैप)/i.test(lower);
+        const isSticky=/(sticky notes?|flash ?cards?|revision cards?|स्टिकी नोट|फ्लैश कार्ड|रिवीजन कार्ड)/i.test(lower);
+        const isDiagram=/(diagram|flow ?chart|flowchart|labelled|labeled|डायग्राम|आरेख|प्रवाह चार्ट)/i.test(lower);
+        const width=isBanner?1536:1024;
+        const height=isBanner?1024:1536;
+        const designBrief=isChart
+          ?" Design as a premium school chart-paper infographic: portrait layout, clear large title, balanced topic sections, readable short labels, colourful but uncluttered hierarchy, key definitions, formulas and examples only when supplied or reliably known, small relevant educational illustrations, generous spacing, high contrast, no fake facts."
+          :isSticky
+          ?" Create a coordinated set of 4-6 distinct colourful sticky-note revision cards arranged neatly on one clean page. Each card has one short heading and concise points, clear readable lettering, consistent visual system, subtle paper shadows, no clutter."
+          :isDiagram
+          ?" Create a clear educational diagram with logically connected steps, accurate arrows, large readable labels, a clear title, uncluttered spacing, and a small legend when useful. Do not invent labels or facts."
+          :isBanner
+          ?" Create a polished professional wide banner/poster composition with strong visual hierarchy, crisp typography, balanced negative space, premium lighting and high-resolution detail. Keep important text away from edges."
+          :" Create a polished, high-detail, professional image with strong composition, clean edges, realistic lighting, coherent details and a visually striking finish.";
+        const watermarkBrief=" Add the exact text HIMAPPS AI as a very faint, semi-transparent background watermark, softly repeated or placed subtly behind the main composition. Use thin/light lettering, low opacity, and a muted tone; it must never be bold, prominent, distracting, or cover important text/subjects. Keep the watermark readable as HIMAPPS AI, not as foreground branding. "+(isEdit?" Preserve the original subject and composition while blending this subtle watermark into the background. ":"");
+        const safePrompt="Create a high-quality, age-appropriate visual. No sexual content, nudity, graphic violence, or dangerous activity. "+designBrief+watermarkBrief+(isEdit?" Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"User request: "+prompt;
         const form=new FormData();
         form.append("prompt",safePrompt);
-        form.append("width","1024");
-        form.append("height","1024");
+        form.append("width",String(width));
+        form.append("height",String(height));
         if(isEdit){
           const match=inputImage.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
           const bytes=Buffer.from(match[2],"base64");
