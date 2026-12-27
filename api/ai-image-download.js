@@ -2,6 +2,10 @@ import { createHash, randomBytes } from 'node:crypto';
 import { guard } from '../lib/bot.js';
 import { verifyIdToken, dbGet, dbSet, dbDel } from '../lib/fb.js';
 
+// Image bytes are fetched from RTDB before being sent to Android Download Manager.
+// Give cold-start/service-account/database reads enough time to finish.
+export const config = { maxDuration: 60 };
+
 function readBody(req) {
   if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
   const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : typeof req.body === 'string' ? req.body : '';
@@ -89,7 +93,7 @@ export default async function handler(req, res) {
       const ticket = randomBytes(32).toString('hex');
       const ticketKey = createHash('sha256').update(ticket).digest('hex');
       await dbSet('ai_image_download_tickets/' + ticketKey, {
-        uid: user.uid, messageId, expiresAt: Date.now() + 120000
+        uid: user.uid, messageId, expiresAt: Date.now() + 600000
       });
       const host = String(req.headers?.host || 'himapps000122.vercel.app').replace(/[^a-zA-Z0-9.:-]/g, '');
       return res.status(200).json({ ok: true, downloadUrl: new URL('/api/ai-image-download?ticket=' + ticket, 'https://' + host).toString() });
