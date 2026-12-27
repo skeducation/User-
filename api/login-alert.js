@@ -290,10 +290,10 @@ export default async function handler(req, res) {
         if(!await allowUserAiRequest(user.uid))return res.status(429).json({ok:false,error:"rate_limited",retryAfter:60});
         const model="@cf/black-forest-labs/flux-2-klein-4b";
         const lower=prompt.toLowerCase();
-        const is360=/(360\\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख)/i.test(lower);
-        const isAtmosphericBelt=/(air\\s*pressure\\s*belts?|pressure\\s*belts?|वायुदाब\\s*(?:पेटी|पट्टी|क्षेत्र))/i.test(lower);
-        const isPhotosynthesis=/(photosynthesis|प्रकाश.?संश्लेषण)/i.test(lower);
-        const isConstitutionSchedules=/(constitution|संविधान).*(schedule|अनुसूची)|(schedule|अनुसूची).*(constitution|संविधान)/i.test(lower);
+        const is360=/(360\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख)/i.test(lower);
+        const isAtmosphericBelt=/(air\s*pressure\s*belts?|pressure\s*belts?|वायुदाब\s*(?:पेटी|पट्टी|क्षेत्र))/i.test(lower);
+        const isPhotosynthesis=/(photosynthesis|prakash\\s*sans?le?shan|प्रकाश.?संश्लेषण)/i.test(lower);
+        const isConstitutionSchedules=/(constitution|samvidhan|संविधान).*(schedule|anusuchi|अनुसूची)|(schedule|anusuchi|अनुसूची).*(constitution|samvidhan|संविधान)/i.test(lower);
         const isBanner=/(banner|cover|header|thumbnail|youtube|poster|landscape|बैनर|पोस्टर|थंबनेल)/i.test(lower);
         const isChart=/(chart paper|chart|syllabus|notes|study sheet|revision sheet|mind map|चार्ट|चार्ट पेपर|सिलेबस|नोट्स|माइंड मैप)/i.test(lower);
         const isSticky=/(sticky notes?|flash ?cards?|revision cards?|स्टिकी नोट|फ्लैश कार्ड|रिवीजन कार्ड)/i.test(lower);
@@ -361,11 +361,11 @@ export default async function handler(req, res) {
         const path="ai_fast_solution/"+user.uid+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
         const userMessage={sender:"user",text:(isEdit?"Edit image: ":"Generate image: ")+prompt,...(isEdit?{imageUrl:inputImage}:{}),timestamp};
         const visualNote=isPhotosynthesis
-          ?"\\n\\n**प्रकाश-संश्लेषण:** पौधा जड़ों से जल लेता है; पत्तियाँ वायु से CO₂ ग्रहण करती हैं। क्लोरोफिल सूर्य के प्रकाश की सहायता से जल और CO₂ से ग्लूकोज़ बनाता है तथा ऑक्सीजन बाहर छोड़ता है।"
+          ?"\n\n**प्रकाश-संश्लेषण:** पौधा जड़ों से जल लेता है; पत्तियाँ वायु से CO₂ ग्रहण करती हैं। क्लोरोफिल सूर्य के प्रकाश की सहायता से जल और CO₂ से ग्लूकोज़ बनाता है तथा ऑक्सीजन बाहर छोड़ता है।"
           :isAtmosphericBelt
-          ?"\\n\\n**वायुदाब पेटियाँ:** भूमध्यरेखीय निम्न दाब, उपोष्ण उच्च दाब (लगभग 30°), उपध्रुवीय निम्न दाब (लगभग 60°) और ध्रुवीय उच्च दाब पेटियाँ—दोनों गोलार्धों में।"
+          ?"\n\n**वायुदाब पेटियाँ:** भूमध्यरेखीय निम्न दाब, उपोष्ण उच्च दाब (लगभग 30°), उपध्रुवीय निम्न दाब (लगभग 60°) और ध्रुवीय उच्च दाब पेटियाँ—दोनों गोलार्धों में।"
           :isConstitutionSchedules
-          ?"\\n\\n**ध्यान दें:** भारतीय संविधान में 12 अनुसूचियाँ हैं। चित्र में 1–12 के लिए अलग कार्ड हैं; सटीक विषय-विवरण को image model के बनाए अक्षरों पर निर्भर न रखें।"
+          ?"\n\n**ध्यान दें:** भारतीय संविधान में 12 अनुसूचियाँ हैं। चित्र में 1–12 के लिए अलग कार्ड हैं; सटीक विषय-विवरण को image model के बनाए अक्षरों पर निर्भर न रखें।"
           :"";
         const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:(isEdit?"Your edited image is ready.":(is360?"Your interactive 360° panorama is ready.":"Your generated image is ready."))+visualNote,imageUrl,...(is360?{is360:true}:{}),timestamp};
         try{await dbSet(path+"/"+messageId,userMessage);await dbSet(path+"/ai_"+messageId,aiMessage);}catch(saveError){console.error("Generated image Firebase save failed:",saveError&&saveError.message);throw new Error("Image ban gayi, lekin chat mein save nahi ho payi. Firebase database/storage limit ya write permission check karein.");}
