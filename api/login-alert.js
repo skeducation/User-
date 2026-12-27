@@ -365,7 +365,7 @@ export default async function handler(req, res) {
           :isAtmosphericBelt
           ?"\n\n**वायुदाब पेटियाँ:** भूमध्यरेखीय निम्न दाब, उपोष्ण उच्च दाब (लगभग 30°), उपध्रुवीय निम्न दाब (लगभग 60°) और ध्रुवीय उच्च दाब पेटियाँ—दोनों गोलार्धों में।"
           :isConstitutionSchedules
-          ?"\n\n**ध्यान दें:** भारतीय संविधान में 12 अनुसूचियाँ हैं। चित्र में 1–12 के लिए अलग कार्ड हैं; सटीक विषय-विवरण को image model के बनाए अक्षरों पर निर्भर न रखें।"
+          ?"\n\n**भारतीय संविधान की 12 अनुसूचियाँ:** 1—राज्यों/केंद्रशासित प्रदेशों का विवरण; 2—संवैधानिक पदाधिकारियों के वेतन-भत्ते; 3—शपथ/प्रतिज्ञान के प्रारूप; 4—राज्यसभा में सीटों का आवंटन; 5—अनुसूचित क्षेत्रों व जनजातियों का प्रशासन; 6—पूर्वोत्तर के जनजातीय क्षेत्रों का प्रशासन; 7—संघ, राज्य व समवर्ती सूचियाँ; 8—मान्यता प्राप्त भाषाएँ; 9—कुछ अधिनियमों/विनियमों का संरक्षण; 10—दल-बदल विरोधी प्रावधान; 11—पंचायतों के कार्य; 12—नगरपालिकाओं के कार्य। चित्र में 1–12 के कार्ड हैं; अक्षरों की शुद्धता के लिए यह लिखित सूची देखें."
           :"";
         const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:(isEdit?"Your edited image is ready.":(is360?"Your interactive 360° panorama is ready.":"Your generated image is ready."))+visualNote,imageUrl,...(is360?{is360:true}:{}),timestamp};
         try{await dbSet(path+"/"+messageId,userMessage);await dbSet(path+"/ai_"+messageId,aiMessage);}catch(saveError){console.error("Generated image Firebase save failed:",saveError&&saveError.message);throw new Error("Image ban gayi, lekin chat mein save nahi ho payi. Firebase database/storage limit ya write permission check karein.");}
