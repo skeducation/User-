@@ -817,12 +817,19 @@ function render(){
     renderQueued=false;
     const seq=++renderSeq,q=search.value.trim().toLowerCase();
     const r=items.filter(x=>(x.name+" "+(x.about||"")).toLowerCase().includes(q));
-    const key=String(items.length)+"|"+q+"|"+r.map(x=>x.id).join(",");
+    // Include complete visible records in the key. Admin edits to an existing
+    // site's name/icon/order must update the card, while identical refreshes
+    // must never clear the list or disturb the user's scroll position.
+    const key=q+"|"+JSON.stringify(r);
     if(key===lastRenderKey)return;
     lastRenderKey=key;
     if(!r.length){list.innerHTML=stateHtml(items.length?"Nothing found":"No Batches yet",items.length?"Try a different search.":"New Mod Batches are coming soon.");return;}
-    // Keep DOM work split across frames so a large batch list never blocks
-    // touch/scroll on Chrome Android.
+    // Keep DOM work split across frames. If Admin changes data while the user
+    // is reading lower in the list, preserve the visible card and its offset.
+    const oldCards=Array.from(list.querySelectorAll(".acard[data-id]"));
+    const viewportAnchor=oldCards.find(el=>el.getBoundingClientRect().bottom>0);
+    const anchorId=viewportAnchor&&viewportAnchor.dataset.id;
+    const anchorOffset=viewportAnchor?viewportAnchor.getBoundingClientRect().top:0;
     list.innerHTML="";
     let i=0;
     const paint=()=>{
@@ -834,6 +841,15 @@ function render(){
       template.innerHTML=html;
       list.appendChild(template.content);
       if(i<r.length)requestAnimationFrame(paint);
+      else if(anchorId){
+        requestAnimationFrame(()=>{
+          const anchor=Array.from(list.querySelectorAll(".acard[data-id]")).find(el=>el.dataset.id===anchorId);
+          if(anchor){
+            const delta=anchor.getBoundingClientRect().top-anchorOffset;
+            if(Math.abs(delta)>1)window.scrollBy(0,delta);
+          }
+        });
+      }
     };
     paint();
   });
@@ -859,10 +875,11 @@ const himRefreshApks=()=>{
   if(document.visibilityState!=="visible"||himApkRefreshBusy||!navigator.onLine)return;
   himApkRefreshBusy=true;
   HIMData.refreshApks(d=>{
-    items=d;window.__himApkRecords=d;lastRenderKey="";render();
+    items=d;window.__himApkRecords=d;render();
   }).catch(e=>console.warn("Site refresh failed:",e)).finally(()=>{himApkRefreshBusy=false;});
 };
-const himApkRefreshTimer=setInterval(himRefreshApks,5000);
+// Refresh periodically without repeatedly rebuilding unchanged cards; resume immediately when the page returns.
+const himApkRefreshTimer=setInterval(himRefreshApks,15000);
 document.addEventListener("visibilitychange",himRefreshApks);
 window.addEventListener("pageshow",himRefreshApks);
 window.addEventListener("pagehide",()=>clearInterval(himApkRefreshTimer),{once:true});
