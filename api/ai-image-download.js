@@ -112,7 +112,7 @@ export default async function handler(req, res) {
     // Prepare the image first. Do not invalidate a ticket before a failed upstream
     // fetch; Android DownloadManager can retry while the short TTL remains valid.
     const response = await sendImage(req, res, String(record.uid || ''), safeMessageId(record.messageId));
-    await dbDel(ticketPath);
+    if (res.statusCode === 200) await dbDel(ticketPath);
     return response;
   } catch (error) {
     console.error('AI image download failed:', error?.stack || error?.message || error);
