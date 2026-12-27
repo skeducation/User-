@@ -19,10 +19,10 @@ function safeMessageId(value) {
   return String(value || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 160);
 }
 
-async function sendImage(req, res, uid, messageId) {
+async function prepareImage(uid, messageId) {
   const message = await dbGet('ai_fast_solution/' + uid + '/messages/ai_' + messageId);
   const imageUrl = String(message?.imageUrl || '');
-  if (!imageUrl) return res.status(404).json({ ok: false, error: 'image_not_found' });
+  if (!imageUrl) return { status: 404, error: 'image_not_found' };
 
   let type = '';
   let bytes;
@@ -33,28 +33,24 @@ async function sendImage(req, res, uid, messageId) {
   } else {
     let parsed;
     try { parsed = new URL(imageUrl); }
-    catch { return res.status(404).json({ ok: false, error: 'image_not_found' }); }
+    catch { return { status: 404, error: 'image_not_found' }; }
     const allowedHost = host => host === 'ibb.co' || host.endsWith('.ibb.co') || host === 'imgbb.com' || host.endsWith('.imgbb.com');
-    if (parsed.protocol !== 'https:' || !allowedHost(parsed.hostname)) return res.status(403).json({ ok: false, error: 'image_host_not_allowed' });
+    if (parsed.protocol !== 'https:' || !allowedHost(parsed.hostname)) return { status: 403, error: 'image_host_not_allowed' };
     const upstream = await fetch(imageUrl, { redirect: 'follow', signal: AbortSignal.timeout(20000) });
-    if (!upstream.ok) return res.status(502).json({ ok: false, error: 'image_download_failed' });
+    if (!upstream.ok) return { status: 502, error: 'image_download_failed' };
     const finalUrl = new URL(upstream.url || imageUrl);
-    if (finalUrl.protocol !== 'https:' || !allowedHost(finalUrl.hostname)) return res.status(403).json({ ok: false, error: 'image_host_not_allowed' });
+    if (finalUrl.protocol !== 'https:' || !allowedHost(finalUrl.hostname)) return { status: 403, error: 'image_host_not_allowed' };
     type = String(upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(type)) return res.status(415).json({ ok: false, error: 'invalid_image' });
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(type)) return { status: 415, error: 'invalid_image' };
     const declaredLength = Number(upstream.headers.get('content-length') || 0);
-    if (declaredLength > 12 * 1024 * 1024) return res.status(413).json({ ok: false, error: 'image_too_large' });
+    if (declaredLength > 12 * 1024 * 1024) return { status: 413, error: 'image_too_large' };
     bytes = Buffer.from(await upstream.arrayBuffer());
   }
 
-  if (!bytes?.length) return res.status(404).json({ ok: false, error: 'image_not_found' });
-  if (bytes.length > 12 * 1024 * 1024) return res.status(413).json({ ok: false, error: 'image_too_large' });
-  const ext = type.includes('png') ? 'png' : type.includes('webp') ? 'webp' : 'jpg';
-  res.setHeader('Content-Type', type);
-  res.setHeader('Content-Length', String(bytes.length));
-  res.setHeader('Content-Disposition', 'attachment; filename="him-apps-ai-image.' + ext + '"');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  return res.status(200).send(bytes);
+  if (!bytes?.length) return { status: 404, error: 'image_not_found' };
+  if (bytes.length > 12 * 1024 * 1024) return { status: 413, error: 'image_too_large' };
+  return { type, bytes };
+
 }
 
 const downloadHits = new Map();
@@ -111,9 +107,20 @@ export default async function handler(req, res) {
     }
     // Prepare the image first. Do not invalidate a ticket before a failed upstream
     // fetch; Android DownloadManager can retry while the short TTL remains valid.
-    const response = await sendImage(req, res, String(record.uid || ''), safeMessageId(record.messageId));
-    if (res.statusCode === 200) await dbDel(ticketPath);
-    return response;
+    const prepared = await prepareImage(String(record.uid || ''), safeMessageId(record.messageId));
+    if (prepared.status) return res.status(prepared.status).json({ ok: false, error: prepared.error });
+    // Ticket cleanup happens before writing response headers/body. Never attempt
+    // to replace an already-started binary response with JSON/500 on cleanup failure.
+    try { await dbDel(ticketPath); } catch (cleanupError) {
+      console.warn('AI image ticket cleanup deferred until expiry:', cleanupError?.message || cleanupError);
+    }
+    const ext = prepared.type.includes('png') ? 'png' : prepared.type.includes('webp') ? 'webp' : 'jpg';
+    res.setHeader('Content-Type', prepared.type);
+    res.setHeader('Content-Length', String(prepared.bytes.length));
+    res.setHeader('Content-Disposition', 'attachment; filename="him-apps-ai-image.' + ext + '"');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Accept-Ranges', 'none');
+    return res.status(200).send(prepared.bytes);
   } catch (error) {
     console.error('AI image download failed:', error?.stack || error?.message || error);
     return res.status(500).json({ ok: false, error: 'image_download_failed' });
