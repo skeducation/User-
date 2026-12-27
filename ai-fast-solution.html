@@ -473,7 +473,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
  function wantsImageGeneration(text){
   const value=String(text||"").toLowerCase();
-  const imageWords=/(?:360\\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख|thumbnail|poster|banner|logo|cover photo|wallpaper|illustration|image|picture|photo|3d|chart paper|study chart|syllabus notes|sticky notes?|flash ?cards?|revision cards?|diagram|flow ?chart|mind map|infographic|चित्र|थंबनेल|पोस्टर|बैनर|लोगो|तस्वीर|फोटो|इमेज|चार्ट पेपर|चार्ट|सिलेबस नोट्स|स्टिकी नोट्स|फ्लैश कार्ड|डायग्राम|आरेख|माइंड मैप)/i.test(value);
+  const imageWords=/(?:360\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख|thumbnail|poster|banner|logo|cover photo|wallpaper|illustration|image|picture|photo|3d|chart paper|study chart|syllabus notes|sticky notes?|flash ?cards?|revision cards?|diagram|flow ?chart|mind map|infographic|चित्र|थंबनेल|पोस्टर|बैनर|लोगो|तस्वीर|फोटो|इमेज|चार्ट पेपर|चार्ट|सिलेबस नोट्स|स्टिकी नोट्स|फ्लैश कार्ड|डायग्राम|आरेख|माइंड मैप)/i.test(value);
   const createWords=/(?:bana(?:o|na| do| dena)?|banao|बना(?:ओ|ना| दो| दीजिए)?|create|generate|draw|design|make|render|तैयार करो|बनाकर दो|बनाइए|बना के|बनाके)/i.test(value);
   const editWords=/(?:edit|modify|change|replace|remove background|background hata|badal|संपादित|बदल|हटा दो|बैकग्राउंड)/i.test(value);
   return (imageWords&&createWords)||(!!pendingImageUrl&&(createWords||editWords)&&!/(?:ke baare|about|describe|समझाओ|बताओ|क्या है)/i.test(value));
