@@ -292,7 +292,7 @@ export default async function handler(req, res) {
         const width=isBanner?1536:1024;
         const height=isBanner?1024:1536;
         const designBrief=isChart
-          ?" Design as a premium school chart-paper infographic: portrait layout, clear large title, balanced topic sections, readable short labels, colourful but uncluttered hierarchy, key definitions, formulas and examples only when supplied or reliably known, small relevant educational illustrations, generous spacing, high contrast, no fake facts, no watermark."
+          ?" Design as a premium school chart-paper infographic: portrait layout, clear large title, balanced topic sections, readable short labels, colourful but uncluttered hierarchy, key definitions, formulas and examples only when supplied or reliably known, small relevant educational illustrations, generous spacing, high contrast, no fake facts."
           :isSticky
           ?" Create a coordinated set of 4-6 distinct colourful sticky-note revision cards arranged neatly on one clean page. Each card has one short heading and concise points, clear readable lettering, consistent visual system, subtle paper shadows, no clutter."
           :isDiagram
@@ -300,7 +300,8 @@ export default async function handler(req, res) {
           :isBanner
           ?" Create a polished professional wide banner/poster composition with strong visual hierarchy, crisp typography, balanced negative space, premium lighting and high-resolution detail. Keep important text away from edges."
           :" Create a polished, high-detail, professional image with strong composition, clean edges, realistic lighting, coherent details and a visually striking finish.";
-        const safePrompt="Create a high-quality, age-appropriate visual. No sexual content, nudity, graphic violence, or dangerous activity. "+designBrief+(isEdit?" Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"User request: "+prompt;
+        const watermarkBrief=" Add the exact text HIMAPPS AI as a very faint, semi-transparent background watermark, softly repeated or placed subtly behind the main composition. Use thin/light lettering, low opacity, and a muted tone; it must never be bold, prominent, distracting, or cover important text/subjects. Keep the watermark readable as HIMAPPS AI, not as foreground branding. "+(isEdit?" Preserve the original subject and composition while blending this subtle watermark into the background. ":"");
+        const safePrompt="Create a high-quality, age-appropriate visual. No sexual content, nudity, graphic violence, or dangerous activity. "+designBrief+watermarkBrief+(isEdit?" Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"User request: "+prompt;
         const form=new FormData();
         form.append("prompt",safePrompt);
         form.append("width",String(width));
