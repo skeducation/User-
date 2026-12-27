@@ -57,14 +57,28 @@ async function sendImage(req, res, uid, messageId) {
   return res.status(200).send(bytes);
 }
 
+const downloadHits = new Map();
+function allowDownloadGet(req, res) {
+  // Android DownloadManager may omit Origin/Referer and Fetch Metadata headers.
+  // The short-lived 256-bit ticket authorizes this GET request.
+  const ip = String(req.headers?.['x-vercel-forwarded-for'] || req.headers?.['x-real-ip'] || req.headers?.['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+  const now = Date.now();
+  const recent = (downloadHits.get(ip) || []).filter(time => now - time < 60000);
+  if (recent.length >= 30) return res.status(429).json({ ok: false, error: 'slow_down' });
+  recent.push(now);
+  downloadHits.set(ip, recent);
+  if (downloadHits.size > 3000) downloadHits.clear();
+  return true;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (!['POST', 'GET'].includes(req.method)) return res.status(405).json({ ok: false, error: 'method_not_allowed' });
-  if (!guard(req, res, { name: 'ai-image-download', limit: 20 })) return;
 
   try {
     if (req.method === 'POST') {
+      if (!guard(req, res, { name: 'ai-image-download', limit: 20 })) return;
       const body = readBody(req);
       const idToken = String(body.idToken || '').trim();
       const messageId = safeMessageId(body.messageId);
@@ -81,9 +95,11 @@ export default async function handler(req, res) {
       await dbSet('ai_image_download_tickets/' + ticketKey, {
         uid: user.uid, messageId, expiresAt: Date.now() + 120000
       });
-      return res.status(200).json({ ok: true, downloadUrl: '/api/ai-image-download?ticket=' + ticket });
+      const host = String(req.headers?.host || 'himapps000122.vercel.app').replace(/[^a-zA-Z0-9.:-]/g, '');
+      return res.status(200).json({ ok: true, downloadUrl: new URL('/api/ai-image-download?ticket=' + ticket, 'https://' + host).toString() });
     }
 
+    if (!allowDownloadGet(req, res)) return;
     const ticket = String(req.query?.ticket || '').trim();
     if (!/^[a-f0-9]{64}$/i.test(ticket)) return res.status(400).json({ ok: false, error: 'invalid_download_ticket' });
     const ticketKey = createHash('sha256').update(ticket).digest('hex');
@@ -93,9 +109,11 @@ export default async function handler(req, res) {
       if (record) await dbDel(ticketPath);
       return res.status(410).json({ ok: false, error: 'download_link_expired' });
     }
-    // One-time ticket: consume it before streaming the image to prevent reuse.
+    // Prepare the image first. Do not invalidate a ticket before a failed upstream
+    // fetch; Android DownloadManager can retry while the short TTL remains valid.
+    const response = await sendImage(req, res, String(record.uid || ''), safeMessageId(record.messageId));
     await dbDel(ticketPath);
-    return await sendImage(req, res, String(record.uid || ''), safeMessageId(record.messageId));
+    return response;
   } catch (error) {
     console.error('AI image download failed:', error?.stack || error?.message || error);
     return res.status(500).json({ ok: false, error: 'image_download_failed' });
