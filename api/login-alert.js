@@ -328,7 +328,7 @@ export default async function handler(req, res) {
           form.append("width",String(width));
           form.append("height",String(height));
           if(isEdit){
-            const match=inputImage.match(/^data:image\\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
+            const match=inputImage.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
             const bytes=Buffer.from(match[2],"base64");
             const inputMime="image/"+match[1].toLowerCase();
             form.append("input_image_0",new Blob([bytes],{type:inputMime}),"reference."+match[1].toLowerCase());
