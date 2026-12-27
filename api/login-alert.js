@@ -285,7 +285,7 @@ export default async function handler(req, res) {
         if(!await allowUserAiRequest(user.uid))return res.status(429).json({ok:false,error:"rate_limited",retryAfter:60});
         const model="@cf/black-forest-labs/flux-2-klein-4b";
         const lower=prompt.toLowerCase();
-        const is360=/(360\\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख)/i.test(lower);
+        const is360=/(360\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख)/i.test(lower);
         const isBanner=/(banner|cover|header|thumbnail|youtube|poster|landscape|बैनर|पोस्टर|थंबनेल)/i.test(lower);
         const isChart=/(chart paper|chart|syllabus|notes|study sheet|revision sheet|mind map|चार्ट|चार्ट पेपर|सिलेबस|नोट्स|माइंड मैप)/i.test(lower);
         const isSticky=/(sticky notes?|flash ?cards?|revision cards?|स्टिकी नोट|फ्लैश कार्ड|रिवीजन कार्ड)/i.test(lower);
