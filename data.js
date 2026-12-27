@@ -4,8 +4,8 @@
    with stale-while-revalidate so repeat visits can paint quickly while fresh data is checked. */
 (function () {
   function dbUrl() { try { return String(firebaseConfig.databaseURL || "").replace(/\/$/, ""); } catch (e) { return ""; } }
-  var VER = "5"; // invalidate cached parent-site order data
-  var TTL = { banners: 60 * 1e3, zoneContent: 20 * 1e3, apks: 20 * 1e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
+  var VER = "6"; // invalidate cached parent-site order data
+  var TTL = { banners: 60 * 1e3, zoneContent: 20 * 1e3, apks: 5 * 1e3, joinPopup: 10 * 60e3, testMeta: 5 * 60e3, testSeries: 5 * 60e3 };
   var inflight = {};
   var sigCache = {};
   var socialLinksFlight = null;
