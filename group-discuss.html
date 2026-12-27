@@ -8,8 +8,10 @@
 <link rel="icon" href="icons/him-app-icon.webp">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ai-format.css">
 <script src="/api/config"></script>
 <script src="him.js?v=20261218-imgbb-fallback"></script>
+<script src="ai-format.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
@@ -97,7 +99,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    const avatar=avatarUrl?'<img src="'+escText(avatarUrl)+'" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0">':'<span style="width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface2);font-weight:800;flex-shrink:0">'+escText([...senderName.trim()][0]||"U")+'</span>';
    const photo=m.photo_url?'<img class="group-photo" loading="lazy" decoding="async" src="'+escText(cleanUrl(m.photo_url))+'" alt="Photo">':"";
    const link=m.link_url?'<a href="'+escText(cleanUrl(m.link_url))+'" target="_blank" rel="noopener noreferrer" style="display:block;color:#1685ff;text-decoration:underline;margin-top:5px">Open link</a>':"";
-   return '<div class="bubble '+(tag?"":"me")+'" data-key="'+escText(key)+'"><div style="display:flex;align-items:center;gap:7px"><div>'+avatar+'</div><b style="font-size:11px">'+escText(senderName)+'</b></div>'+(tag?'<span class="group-tag">♥ '+escText(tag)+'</span>':"")+(m.reply_to?'<div style="margin-top:6px;padding:6px 8px;border-left:3px solid var(--brand1);border-radius:7px;background:var(--surface2);font-size:11px"><b>↩ Reply</b><div style="opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escText(m.reply_to.text||"")+'</div></div>':"")+'<div style="margin-top:4px;overflow-wrap:anywhere">'+linkify(m.text||"")+'</div>'+photo+link+'<small>'+escText(new Date(m.timestamp||Date.now()).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</small></div>';
+   return '<div class="bubble '+(tag?"":"me")+'" data-key="'+escText(key)+'"><div style="display:flex;align-items:center;gap:7px"><div>'+avatar+'</div><b style="font-size:11px">'+escText(senderName)+'</b></div>'+(tag?'<span class="group-tag">♥ '+escText(tag)+'</span>':"")+(m.reply_to?'<div style="margin-top:6px;padding:6px 8px;border-left:3px solid var(--brand1);border-radius:7px;background:var(--surface2);font-size:11px"><b>↩ Reply</b><div style="opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escText(m.reply_to.text||"")+'</div></div>':"")+'<div class="'+(m.is_ai?'him-ai-content':'')+'" style="margin-top:4px;overflow-wrap:anywhere">'+(m.is_ai&&window.HimAiFormat?window.HimAiFormat.render(m.text||''):linkify(m.text||''))+'</div>'+photo+link+'<small>'+escText(new Date(m.timestamp||Date.now()).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</small></div>';
   }).join("")||'<div class="empty">No messages yet. Start the discussion 👋</div>';
   box.innerHTML=html;
   const older=$("loadOlderGroup");if(older)older.onclick=loadOlderGroupMessages;
