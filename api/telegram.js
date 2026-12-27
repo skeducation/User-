@@ -5,6 +5,16 @@ import { pushUserAlert } from '../lib/core.js';
 import crypto from 'node:crypto';
 const pushHash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
 export default async function handler(req, res) {
+  // Allow the separate HIM APPS Admin site to request a user chat push securely.
+  const origin=String(req.headers?.origin||"");
+  const allowedOrigins=new Set([String(process.env.ADMIN_ORIGIN||"https://study-him.vercel.app").replace(/\/$/,"")]);
+  if(allowedOrigins.has(origin)){
+    res.setHeader("Access-Control-Allow-Origin",origin);
+    res.setHeader("Vary","Origin");
+    res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers","Authorization, Content-Type");
+  }
+  if(req.method==="OPTIONS")return res.status(204).end();
   // Telegram webhook: one-time /start token exchange + real channel membership check.
   if (req.method === 'POST' && req.headers?.['x-telegram-bot-api-secret-token']) {
     const expected = String(process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
