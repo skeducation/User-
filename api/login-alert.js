@@ -285,13 +285,16 @@ export default async function handler(req, res) {
         if(!await allowUserAiRequest(user.uid))return res.status(429).json({ok:false,error:"rate_limited",retryAfter:60});
         const model="@cf/black-forest-labs/flux-2-klein-4b";
         const lower=prompt.toLowerCase();
+        const is360=/(360\\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख)/i.test(lower);
         const isBanner=/(banner|cover|header|thumbnail|youtube|poster|landscape|बैनर|पोस्टर|थंबनेल)/i.test(lower);
         const isChart=/(chart paper|chart|syllabus|notes|study sheet|revision sheet|mind map|चार्ट|चार्ट पेपर|सिलेबस|नोट्स|माइंड मैप)/i.test(lower);
         const isSticky=/(sticky notes?|flash ?cards?|revision cards?|स्टिकी नोट|फ्लैश कार्ड|रिवीजन कार्ड)/i.test(lower);
         const isDiagram=/(diagram|flow ?chart|flowchart|labelled|labeled|डायग्राम|आरेख|प्रवाह चार्ट)/i.test(lower);
-        const width=isBanner?1536:1024;
-        const height=isBanner?1024:1536;
-        const designBrief=isChart
+        const width=is360?1536:(isBanner?1536:1024);
+        const height=is360?768:(isBanner?1024:1536);
+        const designBrief=is360
+          ?" Generate a seamless 360-degree spherical environment as a true equirectangular panorama in a strict 2:1 aspect ratio. The scene must wrap continuously from the left edge to the right edge, with a consistent horizon and no borders, frame, camera, labels, or flat poster layout. Compose the environment all around the viewer, not as a single front-facing photograph."
+          :isChart
           ?" Design as a premium school chart-paper infographic: portrait layout, clear large title, balanced topic sections, readable short labels, colourful but uncluttered hierarchy, key definitions, formulas and examples only when supplied or reliably known, small relevant educational illustrations, generous spacing, high contrast, no fake facts."
           :isSticky
           ?" Create a coordinated set of 4-6 distinct colourful sticky-note revision cards arranged neatly on one clean page. Each card has one short heading and concise points, clear readable lettering, consistent visual system, subtle paper shadows, no clutter."
@@ -342,7 +345,7 @@ export default async function handler(req, res) {
         const imageUrl="data:"+mime+";base64,"+b64;
         const path="ai_fast_solution/"+user.uid+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
         const userMessage={sender:"user",text:(isEdit?"Edit image: ":"Generate image: ")+prompt,...(isEdit?{imageUrl:inputImage}:{}),timestamp};
-        const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:isEdit?"Your edited image is ready.":"Your generated image is ready.",imageUrl,timestamp};
+        const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:isEdit?"Your edited image is ready.":(is360?"Your interactive 360° panorama is ready.":"Your generated image is ready."),imageUrl,...(is360?{is360:true}:{}),timestamp};
         try{await dbSet(path+"/"+messageId,userMessage);await dbSet(path+"/ai_"+messageId,aiMessage);}catch(saveError){console.error("Generated image Firebase save failed:",saveError&&saveError.message);throw new Error("Image ban gayi, lekin chat mein save nahi ho payi. Firebase database/storage limit ya write permission check karein.");}
         return res.status(200).json({ok:true,userMessage:{...userMessage,id:messageId},aiMessage:{...aiMessage,id:"ai_"+messageId}});
       }catch(error){console.error("AI image generation/edit failed:",error&&error.message);return res.status(502).json({ok:false,error:String(error&&error.message||"image_generation_failed").slice(0,220)});}
