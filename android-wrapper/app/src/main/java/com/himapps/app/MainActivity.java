@@ -225,8 +225,10 @@ public class MainActivity extends Activity {
             "function hook(){try{if(window.firebase&&firebase.auth){firebase.auth().onAuthStateChanged(async function(u){" +
             "if(u){try{window.HIMNative.onFirebaseIdToken(await u.getIdToken());}catch(e){}}});return true;}}catch(e){}return false;}" +
             "if(!hook()){var n=0,t=setInterval(function(){n++;if(hook()||n>80)clearInterval(t);},500);}" +
-            "var fix=function(){document.querySelectorAll('a[target=_blank],form[target=_blank]').forEach(function(e){e.setAttribute('target','_self');});};" +
-            "fix();new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true});" +
+            "var selector='a[target=_blank],form[target=_blank]';" +
+            "var fixNode=function(root){if(!root||root.nodeType!==1)return;if(root.matches&&root.matches(selector))root.setAttribute('target','_self');if(root.querySelectorAll)root.querySelectorAll(selector).forEach(function(e){e.setAttribute('target','_self');});};" +
+            "fixNode(document.documentElement);" +
+            "new MutationObserver(function(records){records.forEach(function(record){if(record.type==='attributes')fixNode(record.target);else record.addedNodes.forEach(fixNode);});}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['target']});" +
             "window.open=function(u){if(u)location.href=u;return window;};" +
             "" +
             "})();";
