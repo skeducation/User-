@@ -862,7 +862,8 @@ const himRefreshApks=()=>{
     items=d;window.__himApkRecords=d;lastRenderKey="";render();
   }).catch(e=>console.warn("Site refresh failed:",e)).finally(()=>{himApkRefreshBusy=false;});
 };
-const himApkRefreshTimer=setInterval(himRefreshApks,5000);
+// Refresh periodically without repeatedly rebuilding unchanged cards; resume immediately when the page returns.
+const himApkRefreshTimer=setInterval(himRefreshApks,15000);
 document.addEventListener("visibilitychange",himRefreshApks);
 window.addEventListener("pageshow",himRefreshApks);
 window.addEventListener("pagehide",()=>clearInterval(himApkRefreshTimer),{once:true});
