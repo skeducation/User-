@@ -291,24 +291,33 @@ export default async function handler(req, res) {
         const model="@cf/black-forest-labs/flux-2-klein-4b";
         const lower=prompt.toLowerCase();
         const is360=/(360\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख)/i.test(lower);
+        const isAtmosphericBelt=/(air\s*pressure\s*belts?|pressure\s*belts?|वायुदाब\s*(?:पेटी|पट्टी|क्षेत्र))/i.test(lower);
+        const isPhotosynthesis=/(photosynthesis|prakash\s*sans\w{0,6}|प्रकाश.?संश्लेषण)/i.test(lower);
+        const isConstitutionSchedules=/(constitution|samvidhan|संविधान).*(schedule|anusuchi|अनुसूची)|(schedule|anusuchi|अनुसूची).*(constitution|samvidhan|संविधान)/i.test(lower);
         const isBanner=/(banner|cover|header|thumbnail|youtube|poster|landscape|बैनर|पोस्टर|थंबनेल)/i.test(lower);
         const isChart=/(chart paper|chart|syllabus|notes|study sheet|revision sheet|mind map|चार्ट|चार्ट पेपर|सिलेबस|नोट्स|माइंड मैप)/i.test(lower);
         const isSticky=/(sticky notes?|flash ?cards?|revision cards?|स्टिकी नोट|फ्लैश कार्ड|रिवीजन कार्ड)/i.test(lower);
         const isDiagram=/(diagram|flow ?chart|flowchart|labelled|labeled|डायग्राम|आरेख|प्रवाह चार्ट)/i.test(lower);
         const width=is360?1536:(isBanner?1536:1024);
         const height=is360?768:(isBanner?1024:1536);
-        const isStudyVisual=!isEdit&&(isChart||isSticky||isDiagram);
+        const isStudyVisual=!isEdit&&(isChart||isSticky||isDiagram)&&!isConstitutionSchedules;
         const designBrief=is360
-          ?" Generate a seamless 360-degree spherical environment as a true equirectangular panorama in a strict 2:1 aspect ratio. The scene must wrap continuously from the left edge to the right edge, with a consistent horizon and no borders, frame, camera, labels, or flat poster layout. Compose the environment all around the viewer, not as a single front-facing photograph."
+          ?" Create a seamless 360-degree equirectangular environment in a strict 2:1 ratio. No poster layout or unrelated foreground object."
+          :isAtmosphericBelt
+          ?" Create an accurate geography/science educational banner about EARTH'S ATMOSPHERIC PRESSURE BELTS. Show a large planet Earth with horizontal latitude bands: equatorial low pressure, subtropical high pressure near 30° north and south, subpolar low pressure near 60° north and south, and polar high pressure near both poles. Use clouds, wind-flow visuals, latitude guides and directional arrows. This is about global air pressure zones, NOT a mechanical belt, conveyor, engine, tyre, pump, roller or machine. Do not invent extra zones."
+          :isPhotosynthesis
+          ?" Create a scientifically accurate school biology diagram of PHOTOSYNTHESIS in a green leaf and plant. Show sunlight entering the leaf, water moving from roots into the leaf, carbon dioxide entering the leaf, oxygen leaving the leaf, and glucose being produced. Use correct directional arrows and a simple plant with roots and leaves. Do not use empty placeholder boxes, abstract cycles, machines or unrelated objects. Avoid fake text."
+          :isConstitutionSchedules
+          ?" Create a premium Indian civics study-notes sheet about the TWELVE SCHEDULES OF THE CONSTITUTION OF INDIA. Use exactly twelve clearly separated numbered note cards (1 to 12), arranged in a clean readable grid, with subtle Indian tricolour accents and a constitution/book motif. Do not invent schedule titles or write pseudo-Hindi. Keep the note cards clean and uncluttered."
           :isChart
-          ?" Design a premium school chart-paper infographic background with clearly separated empty text panels, blank title area, blank labels and blank note spaces. Do not draw any letters, numbers, words, pseudo-text, symbols resembling writing, or gibberish. Leave all panels empty for accurate text to be typeset separately."
+          ?" Create a premium school chart-paper infographic that visually represents the exact subject in the user's request. Use topic-specific illustrations, logical sections and clear visual hierarchy. Never replace the requested topic with generic empty cards or unrelated imagery. Avoid pseudo-text and gibberish."
           :isSticky
-          ?" Create a coordinated set of 4-6 distinct colourful sticky-note revision cards arranged neatly on one clean page. Every note must be completely blank with no letters, numbers, pseudo-text, handwriting, symbols resembling writing, or gibberish. Leave generous empty space inside each note for accurate text to be typeset separately."
+          ?" Create a coordinated set of 4-6 colourful revision sticky-note cards about the exact topic in the user's request. Use relevant subject-specific visual cues and a clean study layout. Never fill cards with fake letters or pseudo-Hindi; do not substitute unrelated topics."
           :isDiagram
-          ?" Create a clear educational diagram background with empty labelled boxes and blank arrows only. Do not render letters, numbers, pseudo-text, or gibberish; leave all labels blank for accurate text to be typeset separately."
+          ?" Create a scientifically and logically accurate educational diagram of the exact process or system requested. Show the real components and their correct relationships with directional arrows. Do not use empty placeholder boxes, generic cycles, unrelated machinery, fake text or pseudo-writing."
           :isBanner
-          ?" Create a polished professional wide banner/poster composition with strong visual hierarchy, crisp typography, balanced negative space, premium lighting and high-resolution detail. Keep important text away from edges."
-          :" Create a polished, high-detail, professional image with strong composition, clean edges, realistic lighting, coherent details and a visually striking finish.";
+          ?" Create a polished wide educational banner that clearly depicts the exact subject requested. Use its real-world context and correct visual symbols; do not interpret scientific or geography terms as unrelated machines or products. Avoid fake text."
+          :" Create a polished, high-detail image that depicts the exact subject requested. Prioritize semantic accuracy over decoration. Never substitute an unrelated object or generic illustration.";
         const watermarkBrief=" Add the exact text HIMAPPS AI as a very faint, semi-transparent background watermark, softly repeated or placed subtly behind the main composition. Use thin/light lettering, low opacity, and a muted tone; it must never be bold, prominent, distracting, or cover important text/subjects. Keep the watermark readable as HIMAPPS AI, not as foreground branding. "+(isEdit?" Preserve the original subject and composition while blending this subtle watermark into the background. ":"");
         const safePrompt="Create a high-quality, age-appropriate visual. No sexual content, nudity, graphic violence, or dangerous activity. "+designBrief+(isStudyVisual?" IMPORTANT: absolutely no text or writing marks anywhere; all text areas must remain clean and empty. ":"")+watermarkBrief+(isEdit?" Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"User request: "+prompt;
         const form=new FormData();
@@ -351,7 +360,14 @@ export default async function handler(req, res) {
         const imageUrl="data:"+mime+";base64,"+b64;
         const path="ai_fast_solution/"+user.uid+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
         const userMessage={sender:"user",text:(isEdit?"Edit image: ":"Generate image: ")+prompt,...(isEdit?{imageUrl:inputImage}:{}),timestamp};
-        const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:isEdit?"Your edited image is ready.":(is360?"Your interactive 360° panorama is ready.":"Your generated image is ready."),imageUrl,...(is360?{is360:true}:{}),timestamp};
+        const visualNote=isPhotosynthesis
+          ?"\n\n**प्रकाश-संश्लेषण:** पौधा जड़ों से जल लेता है; पत्तियाँ वायु से CO₂ ग्रहण करती हैं। क्लोरोफिल सूर्य के प्रकाश की सहायता से जल और CO₂ से ग्लूकोज़ बनाता है तथा ऑक्सीजन बाहर छोड़ता है।"
+          :isAtmosphericBelt
+          ?"\n\n**वायुदाब पेटियाँ:** भूमध्यरेखीय निम्न दाब, उपोष्ण उच्च दाब (लगभग 30°), उपध्रुवीय निम्न दाब (लगभग 60°) और ध्रुवीय उच्च दाब पेटियाँ—दोनों गोलार्धों में।"
+          :isConstitutionSchedules
+          ?"\n\n**भारतीय संविधान की 12 अनुसूचियाँ:** 1—राज्यों/केंद्रशासित प्रदेशों का विवरण; 2—संवैधानिक पदाधिकारियों के वेतन-भत्ते; 3—शपथ/प्रतिज्ञान के प्रारूप; 4—राज्यसभा में सीटों का आवंटन; 5—अनुसूचित क्षेत्रों व जनजातियों का प्रशासन; 6—पूर्वोत्तर के जनजातीय क्षेत्रों का प्रशासन; 7—संघ, राज्य व समवर्ती सूचियाँ; 8—मान्यता प्राप्त भाषाएँ; 9—कुछ अधिनियमों/विनियमों का संरक्षण; 10—दल-बदल विरोधी प्रावधान; 11—पंचायतों के कार्य; 12—नगरपालिकाओं के कार्य। चित्र में 1–12 के कार्ड हैं; अक्षरों की शुद्धता के लिए यह लिखित सूची देखें."
+          :"";
+        const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:(isEdit?"Your edited image is ready.":(is360?"Your interactive 360° panorama is ready.":"Your generated image is ready."))+visualNote,imageUrl,...(is360?{is360:true}:{}),timestamp};
         try{await dbSet(path+"/"+messageId,userMessage);await dbSet(path+"/ai_"+messageId,aiMessage);}catch(saveError){console.error("Generated image Firebase save failed:",saveError&&saveError.message);throw new Error("Image ban gayi, lekin chat mein save nahi ho payi. Firebase database/storage limit ya write permission check karein.");}
         await pushUserAlert(user.uid,"HIM APPS AI","Aapki image taiyar hai. Dekhne ke liye tap karein.","ai","/ai-fast-solution.html");
         return res.status(200).json({ok:true,userMessage:{...userMessage,id:messageId},aiMessage:{...aiMessage,id:"ai_"+messageId}});
