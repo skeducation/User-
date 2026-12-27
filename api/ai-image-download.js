@@ -100,25 +100,32 @@ export default async function handler(req, res) {
     }
 
     if (!allowDownloadGet(req, res)) return;
-    const ticket = String(req.query?.ticket || '').trim();
+    const requestUrl = new URL(String(req.url || '/'), 'https://' + String(req.headers?.host || 'himapps000122.vercel.app'));
+    const ticket = String(req.query?.ticket || requestUrl.searchParams.get('ticket') || '').trim();
+    console.info('AI image download GET received:', JSON.stringify({ host: requestUrl.host, hasTicket: !!ticket, requestId: String(req.headers?.['x-vercel-id'] || '') }));
     if (!/^[a-f0-9]{64}$/i.test(ticket)) return res.status(400).json({ ok: false, error: 'invalid_download_ticket' });
     const ticketKey = createHash('sha256').update(ticket).digest('hex');
     const ticketPath = 'ai_image_download_tickets/' + ticketKey;
     const record = await dbGet(ticketPath);
     if (!record || Number(record.expiresAt || 0) < Date.now()) {
+      console.warn('AI image download ticket missing or expired:', JSON.stringify({ found: !!record }));
       if (record) await dbDel(ticketPath);
       return res.status(410).json({ ok: false, error: 'download_link_expired' });
     }
     // Prepare the image first. Do not invalidate a ticket before a failed upstream
     // fetch; Android DownloadManager can retry while the short TTL remains valid.
     const prepared = await prepareImage(String(record.uid || ''), safeMessageId(record.messageId));
-    if (prepared.status) return res.status(prepared.status).json({ ok: false, error: prepared.error });
+    if (prepared.status) {
+      console.error('AI image download image preparation failed:', JSON.stringify({ status: prepared.status, error: prepared.error }));
+      return res.status(prepared.status).json({ ok: false, error: prepared.error });
+    }
     // Ticket cleanup happens before writing response headers/body. Never attempt
     // to replace an already-started binary response with JSON/500 on cleanup failure.
     try { await dbDel(ticketPath); } catch (cleanupError) {
       console.warn('AI image ticket cleanup deferred until expiry:', cleanupError?.message || cleanupError);
     }
     const ext = prepared.type.includes('png') ? 'png' : prepared.type.includes('webp') ? 'webp' : 'jpg';
+    console.info('AI image download sending bytes:', JSON.stringify({ mime: prepared.type, bytes: prepared.bytes.length }));
     res.setHeader('Content-Type', prepared.type);
     res.setHeader('Content-Length', String(prepared.bytes.length));
     res.setHeader('Content-Disposition', 'attachment; filename="him-apps-ai-image.' + ext + '"');
