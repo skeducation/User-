@@ -69,7 +69,8 @@ async function generateAiReply(user, body) {
   const room=body.room==="group"?"group":(body.room==="fast"?"fast":"private");
   const messageId=String(body.messageId||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,160);
   if(!messageId)return{ok:false,error:"bad_message"};
-  const path=room==="group"?"group_discuss/messages":(room==="fast"?"ai_fast_solution/"+user.uid+"/messages":"chats/"+user.uid+"/messages");
+  const conversationId=room==="fast"?String(body.conversationId||"legacy").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100):"";
+  const path=room==="group"?"group_discuss/messages":(room==="fast"?(conversationId==="legacy"?"ai_fast_solution/"+user.uid+"/messages":"ai_fast_solution/"+user.uid+"/conversations/"+conversationId+"/messages"):"chats/"+user.uid+"/messages");
   const source=await dbGet(path+"/"+messageId);
   if(!source||(room==="group"?source.uid!==user.uid:source.sender!=="user"))return{ok:false,error:"message_not_owned"};
   const replyKey="ai_"+messageId;
@@ -253,11 +254,27 @@ export default async function handler(req, res) {
     const name = String(account.name || user.email || 'User').slice(0, 60);
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     const type = String(b.type || 'login');
+    if (type === "ai-fast-conversations") {
+      const root="ai_fast_solution/"+user.uid,stored=await dbGet(root+"/conversations")||{},legacy=await dbGet(root+"/messages")||{};
+      const conversations=Object.entries(stored).map(([id,v])=>({id,title:String(v?.title||"New chat"),createdAt:v?.createdAt||"",updatedAt:v?.updatedAt||v?.createdAt||"",messageCount:Number(v?.messageCount||0)}));
+      if(Object.keys(legacy).length)conversations.push({id:"legacy",title:"Previous chat",createdAt:"",updatedAt:"",messageCount:Object.keys(legacy).length});
+      conversations.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+      let current=String(await dbGet(root+"/currentConversationId")||"");
+      if(!current||!conversations.some(x=>x.id===current))current=conversations[0]?.id||"";
+      if(!current){const id=Date.now()+"_"+randomBytes(4).toString("hex"),now=new Date().toISOString();await dbSet(root+"/conversations/"+id,{title:"New chat",createdAt:now,updatedAt:now,messageCount:0});await dbSet(root+"/currentConversationId",id);current=id;conversations.unshift({id,title:"New chat",createdAt:now,updatedAt:now,messageCount:0});}
+      return res.status(200).json({ok:true,conversations,currentConversationId:current});
+    }
+    if (type === "ai-fast-new-chat") {
+      const root="ai_fast_solution/"+user.uid,id=Date.now()+"_"+randomBytes(4).toString("hex"),now=new Date().toISOString();
+      await dbSet(root+"/conversations/"+id,{title:"New chat",createdAt:now,updatedAt:now,messageCount:0});await dbSet(root+"/currentConversationId",id);
+      return res.status(200).json({ok:true,conversationId:id});
+    }
     if (type === "ai-fast-delete") {
       try {
         const messageId=String(b.messageId||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,160);
         if(!messageId)return res.status(400).json({ok:false,error:"bad_message_id"});
-        const path="ai_fast_solution/"+user.uid+"/messages";
+        const conversationId=String(b.conversationId||"legacy").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100);
+        const path=conversationId==="legacy"?"ai_fast_solution/"+user.uid+"/messages":"ai_fast_solution/"+user.uid+"/conversations/"+conversationId+"/messages";
         const existing=await dbGet(path+"/"+messageId);
         if(!existing)return res.status(404).json({ok:false,error:"message_not_found"});
         if(existing.sender!=="user"&&existing.sender!=="ai")return res.status(403).json({ok:false,error:"message_not_owned"});
@@ -279,7 +296,8 @@ export default async function handler(req, res) {
     }
     if (type === "ai-fast-clear") {
       try {
-        const path="ai_fast_solution/"+user.uid+"/messages";
+        const conversationId=String(b.conversationId||"legacy").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100);
+        const path=conversationId==="legacy"?"ai_fast_solution/"+user.uid+"/messages":"ai_fast_solution/"+user.uid+"/conversations/"+conversationId+"/messages";
         await dbDel(path);
         const remaining=await dbGet(path);
         if(remaining!==null&&remaining!==undefined)
@@ -292,40 +310,29 @@ export default async function handler(req, res) {
     }
     if (type === "ai-fast-history") {
       try {
-        // Push-style message IDs begin with a millisecond timestamp. Query by
-        // Firebase's built-in key ordering so history does not depend on a
-        // separately deployed .indexOn rule.
-        const before = String(b.before || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 160);
-        const query = 'orderBy="$key"&limitToLast=51' +
-          (before ? "&endAt=" + encodeURIComponent(JSON.stringify(before)) : "");
-        const fetched = await dbGet("ai_fast_solution/" + user.uid + "/messages", query) || {};
-        const entries = Object.entries(fetched).sort((x, y) => x[0].localeCompare(y[0]));
-        const hasMore = entries.length > 50;
-        let page = entries.slice(-50);
-        if (before) page = page.filter(([id]) => id < before);
-        const messages = Object.fromEntries(page);
-        return res.status(200).json({
-          ok: true,
-          messages,
-          hasMore: before ? hasMore || entries.length >= 50 : hasMore
-        });
-      } catch (error) {
-        console.error("AI Fast Solution history failed:", error && error.message);
-        return res.status(502).json({ ok: false, error: "history_unavailable" });
-      }
+        const conversationId=String(b.conversationId||"legacy").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100);
+        const path=conversationId==="legacy"?"ai_fast_solution/"+user.uid+"/messages":"ai_fast_solution/"+user.uid+"/conversations/"+conversationId+"/messages";
+        const fetched=await dbGet(path)||{};
+        const entries=Object.entries(fetched).filter(([,m])=>m&&typeof m==="object").sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
+        return res.status(200).json({ok:true,messages:Object.fromEntries(entries.slice(-100)),hasMore:entries.length>100,conversationId});
+      } catch(error) {console.error("AI Fast Solution history failed:",error&&error.message);return res.status(502).json({ok:false,error:"history_unavailable"});}
     }
     if (type === "ai-fast") {
       const message = String(b.message || "").trim().slice(0, 2000);
       if (!message && !String(b.imageUrl || "").trim()) return res.status(400).json({ ok: false, error: "empty_message" });
+      const conversationId=String(b.conversationId||"legacy").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100);
+      const path=conversationId==="legacy"?"ai_fast_solution/"+user.uid+"/messages":"ai_fast_solution/"+user.uid+"/conversations/"+conversationId+"/messages";
+      const currentMessages=await dbGet(path)||{};
+      if(Object.keys(currentMessages).length>=100)return res.status(409).json({ok:false,error:"page_full",continueInNewChat:true});
       let messageId = "";
       try {
         messageId = Date.now() + "_" + randomBytes(5).toString("hex");
-        const path = "ai_fast_solution/" + user.uid + "/messages";
         const imageUrl=String(b.imageUrl||"").trim();
         if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>850000)return res.status(413).json({ok:false,error:"image_too_large"});}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){return res.status(400).json({ok:false,error:"invalid_image_url"});}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))return res.status(400).json({ok:false,error:"invalid_image_url"});}}
         const userMessage = { sender: "user", text: message, ...(imageUrl?{imageUrl}:{}), timestamp: new Date().toISOString() };
         await dbSet(path + "/" + messageId, userMessage);
-        const ai = await generateAiReply(user, { room: "fast", messageId });
+        if(conversationId!=="legacy")await dbPatch("ai_fast_solution/"+user.uid+"/conversations/"+conversationId,{updatedAt:userMessage.timestamp,title:String(currentMessages.title||message).slice(0,70),messageCount:Object.keys(currentMessages).length+1});
+        const ai = await generateAiReply(user, { room: "fast", messageId, conversationId });
         const aiMessage = ai.disabled ? null : await dbGet(path + "/ai_" + messageId);
         return res.status(200).json({ ok: true, userMessage: { ...userMessage, id: messageId }, aiMessage: aiMessage ? { ...aiMessage, id: "ai_" + messageId } : null, disabled: !!ai.disabled });
       } catch (error) {
@@ -334,7 +341,7 @@ export default async function handler(req, res) {
         // message from the client. History remains independently loadable.
         console.error("AI Fast Solution generation failed after user message saved:", error && error.message);
         try {
-          const saved = await dbGet("ai_fast_solution/" + user.uid + "/messages/" + messageId);
+          const saved = await dbGet(path + "/" + messageId);
           if (saved) {
             return res.status(200).json({
               ok: true,
@@ -446,7 +453,8 @@ export default async function handler(req, res) {
         if(!b64)throw new Error("FLUX.2 Klein 9B aur 4B dono se image generate nahi hui. Aakhri error: "+(lastModelError||"unknown provider error").slice(0,180));
         if(b64.length>6500000)throw new Error("Generated image bahut badi hai. Dobara smaller prompt se try karein.");
         const imageUrl=(!isEdit&&!is360)?buildImageWithExactText(b64,mime,width,height,prompt,{isHindi:asksHindi,isAtmosphericBelt,isPhotosynthesis,isConstitutionSchedules}):("data:"+mime+";base64,"+b64);
-        const path="ai_fast_solution/"+user.uid+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
+        const conversationId=String(b.conversationId||"legacy").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100),path=conversationId==="legacy"?"ai_fast_solution/"+user.uid+"/messages":"ai_fast_solution/"+user.uid+"/conversations/"+conversationId+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
+        if(Object.keys(await dbGet(path)||{}).length>=100)throw new Error("This chat page has reached 100 messages. Continue in a new chat.");
         const userMessage={sender:"user",text:(isEdit?"Edit image: ":"Generate image: ")+prompt,...(isEdit?{imageUrl:inputImage}:{}),timestamp};
         const visualNote=isPhotosynthesis
           ?"\n\n**प्रकाश-संश्लेषण:** पौधा जड़ों से जल लेता है; पत्तियाँ वायु से CO₂ ग्रहण करती हैं। क्लोरोफिल सूर्य के प्रकाश की सहायता से जल और CO₂ से ग्लूकोज़ बनाता है तथा ऑक्सीजन बाहर छोड़ता है।"
