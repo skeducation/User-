@@ -26,7 +26,7 @@ function buildImageWithExactText(imageBase64,mime,width,height,prompt,flags){
   const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><image x="0" y="0" width="'+width+'" height="'+height+'" preserveAspectRatio="xMidYMid slice" xlink:href="data:'+mime+';base64,'+imageBase64+'"/>'+watermark+header+panel+'</svg>';
   return "data:image/svg+xml;base64,"+Buffer.from(svg,"utf8").toString("base64");
 }
-\nfunction normalizeAiText(value) {
+function normalizeAiText(value) {
   return String(value || "").toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 }
 function keywordScore(keyword, input) {
