@@ -1973,7 +1973,7 @@ html body.free-batches-neon #list.alist{
   function clean(){
     if(!document.body)return;
     for(const node of Array.from(document.body.childNodes)){
-      if(node.nodeType===3 && /^\\s*(?:\\\\n){2,}\\s*$/.test(node.nodeValue||""))node.remove();
+      if(node.nodeType===3 && /^\s*(?:\\n){2,}\s*$/.test(node.nodeValue||""))node.remove();
     }
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",clean,{once:true});else clean();
