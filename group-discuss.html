@@ -99,7 +99,15 @@ document.addEventListener("DOMContentLoaded",async function(){
  const escText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
  const cleanUrl=s=>typeof safeUrl==="function"?safeUrl(s):"";
  const urlPattern=/https?:\/\/[^\s<>"']+/gi;
- function linkify(s){return escText(s).replace(urlPattern,u=>{const clean=cleanUrl(u.replace(/[),.!?]+$/,""));return clean?'<a href="'+escText(clean)+'" target="_blank" rel="noopener noreferrer" style="color:#1685ff;text-decoration:underline;overflow-wrap:anywhere">'+u+'</a>':u})}
+ function linkify(s){
+  const raw=String(s||"");let out="",last=0,m;urlPattern.lastIndex=0;
+  while((m=urlPattern.exec(raw))){const original=m[0],url=original.replace(/[.,!?;:]+$/,""),tail=original.slice(url.length),clean=cleanUrl(url);
+   out+=escText(raw.slice(last,m.index));
+   out+=clean?'<a href="'+escText(clean)+'" target="_blank" rel="noopener noreferrer" style="color:#1685ff;text-decoration:underline;overflow-wrap:anywhere;word-break:break-all;white-space:normal">'+escText(url)+'</a>'+escText(tail):escText(original);
+   last=m.index+original.length;
+  }
+  return out+escText(raw.slice(last));
+ }
  function tagFor(id){return roleMap[id]||""}
  let olderGroupMessages={},liveGroupMessages={},hasOlderGroup=true,loadingOlderGroup=false;
  function renderData(){
