@@ -575,11 +575,9 @@ function loadApks(onUpdate){
 
 function apkCard(x,priority){
   const ic=safeUrl(x.icon)||APP_LOGO,vip=x.vipEnabled===true;
-  // A 60+ colour rotation: first pinned site purple, second green, then
-  // balanced distinct hues. Index is based on the complete pinned catalogue.
-  const pinIndex=x.pin?(window.__himPinColorMap&&window.__himPinColorMap.has(String(x.id))?window.__himPinColorMap.get(String(x.id)):0):-1;
-  const pinHue=pinIndex<0?270:(pinIndex===0?270:pinIndex===1?145:(Math.round(205+(pinIndex-2)*137.508)%360+360)%360);
-  const pinStyle=x.pin?'--him-pin-hue:'+pinHue+';':'';
+  // Use the exact colour selected by Admin; no automatic rotation.
+  const pinHex=x.pin&&/^#[0-9a-f]{6}$/i.test(String(x.pinColor||""))?String(x.pinColor):"#D8C8FA";
+  const pinStyle=x.pin?'--him-pin-color:'+pinHex+';':'';
   const chips='<div class="a-meta"><span class="a-chip">MOD</span>'+(x.hot?'<span class="a-chip hot-chip">HOT 💙</span>':'')+(x.premium?'<span class="a-chip premium-chip">PREMIUM</span>':'')+(x.size?'<span class="a-chip size-chip">'+esc(x.size)+'</span>':'')+(vip?'<span class="a-chip vip-chip">👑 VIP</span>':'')+'</div>';
   const action='<button class="a-dl'+(vip?' vip-link':'')+'" type="button" data-choose-server="'+esc(x.id)+'">OPEN</button>';
   return '<article class="acard'+(x.pin?' pinned':'')+'" data-id="'+esc(x.id)+'" style="height:70px!important;min-height:70px!important;max-height:70px!important;flex:0 0 70px!important;box-sizing:border-box!important;padding:3px!important;overflow:hidden!important;'+pinStyle+'"><div class="a-top"><div class="a-ic"><img src="'+esc(ic)+'" loading="'+(priority===true?'eager':'lazy')+'" fetchpriority="'+(priority===true?'high':'low')+'" decoding="async" alt=""></div><div class="a-content"><div class="a-info"><h3>'+esc(x.name)+'</h3>'+chips+'</div></div><div class="a-actions">'+action+'</div></div></article>';
