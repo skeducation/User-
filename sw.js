@@ -46,7 +46,7 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin || url.pathname.indexOf("/api/") === 0) return;
 
   // HTML + JS + CSS are network-first, so a new deploy is never mixed with old cached scripts
-  const isHTML = req.mode === "navigate" || /\\.html?$/.test(url.pathname) || url.pathname.endsWith("/") || url.pathname.endsWith("/manifest.json");
+  const isHTML = req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/") || url.pathname.endsWith("/manifest.json");
 
   // Maintenance and access decisions must always be checked against the server.
   if (url.pathname === "/maintenance.html" || url.pathname === "/access-choice.html") {
@@ -56,7 +56,7 @@ self.addEventListener("fetch", event => {
 
   // Main app and common sections navigate from cache immediately, then refresh
   // the HTML in the background. Live content is still loaded by Firebase / API.
-  if (url.pathname === "/apks.html" || /\\/(?:chat|private-chat|group-discuss|profile|favourites|test-series|test-play|theme)\\.html$/.test(url.pathname)) {
+  if (url.pathname === "/apks.html" || ["/chat.html","/private-chat.html","/group-discuss.html","/profile.html","/favourites.html","/test-series.html","/test-play.html","/theme.html"].includes(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match(req);
