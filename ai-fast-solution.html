@@ -440,7 +440,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   const list=Object.entries(rows).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
   box.innerHTML=list.map(([id,m])=>{
    const mine=m.sender==="user",name=mine?"You":"HIM APPS AI";
-   const safeImage=m.imageUrl&&(String(m.imageUrl).startsWith("https://")||/^data:image\/(?:png|jpeg|webp);base64,/i.test(String(m.imageUrl)));
+   const safeImage=m.imageUrl&&(String(m.imageUrl).startsWith("https://")||/^data:image\/(?:png|jpeg|webp|svg\\+xml);base64,/i.test(String(m.imageUrl)));
    const imageUrl=safeImage?(m.is360&&m.sender==="ai"?'<div class="ai-panorama-wrap"><div class="ai-panorama" data-panorama-src="'+escapeText(m.imageUrl)+'" aria-label="Interactive 360 degree panorama"></div><small class="ai-panorama-hint">↔ Drag to look around · Pinch to zoom</small></div>':'<img class="ai-attachment" src="'+escapeText(m.imageUrl)+'" alt="AI generated image" loading="lazy">')+(m.sender==="ai"&&m.reply_to?'<button type="button" class="ai-download" data-download-id="'+escapeText(String(m.reply_to))+'">⬇ Download image</button>':""):"";
    const speaker=!mine?'<button type="button" class="ai-speak-message" data-speak-id="'+escapeText(String(id))+'">🔊 Listen</button>':"";
    const remove='<button type="button" class="ai-delete-message" data-delete-id="'+escapeText(String(id))+'">🗑️ Delete</button>';
