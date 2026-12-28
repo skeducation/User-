@@ -123,7 +123,7 @@ window.askConfirm = window.askConfirm || function(title, msg) {
   return Promise.resolve(confirm(`${title}\n${msg}`));
 };
 
-window.jumpChatToBottom=function(id){const box=document.getElementById(id);if(!box)return;const go=()=>{const bubbles=box.querySelectorAll('.chat-bubble');const last=bubbles[bubbles.length-1];if(last){const br=box.getBoundingClientRect(),lr=last.getBoundingClientRect();box.scrollTo({top:Math.max(0,box.scrollTop+lr.bottom-br.bottom+18),behavior:'smooth'});}else box.scrollTo({top:box.scrollHeight,behavior:'smooth'});};go();requestAnimationFrame(go);};
+window.jumpChatToBottom=function(id){const box=document.getElementById(id);if(!box)return;const go=()=>{const bubbles=box.querySelectorAll('.chat-bubble');const last=bubbles[bubbles.length-1];if(last){const br=box.getBoundingClientRect(),lr=last.getBoundingClientRect(),compose=box.parentElement&&box.parentElement.querySelector('.chat-compose'),edge=compose?Math.min(br.bottom,compose.getBoundingClientRect().top):br.bottom;box.scrollTo({top:Math.max(0,box.scrollTop+lr.bottom-edge+12),behavior:'smooth'});}else box.scrollTo({top:box.scrollHeight,behavior:'smooth'});};go();requestAnimationFrame(go);};
 document.addEventListener("DOMContentLoaded", async function() {
 
 if(typeof requireApp === "function" && !requireApp()) return;
