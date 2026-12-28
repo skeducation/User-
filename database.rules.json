@@ -130,6 +130,13 @@
         "lastSeen"
       ]
     },
+    "ai_fast_solution": {
+      "$uid": {
+        "messages": {
+          ".indexOn": ["timestamp"]
+        }
+      }
+    },
     "chats": {
       ".read": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
       ".write": "auth != null && auth.token.admin === true && auth.token.sid != null && root.child('admin_sessions').child(auth.token.sid).child('ok').val() === true && root.child('admin_sessions').child(auth.token.sid).child('expiresAt').val() > now",
