@@ -2006,3 +2006,65 @@ html body.free-batches-neon #list.alist>article.acard .a-actions .a-dl{
  html body.free-batches-neon #list.alist>article.acard .a-actions .a-dl{width:88px!important;min-width:88px!important;max-width:88px!important;height:42px!important;min-height:42px!important;max-height:42px!important;font-size:11px!important}
 }
 </style>
+
+<style id="him-open-premium-button-v5">
+/* Premium, roomy OPEN control: keep the hazard mark fully inside the button. */
+html body.free-batches-neon #list.alist>article.acard>.a-top{
+  grid-template-columns:64px minmax(0,1fr) 120px!important;
+  align-items:center!important;
+}
+html body.free-batches-neon #list.alist>article.acard .a-actions{
+  grid-column:3!important;grid-row:1!important;
+  width:120px!important;min-width:120px!important;max-width:120px!important;
+  height:100%!important;min-height:60px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  align-self:center!important;margin:0!important;padding:0!important;
+  overflow:visible!important;transform:none!important;
+}
+html body.free-batches-neon #list.alist>article.acard .a-actions .a-dl{
+  position:relative!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:8px!important;
+  width:112px!important;min-width:112px!important;max-width:112px!important;
+  height:54px!important;min-height:54px!important;max-height:54px!important;
+  margin:0!important;padding:0 10px!important;box-sizing:border-box!important;
+  border-radius:18px!important;
+  border:1px solid rgba(255,255,255,.72)!important;
+  background:linear-gradient(135deg,#172b68 0%,#4b35c8 52%,#087ed2 100%)!important;
+  color:#fff!important;
+  box-shadow:0 7px 18px rgba(48,62,170,.28),inset 0 1px 0 rgba(255,255,255,.35)!important;
+  font-size:0!important;line-height:1!important;font-weight:950!important;
+  letter-spacing:.4px!important;white-space:nowrap!important;
+  overflow:visible!important;transform:none!important;
+}
+html body.free-batches-neon #list.alist>article.acard .a-actions .a-dl::before{
+  content:"☣️"!important;display:inline-block!important;
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important;
+  font-size:21px!important;line-height:1!important;
+  flex:0 0 auto!important;opacity:1!important;
+}
+html body.free-batches-neon #list.alist>article.acard .a-actions .a-dl::after{
+  content:"OPEN"!important;display:inline-block!important;
+  color:#fff!important;font-size:15px!important;line-height:1!important;
+  font-weight:950!important;letter-spacing:.45px!important;
+  flex:0 0 auto!important;
+}
+html body.free-batches-neon #list.alist>article.acard .a-actions .a-dl:active{
+  transform:scale(.96)!important;
+  box-shadow:0 3px 9px rgba(48,62,170,.25),inset 0 1px 0 rgba(255,255,255,.3)!important;
+}
+@media(max-width:390px){
+  html body.free-batches-neon #list.alist>article.acard>.a-top{
+    grid-template-columns:58px minmax(0,1fr) 108px!important;gap:5px!important;
+  }
+  html body.free-batches-neon #list.alist>article.acard .a-actions{
+    width:108px!important;min-width:108px!important;max-width:108px!important;
+  }
+  html body.free-batches-neon #list.alist>article.acard .a-actions .a-dl{
+    width:104px!important;min-width:104px!important;max-width:104px!important;
+    height:50px!important;min-height:50px!important;max-height:50px!important;
+  }
+  html body.free-batches-neon #list.alist>article.acard .a-actions .a-dl::before{font-size:19px!important}
+  html body.free-batches-neon #list.alist>article.acard .a-actions .a-dl::after{font-size:14px!important}
+}
+</style>
