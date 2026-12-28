@@ -1075,10 +1075,10 @@ document.addEventListener("DOMContentLoaded",function(){
   let reminderVersion=0,dismissedVersion=null,progressRequestSeq=0;
   const byId=id=>document.getElementById(id);
   const bypassKey="him_community_admin_session";
-  const dismissedStorageKey=version=>{
-    const uid=(window.firebase&&firebase.auth&&firebase.auth().currentUser&&firebase.auth().currentUser.uid)||"guest";
-    return "him_community_dismissed_"+uid+"_v"+version;
-  };
+  // Reminder versions are unique per Admin send (server timestamp).
+  // Keep the local fallback independent of Firebase auth startup timing so
+  // WebView reloads cannot read a different key than the one written on confirm.
+  const dismissedStorageKey=version=>"him_community_dismissed_v"+version;
   const wasDismissed=version=>{
     try{return localStorage.getItem(dismissedStorageKey(version))==="1"||sessionStorage.getItem("him_community_dismissed_v"+version)==="1";}catch(_){return false;}
   };
@@ -1362,7 +1362,11 @@ document.addEventListener("DOMContentLoaded",function(){
   // Resolve Firebase auth once and share that exact token between the
   // reminder check and social-links request. Previously HIMData.socialLinks()
   // called himToken() independently, creating duplicate auth work at startup.
-  Promise.resolve().then(()=>window.himToken?window.himToken():"").then(async tok=>{
+  const tokenWithTimeout=Promise.race([
+    Promise.resolve().then(()=>window.himToken?window.himToken():""),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error("community_auth_timeout")),6500))
+  ]);
+  tokenWithTimeout.then(async tok=>{
     communityAuthToken=tok||"";
     if(!communityAuthToken)throw new Error("login_required");
     const authHeaders={Authorization:"Bearer "+communityAuthToken};
