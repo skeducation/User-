@@ -796,7 +796,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // deploy. Refresh it once and retry FCM token creation before showing an error.
       for(let attempt=0;attempt<2&&!token;attempt++){
         try{
-          reg=await navigator.serviceWorker.register("/sw.js?v=33",{scope:"/",updateViaCache:"none"});
+          reg=await navigator.serviceWorker.register("/sw.js?v=34",{scope:"/",updateViaCache:"none"});
           await reg.update().catch(()=>{});
           await navigator.serviceWorker.ready;
           messaging=firebase.messaging();
@@ -909,6 +909,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   window.himPushBoot=boot;
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(()=>{try{boot()}catch(e){}},300)},{passive:true});
+  window.addEventListener("focus",()=>setTimeout(()=>{try{boot()}catch(e){}},350),{passive:true});
+  window.addEventListener("online",()=>setTimeout(()=>{try{boot()}catch(e){}},350),{passive:true});
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
 
