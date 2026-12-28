@@ -82,7 +82,7 @@ body .app>.topbar{flex:0 0 auto}
 <div id="toast"></div>
 <script>
  window.jumpToChatComposer=function(id){const input=document.getElementById(id);if(!input)return;input.scrollIntoView({behavior:"smooth",block:"center"});try{input.focus({preventScroll:true})}catch(e){input.focus()} };
-window.jumpChatToBottom=function(id){const box=document.getElementById(id);if(!box)return;const go=()=>{const bubbles=box.querySelectorAll('.bubble');const last=bubbles[bubbles.length-1];if(last){const br=box.getBoundingClientRect(),lr=last.getBoundingClientRect();box.scrollTo({top:Math.max(0,box.scrollTop+lr.bottom-br.bottom+18),behavior:'smooth'});}else box.scrollTo({top:box.scrollHeight,behavior:'smooth'});};go();requestAnimationFrame(go);};
+window.jumpChatToBottom=function(id){const box=document.getElementById(id);if(!box)return;const go=()=>{const bubbles=box.querySelectorAll('.bubble');const last=bubbles[bubbles.length-1];if(last){const br=box.getBoundingClientRect(),lr=last.getBoundingClientRect(),compose=box.parentElement&&box.parentElement.querySelector('.chat-compose'),edge=compose?Math.min(br.bottom,compose.getBoundingClientRect().top):br.bottom;box.scrollTo({top:Math.max(0,box.scrollTop+lr.bottom-edge+12),behavior:'smooth'});}else box.scrollTo({top:box.scrollHeight,behavior:'smooth'});};go();requestAnimationFrame(go);};
 document.addEventListener("DOMContentLoaded",async function(){
  if(typeof requireApp==="function"&&!requireApp())return;
  try{await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,12000))]);}catch(e){}
