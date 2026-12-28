@@ -82,7 +82,7 @@ body .app>.topbar{flex:0 0 auto}
 <div id="toast"></div>
 <script>
  window.jumpToChatComposer=function(id){const input=document.getElementById(id);if(!input)return;input.scrollIntoView({behavior:"smooth",block:"center"});try{input.focus({preventScroll:true})}catch(e){input.focus()} };
-window.jumpChatToBottom=function(id){const box=document.getElementById(id);if(!box)return;const go=()=>box.scrollTo({top:box.scrollHeight,behavior:"smooth"});go();requestAnimationFrame(go);};
+window.jumpChatToBottom=function(id){const box=document.getElementById(id);if(!box)return;const go=()=>{const bubbles=box.querySelectorAll('.bubble');const last=bubbles[bubbles.length-1];if(last){const br=box.getBoundingClientRect(),lr=last.getBoundingClientRect();box.scrollTo({top:Math.max(0,box.scrollTop+lr.bottom-br.bottom+18),behavior:'smooth'});}else box.scrollTo({top:box.scrollHeight,behavior:'smooth'});};go();requestAnimationFrame(go);};
 document.addEventListener("DOMContentLoaded",async function(){
  if(typeof requireApp==="function"&&!requireApp())return;
  try{await Promise.race([window.himAuthReady||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,12000))]);}catch(e){}
@@ -103,16 +103,16 @@ document.addEventListener("DOMContentLoaded",async function(){
  function tagFor(id){return roleMap[id]||""}
  let olderGroupMessages={},liveGroupMessages={},hasOlderGroup=true,loadingOlderGroup=false;
  function renderData(){
-  hydrateVisibleProfiles();
+  // The message payload already contains sender_name; do not fan out up to 100 profile reads.
   const box=$("groupMessages"),firstRender=!box.dataset.chatRendered,wasAtBottom=firstRender||box.scrollHeight-box.scrollTop-box.clientHeight<180;
   box.dataset.chatRendered="1";
   const merged=Object.assign({},olderGroupMessages,liveGroupMessages);
   const rows=Object.entries(merged).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
   let html=rows.length>=100&&hasOlderGroup?'<button type="button" id="loadOlderGroup" class="mini secondary" style="display:block;margin:4px auto 12px">Load older messages</button>':"";
   html+=rows.map(([key,m])=>{
-   const tag=m.is_ai?"AI":(m.uid==="admin"?"ADMIN":tagFor(m.uid)),profile=publicProfiles[m.uid]||{};
-   const senderName=profile.displayName||m.sender_name||"User",avatarUrl=cleanUrl(profile.photoUrl||"");
-   const avatar=avatarUrl?'<img src="'+escText(avatarUrl)+'" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0">':'<span style="width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface2);font-weight:800;flex-shrink:0">'+escText([...senderName.trim()][0]||"U")+'</span>';
+   const tag=m.is_ai?"AI":(m.uid==="admin"?"ADMIN":tagFor(m.uid));
+   const senderName=m.sender_name||"User";
+   const avatar='<span style="width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface2);font-weight:800;flex-shrink:0">'+escText([...senderName.trim()][0]||"U")+'</span>';
    const photo=m.photo_url?'<img class="group-photo" loading="lazy" decoding="async" src="'+escText(cleanUrl(m.photo_url))+'" alt="Photo">':"";
    const link=m.link_url?'<a href="'+escText(cleanUrl(m.link_url))+'" target="_blank" rel="noopener noreferrer" style="display:block;color:#1685ff;text-decoration:underline;margin-top:5px">Open link</a>':"";
    return '<div class="bubble '+(tag?"group-tagged":"group-untagged")+'" data-key="'+escText(key)+'">'+(tag?'<div class="group-tag" style="display:inline-flex;margin:0 0 5px">♥ '+escText(tag)+'</div>':'<div style="display:flex;align-items:center;gap:7px"><div>'+avatar+'</div><b style="font-size:11px">'+escText(senderName)+'</b></div>')+(m.reply_to?'<div style="margin-top:6px;padding:6px 8px;border-left:3px solid var(--brand1);border-radius:7px;background:var(--surface2);font-size:11px"><b>↩ Reply to '+escText(m.reply_to.sender||"message")+'</b><div style="opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escText(m.reply_to.text||"")+'</div></div>':"")+'<div class="'+(m.is_ai?'him-ai-content':'')+'" style="margin-top:4px;overflow-wrap:anywhere">'+(m.is_ai&&window.HimAiFormat?window.HimAiFormat.render(m.text||''):linkify(m.text||''))+'</div>'+photo+link+'<small>'+escText(new Date(m.timestamp||Date.now()).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</small><button type="button" class="mini secondary" data-group-reply="'+escText(key)+'" style="margin-top:6px">↩ Reply</button></div>';
@@ -137,7 +137,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   }catch(e){toast("Older group messages failed to load","error")}
   finally{loadingOlderGroup=false}
  }
- function refreshTags(){const box=$("groupMessages");if(box)messages.orderByChild("timestamp").limitToLast(100).once("value").then(render).catch(()=>{})}
+ function refreshTags(){renderData()}
  roles.on("value",s=>{roleMap=s.val()||{};myRole=roleMap[uid]||"";$("groupStatus").textContent=myRole?("Your tag: "+myRole+" · Everyone can discuss"):"Everyone in one group";refreshTags()});
  // Load only profiles referenced by displayed messages; do not subscribe to the full profile tree.
  const profileLoads=new Map();
@@ -215,7 +215,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  $("groupReplyCancel").onclick=()=>{replyTarget=null;$("groupReplyBar").style.display="none"};
  $("groupSend").onclick=send;
  $("groupText").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
- window.addEventListener("beforeunload",()=>{recent.off("value",render);roles.off()});
+ window.addEventListener("beforeunload",()=>{recent.off("value",queueGroupRender);roles.off();if(renderFrame)cancelAnimationFrame(renderFrame)});
 });
 </script>
 </body>
