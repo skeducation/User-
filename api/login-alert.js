@@ -255,8 +255,9 @@ export default async function handler(req, res) {
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     const type = String(b.type || 'login');
     if (type === "ai-fast-conversations") {
-      const root="ai_fast_solution/"+user.uid,stored=await dbGet(root+"/conversationIndex")||{},legacy=await dbGet(root+"/messages",'orderBy="$key"&limitToLast=1')||{};
-      const conversations=Object.entries(stored).map(([id,v])=>({id,title:String(v?.title||"New chat"),createdAt:v?.createdAt||"",updatedAt:v?.updatedAt||v?.createdAt||"",messageCount:Number(v?.messageCount||0)}));
+      const root="ai_fast_solution/"+user.uid,stored=await dbGet(root+"/conversationIndex")||{},older=await dbGet(root+"/conversations")||{},legacy=await dbGet(root+"/messages")||{};
+      const merged={...Object.fromEntries(Object.entries(older).map(([id,v])=>[id,{title:v?.title,createdAt:v?.createdAt,updatedAt:v?.updatedAt,messageCount:v?.messageCount||Object.keys(v?.messages||{}).length}])),...stored};
+      const conversations=Object.entries(merged).map(([id,v])=>({id,title:String(v?.title||"New chat"),createdAt:v?.createdAt||"",updatedAt:v?.updatedAt||v?.createdAt||"",messageCount:Number(v?.messageCount||0)}));
       if(Object.keys(legacy).length)conversations.push({id:"legacy",title:"Previous chat",createdAt:"",updatedAt:"",messageCount:Object.keys(legacy).length});
       conversations.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
       let current=String(await dbGet(root+"/currentConversationId")||"");
@@ -267,7 +268,7 @@ export default async function handler(req, res) {
     if (type === "ai-fast-set-current") {
       const id=String(b.conversationId||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100);
       if(!id)return res.status(400).json({ok:false,error:"bad_conversation_id"});
-      const exists=id==="legacy"?await dbGet("ai_fast_solution/"+user.uid+"/messages"):await dbGet("ai_fast_solution/"+user.uid+"/conversationIndex/"+id);
+      const exists=id==="legacy"?await dbGet("ai_fast_solution/"+user.uid+"/messages"):(await dbGet("ai_fast_solution/"+user.uid+"/conversationIndex/"+id)||await dbGet("ai_fast_solution/"+user.uid+"/conversations/"+id));
       if(!exists)return res.status(404).json({ok:false,error:"conversation_not_found"});
       await dbSet("ai_fast_solution/"+user.uid+"/currentConversationId",id);
       return res.status(200).json({ok:true,conversationId:id});
