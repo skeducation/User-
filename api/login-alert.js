@@ -168,7 +168,7 @@ async function generateAiReply(user, body) {
         if(search&&!supportsSearch)continue;
         try{
           const options=supportsSearch
-            ?{tools:search?[{type:"browser_search"}]:[],...(search?{tool_choice:"required"}:{}),reasoning_effort:"low"}
+            ?{tools:search?[{type:"browser_search"}]:[],...(search?{tool_choice:"auto"}:{}),reasoning_effort:"low"}
             :{};
           const result=await compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",model,options);
           if(result){
@@ -339,10 +339,10 @@ export default async function handler(req, res) {
       if (!message && !String(b.imageUrl || "").trim()) return res.status(400).json({ ok: false, error: "empty_message" });
       const conversationId=String(b.conversationId||"legacy").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100);
       const path=conversationId==="legacy"?"ai_fast_solution/"+user.uid+"/messages":"ai_fast_solution/"+user.uid+"/conversations/"+conversationId+"/messages";
-      const currentMessages=await dbGet(path)||{};
-      if(Object.keys(currentMessages).length>=99)return res.status(409).json({ok:false,error:"page_full",continueInNewChat:true});
-      let messageId = "";
+      let currentMessages={},messageId = "";
       try {
+        currentMessages=await dbGet(path)||{};
+        if(Object.keys(currentMessages).length>=99)return res.status(409).json({ok:false,error:"page_full",continueInNewChat:true});
         messageId = Date.now() + "_" + randomBytes(5).toString("hex");
         const imageUrl=String(b.imageUrl||"").trim();
         if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>850000)return res.status(413).json({ok:false,error:"image_too_large"});}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){return res.status(400).json({ok:false,error:"invalid_image_url"});}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))return res.status(400).json({ok:false,error:"invalid_image_url"});}}
