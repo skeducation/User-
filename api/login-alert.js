@@ -170,7 +170,14 @@ async function generateAiReply(user, body) {
             ?{tools:search?[{type:"browser_search"}]:[],...(search?{tool_choice:"required",citation_options:"enabled"}:{}),reasoning_effort:"low"}
             :{};
           const result=await compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",model,options);
-          if(result)return result;
+          if(result){
+            // Some search-capable models return a refusal as normal text (HTTP 200).
+            // Treat that as a failed search so the next search model and then normal
+            // provider fallbacks can run instead of showing the refusal to the user.
+            const searchRefusal=/अभी\\s*Live Web Search उपलब्ध नहीं है|Live Web Search.{0,50}उपलब्ध नहीं|ताज़ा वेब-स्रोत.{0,80}verify नहीं हो पाए|वेब-स्रोत.{0,80}verify नहीं हो पाए|web search.{0,40}(?:unavailable|not available|could not)|unable to.{0,30}(?:search|browse)/i.test(result);
+            if(search&&searchRefusal)throw new Error(model+" returned a search-unavailable refusal");
+            return result;
+          }
           throw new Error(model+" returned an empty AI response");
         }catch(error){
           failures.push(model+": "+String(error?.message||error).slice(0,150));
