@@ -342,6 +342,7 @@ export default async function handler(req, res) {
         if(conversationId!=="legacy")await dbPatch("ai_fast_solution/"+user.uid+"/conversations/"+conversationId,{updatedAt:userMessage.timestamp,title:String(currentMessages.title||message).slice(0,70),messageCount:Object.keys(currentMessages).length+1});
         const ai = await generateAiReply(user, { room: "fast", messageId, conversationId });
         const aiMessage = ai.disabled ? null : await dbGet(path + "/ai_" + messageId);
+        if(conversationId!=="legacy")await dbPatch("ai_fast_solution/"+user.uid+"/conversations/"+conversationId,{updatedAt:new Date().toISOString(),title:String(message||currentMessages.title||"New chat").slice(0,70),messageCount:Object.keys(currentMessages).length+(aiMessage?2:1)});
         return res.status(200).json({ ok: true, userMessage: { ...userMessage, id: messageId }, aiMessage: aiMessage ? { ...aiMessage, id: "ai_" + messageId } : null, disabled: !!ai.disabled });
       } catch (error) {
         // The user's message is already safely stored before provider generation.
