@@ -45,6 +45,13 @@ body .app>.topbar{flex:0 0 auto}
 .group-page{display:flex!important;flex-direction:column!important;flex:1 1 0!important;height:auto!important;min-height:0!important;overflow:hidden!important}
 .group-page>.messages{display:block;flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:scroll!important;overflow-x:hidden!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important}
 .group-page>.chat-compose{flex:0 0 auto!important}
+
+/* Pin the group composer to the actual viewport bottom and keep messages clear of it. */
+.group-page{contain:layout!important;transform:none!important;overflow:visible!important}
+.group-page>.messages{padding-bottom:112px!important;scroll-padding-bottom:112px}
+.group-page>.chat-compose{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:40!important;width:100%!important;max-width:900px!important;margin:0 auto!important;box-sizing:border-box!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+@media(max-width:600px){.group-page>.chat-compose{max-width:none!important}}
+
 </style>
 </head>
 <body>
@@ -86,7 +93,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    return;
  }
  const $=id=>document.getElementById(id),uid=himAuth.currentUser.uid,name=getUserName()||"User";
- $("groupJumpBottom").onclick=()=>window.jumpToChatComposer("groupText");
+ $("groupJumpBottom").onclick=()=>window.jumpChatToBottom("groupMessages");
  const root=testDb.ref("group_discuss"),messages=root.child("messages"),roles=root.child("roles");
  let myRole="",pendingPhoto=null,roleMap={},publicProfiles={},replyTarget=null;
  const escText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
