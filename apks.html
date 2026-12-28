@@ -1974,19 +1974,26 @@ html body.free-batches-neon #list.alist{
 }
 </style>
 
-<script id="him-clean-stray-newline-text-v1">
+<script id="him-clean-stray-newline-text-v2">
 (function(){
   function clean(){
     if(!document.body)return;
-    for(const node of Array.from(document.body.childNodes)){
-      if(node.nodeType===3 && /^\s*(?:\\n){2,}\s*$/.test(node.nodeValue||""))node.remove();
+    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    const nodes=[];
+    while(walker.nextNode())nodes.push(walker.currentNode);
+    for(const node of nodes){
+      const value=node.nodeValue||"";
+      // Remove escaped newline markers accidentally printed by dynamic site data,
+      // including markers nested inside cards, footers and navigation containers.
+      if(/^\s*(?:\\n)+\s*$/.test(value)){node.remove();continue;}
+      const cleaned=value.replace(/(?:\\n){1,}\s*$/g,"");
+      if(cleaned!==value)node.nodeValue=cleaned;
     }
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",clean,{once:true});else clean();
   const observer=new MutationObserver(clean);
-  const start=()=>{if(document.body)observer.observe(document.body,{childList:true});};
+  const start=()=>{if(document.body)observer.observe(document.body,{childList:true,subtree:true,characterData:true});};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
-  setTimeout(()=>observer.disconnect(),10000);
 })();
 </script>
 </body></html>
