@@ -2,7 +2,12 @@
 /* Keep protected content covered until the server confirms community status,
    but show the real join gate immediately instead of a blocking loading page. */
 html.him-community-pending body>*{visibility:hidden!important}
-html.him-community-pending #himJoinGate{visibility:visible!important;display:flex!important}
+html.him-community-pending #himCommunityChecking{visibility:visible!important;display:flex!important}
+#himCommunityChecking{position:fixed;inset:0;z-index:2147483646;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(5,12,28,.94);color:#fff;font:800 17px system-ui,sans-serif;text-align:center}
+#himCommunityChecking .checking-card{width:min(100%,340px);padding:28px 20px;border:1px solid rgba(255,255,255,.16);border-radius:22px;background:linear-gradient(145deg,#17263d,#0b1525);box-shadow:0 20px 60px #0008}
+#himCommunityChecking .checking-spinner{width:34px;height:34px;margin:0 auto 16px;border:4px solid #ffffff30;border-top-color:#38a5ff;border-radius:50%;animation:himCommunitySpin .8s linear infinite}
+#himCommunityChecking small{display:block;margin-top:9px;color:#b8c7dc;font-size:12px;font-weight:600}
+@keyframes himCommunitySpin{to{transform:rotate(360deg)}}
 </style><script id="him-community-first-paint-init">document.documentElement.classList.add("him-community-pending");</script><script id="him-community-first-paint-watchdog">
 /* Never leave the app behind a blank first-paint lock if a deferred CDN script stalls.
    This still shows the required community gate; it does not bypass membership checks. */
@@ -726,7 +731,7 @@ html[data-theme^="neon-"] .him-welcome-line i{background:linear-gradient(90deg,t
 .zone-shortcuts .test-skills .zone-art{background:linear-gradient(145deg,#087bea,#13a77a)!important}
 @media(max-width:380px){.zone-shortcuts{gap:5px!important}.zone-shortcuts .zone-tile{height:94px!important;min-height:94px!important;padding:6px 2px!important}.zone-shortcuts .zone-art{width:36px!important;height:36px!important;flex-basis:36px!important;font-size:21px!important}.zone-shortcuts .zone-tile b{font-size:7.5px!important}.ai-help-banner{min-height:80px;padding:10px 12px;gap:9px}.ai-help-robot{width:46px;height:46px;flex-basis:46px;font-size:28px}.him-powered{margin-bottom:12px;padding:5px 10px}.him-powered b{font-size:9px}.him-powered strong{font-size:10px}}
 </style></head>
-<body class="free-batches-neon"><div id="himWelcome" class="him-welcome" aria-label="Welcome to HIM APP">
+<body class="free-batches-neon"><div id="himCommunityChecking" role="status" aria-live="polite"><div class="checking-card"><div class="checking-spinner" aria-hidden="true"></div>Checking community access...<small>Please wait while we verify your membership.</small></div></div><div id="himWelcome" class="him-welcome" aria-label="Welcome to HIM APP">
   <div class="him-petals" id="himPetals" aria-hidden="true"></div>
   <div class="him-welcome-card">
     <div class="him-welcome-logo"><img src="icons/him-app-icon.webp?v=20261208-icon-fix" width="174" height="174" alt="HIM APP"></div>
@@ -1108,6 +1113,7 @@ document.addEventListener("DOMContentLoaded",function(){
     releasePending();
   },10000);
   function releasePending(){
+    const checking=byId("himCommunityChecking");if(checking)checking.style.display="none";
     document.documentElement.classList.remove("him-community-pending");
     if(communityStartupWatchdog){clearTimeout(communityStartupWatchdog);communityStartupWatchdog=null;}
   }
