@@ -30,7 +30,7 @@ async function prepareImage(uid, messageId) {
 
   let type = '';
   let bytes;
-  const inline = imageUrl.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
+  const inline = imageUrl.match(/^data:image\\/(png|jpeg|webp|svg\+xml);base64,([A-Za-z0-9+/=]+)$/i);
   if (inline) {
     type = 'image/' + inline[1].toLowerCase();
     bytes = Buffer.from(inline[2], 'base64');
@@ -124,7 +124,7 @@ export default async function handler(req, res) {
     // after one GET makes that retry fail with 410 even when image bytes were sent.
     // Expired tickets are cleaned up on a later request; otherwise RTDB TTL is bounded
     // by the ticket expiry and no secret value is stored (only its SHA-256 hash).
-    const ext = prepared.type.includes('png') ? 'png' : prepared.type.includes('webp') ? 'webp' : 'jpg';
+    const ext = prepared.type.includes('svg') ? 'svg' : prepared.type.includes('png') ? 'png' : prepared.type.includes('webp') ? 'webp' : 'jpg';
     console.info('AI image download sending bytes:', JSON.stringify({ mime: prepared.type, bytes: prepared.bytes.length }));
     res.setHeader('Content-Type', prepared.type);
     res.setHeader('Content-Length', String(prepared.bytes.length));
