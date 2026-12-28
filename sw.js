@@ -77,12 +77,27 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // AI page must prefer the latest deployed HTML; stale cached scripts can disable every control.
+  // AI page: serve the cached shell immediately, then refresh it in the
+  // background. The old network-first path could hold the whole screen for 7s
+  // on a slow connection even when a usable cached page was already available.
   if (url.pathname === "/ai-fast-solution.html") {
-    event.respondWith(timeoutFetch(req, 7000).catch(async () => {
+    event.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      return (await cache.match(req)) || offlinePage();
-    }));
+      const cached = await cache.match(req);
+      if (cached) {
+        event.waitUntil(fetch(req).then(response => {
+          if (response && response.status === 200) return cache.put(req, response.clone());
+        }).catch(() => {}));
+        return cached;
+      }
+      try {
+        const response = await timeoutFetch(req, 5000);
+        if (response && response.status === 200) event.waitUntil(cache.put(req, response.clone()));
+        return response;
+      } catch (e) {
+        return offlinePage();
+      }
+    })());
     return;
   }
 
