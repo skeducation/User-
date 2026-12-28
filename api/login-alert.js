@@ -292,8 +292,22 @@ export default async function handler(req, res) {
     }
     if (type === "ai-fast-history") {
       try {
-        const messages = await dbGet("ai_fast_solution/" + user.uid + "/messages");
-        return res.status(200).json({ ok: true, messages: messages || {} });
+        const before = String(b.before || "").slice(0, 40);
+        const query = 'orderBy="timestamp"&limitToLast=51' +
+          (before ? "&endAt=" + encodeURIComponent(JSON.stringify(before)) : "");
+        const fetched = await dbGet("ai_fast_solution/" + user.uid + "/messages", query) || {};
+        const entries = Object.entries(fetched).sort((x, y) =>
+          String(x[1]?.timestamp || "").localeCompare(String(y[1]?.timestamp || ""))
+        );
+        const hasMore = entries.length > 50;
+        let page = entries.slice(-50);
+        if (before) page = page.filter(([, item]) => String(item?.timestamp || "") < before);
+        const messages = Object.fromEntries(page);
+        return res.status(200).json({
+          ok: true,
+          messages,
+          hasMore: before ? hasMore || entries.length >= 50 : hasMore
+        });
       } catch (error) {
         console.error("AI Fast Solution history failed:", error && error.message);
         return res.status(502).json({ ok: false, error: "history_unavailable" });
