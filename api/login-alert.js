@@ -171,7 +171,7 @@ async function generateAiReply(user, body) {
         if(search&&!supportsSearch)continue;
         try{
           const options=supportsSearch
-            ?{tools:search?[{type:"browser_search"}]:[],...(search?{tool_choice:"auto"}:{}),reasoning_effort:"low"}
+            ?(search?{tools:[{type:"browser_search"}],tool_choice:"required",reasoning_effort:"low"}:{reasoning_effort:"low"})
             :{};
           const result=await compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",model,options);
           if(result){
@@ -306,7 +306,7 @@ export default async function handler(req, res) {
     }
     if (type === "ai-fast-new-chat") {
       const root="ai_fast_solution/"+user.uid,id=Date.now()+"_"+randomBytes(4).toString("hex"),now=new Date().toISOString();
-      await dbSet(root+"/conversationIndex/"+id,{title:"New chat",createdAt:now,updatedAt:now,messageCount:0});await dbSet(root+"/currentConversationId",id);
+      await dbSet(root+"/conversationIndex/"+id,{title:"New chat",createdAt:now,updatedAt:now,messageCount:0,explicitNewChat:true});await dbSet(root+"/currentConversationId",id);
       return res.status(200).json({ok:true,conversationId:id});
     }
     if (type === "ai-fast-delete") {
