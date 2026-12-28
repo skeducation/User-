@@ -469,8 +469,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   if(!result||result.ok!==true||!result.messages||typeof result.messages!=="object")
     throw new Error(result&&result.error||"AI history response was invalid.");
   rows=result.messages||{};
-  const first=Object.values(rows).map(m=>String(m?.timestamp||"")).filter(Boolean).sort()[0]||"";
-  historyBefore=first;
+  historyBefore=Object.keys(rows).sort()[0]||"";
   historyHasMore=!!result.hasMore;
   render();
   scrollLatest(false);
@@ -486,7 +485,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    const ids=Object.keys(older);
    if(!ids.length){historyHasMore=false;return;}
    rows={...older,...rows};
-   const first=Object.values(older).map(m=>String(m?.timestamp||"")).filter(Boolean).sort()[0]||"";
+   const first=ids.sort()[0]||"";
    if(first)historyBefore=first;
    historyHasMore=!!result.hasMore;
    render();
