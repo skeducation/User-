@@ -112,13 +112,21 @@ async function generateAiReply(user, body) {
     ].join("\n") + (extra ? "\nAdditional trusted Admin instructions:\n" + extra + "\n" : "") + "\nHIM APPS KEYWORD KNOWLEDGE:\n" + (knowledge || "(no saved keywords)");
     const messages=[{role:"system",content:system},...recent.map(([k,m])=>({role:((room==="private"||room==="fast")?m.sender==="user":m.uid!=="him_ai"&&m.uid!=="admin")?"user":"assistant",content:String(m.text||"").slice(0,1600)})),{role:"user",content:imageUrl?[{type:"text",text:inputText},{type:"image_url",image_url:{url:imageUrl}}]:inputText}];
     async function callJson(label,url,key,payload){
-      const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8500);
-      try{const r=await fetch(url,{method:"POST",signal:ctl.signal,headers:{...(label==="Gemini"?{"x-goog-api-key":key}:{Authorization:"Bearer "+key}),"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(label+" ("+r.status+"): "+String(data.error?.message||"request failed").slice(0,160));return data;}finally{clearTimeout(timer);}
+      const ctl=new AbortController(),timeoutMs=label==="Gemini"?22000:18000,timer=setTimeout(()=>ctl.abort(),timeoutMs);
+      try{
+        const r=await fetch(url,{method:"POST",signal:ctl.signal,headers:{...(label==="Gemini"?{"x-goog-api-key":key}:{Authorization:"Bearer "+key}),"Content-Type":"application/json"},body:JSON.stringify(payload)});
+        const data=await r.json().catch(()=>({}));
+        if(!r.ok)throw new Error(label+" ("+r.status+"): "+String(data.error?.message||"request failed").slice(0,160));
+        return data;
+      }finally{clearTimeout(timer);}
     }
     async function compatible(label,key,url,model,extraOptions={}){
       if(!key)return "";
-      const data=await callJson(label,url,key,{model,messages,temperature:0.25,max_tokens:6000,...extraOptions});
-      return String(data.choices?.[0]?.message?.content||"").trim();
+      const isGptOss=/^openai\\/gpt-oss-(?:20b|120b)$/.test(model);
+      const tokenLimit=isGptOss?{max_completion_tokens:4000}:{max_tokens:4000};
+      const data=await callJson(label,url,key,{model,messages,temperature:0.25,...tokenLimit,...extraOptions});
+      const content=data.choices?.[0]?.message?.content;
+      return String(typeof content==="string"?content:Array.isArray(content)?content.map(x=>x.text||"").join(""):"").trim();
     }
     async function gemini(){
       if(!keys.gemini)return "";
@@ -143,50 +151,54 @@ async function generateAiReply(user, body) {
       return String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
     }
     const groqVisionModel=String(process.env.AI_VISION_MODEL||"meta-llama/llama-4-scout-17b-16e-instruct");
-    // Keep a second production model ready: the configured 120B model can hit
-    // a much smaller per-model daily token cap while the 20B production model
-    // may still have capacity. Never let one model's 429 disable all Groq use.
-    const groqTextModels=[...new Set(["openai/gpt-oss-20b",String(process.env.GROQ_MODEL||"").trim(),"openai/gpt-oss-120b"].filter(Boolean))];
-    async function groq(){
+    const groqTextModels=[...new Set(["openai/gpt-oss-20b",String(process.env.GROQ_MODEL||"").trim(),"openai/gpt-oss-120b","llama-3.3-70b-versatile"].filter(Boolean))];
+    async function groq({search=false}={}){
       if(!keys.groq)return "";
       if(imageUrl)return compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",groqVisionModel);
       const failures=[];
       for(const model of groqTextModels){
+        const supportsSearch=/^openai\\/gpt-oss-(?:20b|120b)$/.test(model);
+        if(search&&!supportsSearch)continue;
         try{
-          return await compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",model,/^openai\/gpt-oss-(?:20b|120b)$/.test(model)?{tools:[{type:"browser_search"}],tool_choice:"required",reasoning_effort:"low"}:{});
+          const options=supportsSearch
+            ?{tools:search?[{type:"browser_search"}]:[],...(search?{tool_choice:"auto"}:{}),reasoning_effort:"low"}
+            :{};
+          const result=await compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",model,options);
+          if(result)return result;
+          throw new Error(model+" returned an empty AI response");
         }catch(error){
-          failures.push(model+": "+String(error?.message||error).slice(0,180));
+          failures.push(model+": "+String(error?.message||error).slice(0,150));
         }
       }
-      throw new Error("Groq model fallback exhausted: "+failures.join(" | ").slice(0,500));
+      throw new Error("Groq fallback exhausted: "+failures.join(" | ").slice(0,420));
     }
-    const groqProvider=["Groq",groq];
+    const groqProvider=["Groq",()=>groq()];
     const geminiProvider=["Gemini",gemini];
     const openaiProvider=["OpenAI",()=>compatible("OpenAI",keys.openai,"https://api.openai.com/v1/chat/completions",String(process.env.OPENAI_CHAT_MODEL||"gpt-4o-mini"))];
     const deepseekProvider=["DeepSeek",()=>imageUrl?"":compatible("DeepSeek",keys.deepseek,"https://api.deepseek.com/chat/completions",String(process.env.DEEPSEEK_MODEL||"deepseek-chat"))];
     const providers=imageUrl?[openaiProvider,geminiProvider,groqProvider]:[groqProvider,geminiProvider,openaiProvider,deepseekProvider];
-    // Current/live questions must be answered by the provider configured with
-    // browser_search; do not let a faster non-search provider win with stale facts.
-    const needsLiveSearch=room==="fast"||/(today|latest|current|currently|now|recent|news|weather|temperature|live|updated|this week|this month|price|result|schedule|2026|2025|आज|अभी|ताजा|वर्तमान|लेटेस्ट|मौसम|तापमान|भाव|रिजल्ट|शेड्यूल)/i.test(inputText);
-    if(needsLiveSearch){
-      try{answer=String(await groq()||"").trim();}
-      catch(error){console.error("Live-search provider failed:",String(error?.message||error).slice(0,350));}
-      if(!answer)answer="मैं अभी भरोसेमंद live search से इस जानकारी की पुष्टि नहीं कर पा रहा हूँ। गलत या पुरानी जानकारी देने के बजाय कृपया थोड़ी देर बाद दोबारा पूछें।";
-    }else{
-      // For ordinary questions, retain provider fallback but allow a much larger
-      // completion so chapter notes are not cut off after a short response.
-      const attempts=providers.map(async([name,run])=>{
+    const needsLiveSearch=/(today|latest|current|currently|right now|recent|news|weather|temperature|live|updated|this week|this month|price|result|schedule|2026|2025|आज|अभी|ताजा|वर्तमान|लेटेस्ट|मौसम|तापमान|भाव|रिजल्ट|शेड्यूल)/i.test(inputText);
+    const runFallbacks=async(list)=>{
+      for(const [name,run] of list){
         try{
           const result=String(await run()||"").trim();
-          if(!result)throw new Error(name+" returned an empty AI response");
-          return result;
+          if(result)return result;
+          console.warn(name+" AI returned an empty response");
         }catch(error){
-          console.error(name+" AI failed:",String(error?.message||error).slice(0,250));
-          throw error;
+          console.error(name+" AI failed:",String(error?.message||error).slice(0,300));
         }
-      });
-      try{answer=await Promise.any(attempts);}
-      catch(error){console.error("All AI providers failed:",String(error?.message||error).slice(0,500));}
+      }
+      return "";
+    };
+    if(needsLiveSearch){
+      try{answer=String(await groq({search:true})||"").trim();}
+      catch(error){console.error("Live-search provider failed:",String(error?.message||error).slice(0,420));}
+      if(!answer){
+        const fallback=await runFallbacks(providers);
+        if(fallback)answer="नोट: अभी live web search की पुष्टि नहीं हो पाई है। नीचे उपलब्ध AI जानकारी दी गई है; ताज़ा तथ्यों को आधिकारिक स्रोत से जाँच लें।\\n\\n"+fallback;
+      }
+    }else{
+      answer=await runFallbacks(providers);
     }
   }
   if(!answer){const fallback=stateRaw&&typeof stateRaw.defaultReply==="string"?stateRaw.defaultReply.trim():"";answer=fallback;}
