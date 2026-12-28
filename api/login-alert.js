@@ -255,8 +255,16 @@ export default async function handler(req, res) {
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     const type = String(b.type || 'login');
     if (type === "ai-fast-conversations") {
-      const root="ai_fast_solution/"+user.uid,stored=await dbGet(root+"/conversationIndex")||{},older=await dbGet(root+"/conversations")||{},legacy=await dbGet(root+"/messages")||{};
-      const merged={...Object.fromEntries(Object.entries(older).map(([id,v])=>[id,{title:v?.title,createdAt:v?.createdAt,updatedAt:v?.updatedAt,messageCount:v?.messageCount||Object.keys(v?.messages||{}).length}])),...stored};
+      const root="ai_fast_solution/"+user.uid,stored=await dbGet(root+"/conversationIndex")||{},legacy=await dbGet(root+"/messages")||{};
+      let migrated=stored;
+      if(!(await dbGet(root+"/historyIndexMigrated"))){
+        const older=await dbGet(root+"/conversations")||{};
+        const missing=Object.fromEntries(Object.entries(older).filter(([id])=>!stored[id]).map(([id,v])=>[id,{title:String(v?.title||"Previous chat"),createdAt:v?.createdAt||"",updatedAt:v?.updatedAt||v?.createdAt||"",messageCount:Number(v?.messageCount||Object.keys(v?.messages||{}).length)}]));
+        if(Object.keys(missing).length)await dbPatch(root+"/conversationIndex",missing);
+        await dbSet(root+"/historyIndexMigrated",true);
+        migrated={...missing,...stored};
+      }
+      const merged=migrated;
       const conversations=Object.entries(merged).map(([id,v])=>({id,title:String(v?.title||"New chat"),createdAt:v?.createdAt||"",updatedAt:v?.updatedAt||v?.createdAt||"",messageCount:Number(v?.messageCount||0)}));
       if(Object.keys(legacy).length)conversations.push({id:"legacy",title:"Previous chat",createdAt:"",updatedAt:"",messageCount:Object.keys(legacy).length});
       conversations.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
