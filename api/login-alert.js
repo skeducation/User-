@@ -186,7 +186,9 @@ async function generateAiReply(user, body) {
     const skipSearch=/^(hi|hello|hey|thanks|thank you|ok|okay|good morning|good night|नमस्ते|धन्यवाद|ठीक है)[.!?\s]*$/i.test(lowerQuestion)
       || /\b(translate|translation|rewrite|rephrase|correct grammar|proofread|write a poem|write a story|caption|make a slogan|generate code|write code|debug this|fix this code|calculate|solve this equation)\b|अनुवाद|भाषांतर|कविता लिखो|कहानी लिखो|कोड लिखो|गणना करो/i.test(lowerQuestion);
     const asksForFacts=/[?？]|\b(what|who|when|where|why|how|which|explain|tell me about|define|compare|difference|benefits|causes|history|information|details|current|latest|today|news|weather|price|result|schedule|admission|exam|scheme|population|distance|nearby|source|reference)\b|क्या|कौन|कब|कहाँ|कहां|क्यों|कैसे|कितना|कितनी|कौन सा|बताओ|समझाओ|जानकारी|इतिहास|अंतर|लाभ|कारण|मौसम|आज|अभी|ताजा|वर्तमान|लेटेस्ट|योजना|परीक्षा|रिजल्ट|प्रवेश/i.test(lowerQuestion);
-    const needsLiveSearch=searchEnabled&&!skipSearch&&(asksForFacts||lowerQuestion.split(/\s+/).length>=5);
+    const factualNeedsSearch=!skipSearch&&(asksForFacts||lowerQuestion.split(/\s+/).length>=5);
+    const needsLiveSearch=searchEnabled&&factualNeedsSearch;
+    let liveSearchFailed=false;
     const runFallbacks=async(list)=>{
       for(const [name,run] of list){
         try{
@@ -201,16 +203,19 @@ async function generateAiReply(user, body) {
     };
     if(needsLiveSearch){
       try{answer=String(await groq({search:true})||"").trim();}
-      catch(error){console.error("Live-search provider failed:",String(error?.message||error).slice(0,420));}
-      if(!answer){
-        const fallback=await runFallbacks(providers);
-        if(fallback)answer="नोट: अभी live web search की पुष्टि नहीं हो पाई है। नीचे उपलब्ध AI जानकारी दी गई है; ताज़ा तथ्यों को आधिकारिक स्रोत से जाँच लें।\n\n"+fallback;
-      }
+      catch(error){liveSearchFailed=true;console.error("Live-search provider failed:",String(error?.message||error).slice(0,420));}
+      if(!answer)liveSearchFailed=true;
     }else{
       answer=await runFallbacks(providers);
+      if(factualNeedsSearch&&!searchEnabled&&answer){
+        answer="⚠️ Live Web Search अभी Admin Panel से बंद है। यह जवाब live sources से verify नहीं हुआ है।\n\n"+answer;
+      }
+    }
+    if(liveSearchFailed){
+      answer="⚠️ **अभी Live Web Search उपलब्ध नहीं है।**\n\nइस सवाल के लिए ताज़ा वेब-स्रोत verify नहीं हो पाए, इसलिए गलत या बिना-जाँची जानकारी देने के बजाय मैं कोई अनुमानित जवाब नहीं दूँगा। कृपया थोड़ी देर बाद दोबारा पूछें।";
     }
   }
-  if(!answer){const fallback=stateRaw&&typeof stateRaw.defaultReply==="string"?stateRaw.defaultReply.trim():"";answer=fallback;}
+  if(!answer&&!liveSearchFailed){const fallback=stateRaw&&typeof stateRaw.defaultReply==="string"?stateRaw.defaultReply.trim():"";answer=fallback;}
   if(!answer)throw new Error("All configured AI providers are unavailable or rate-limited. Please try again shortly.");
   const timestamp=new Date().toISOString(),footer=room==="fast"?"\n\n— HIM APPS AI":"\n\n— HIM APPS AI\n📩 Contact Admin: https://t.me/HIMAPPS";
   const record=room==="group"?{uid:"him_ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:answer.slice(0,30000)+footer,timestamp,kind:"text"}:{sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:answer.slice(0,12000)+footer,timestamp};
