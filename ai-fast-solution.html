@@ -384,7 +384,11 @@ document.addEventListener("DOMContentLoaded",async function(){
     response=await fetch("/api/login-alert",{method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({type,message,...extra})});
    }
    const result=await response.json().catch(()=>({}));
-   if(!response.ok||!result.ok)throw new Error(result.error||"AI service is not available right now.");
+   if(!response.ok||!result.ok){
+    const reason=String(result.error||"");
+    const messages={history_unavailable:"AI history database read failed. Please retry.",login_required:"Login session expired. Please sign in again.",account_not_allowed:"This account is not allowed to access AI history.",slow_down:"Too many requests. Please wait a minute and retry.",bot:"Session verification failed. Refresh the app and retry."};
+    throw new Error(messages[reason]||reason||("AI request failed ("+response.status+")."));
+   }
    return result;
   }catch(error){
    if(error&&error.name==="AbortError")throw new Error(type==="ai-fast-image"||type==="ai-fast-edit-image"?"Image service is taking too long. Please try again.":"AI reply timed out. Please try again.");
@@ -461,15 +465,28 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
  async function loadHistory(){
   let lastError=null,result=null;
-  for(let attempt=0;attempt<3;attempt++){
-   try{result=await request("ai-fast-history","");lastError=null;break;}
-   catch(error){lastError=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));}
+  // Refresh the Firebase ID token before restoring history. A stale token can
+  // otherwise make the history endpoint fail even while the user appears signed in.
+  if(himAuth&&himAuth.currentUser){
+   try{await himAuth.currentUser.getIdToken(true);}catch(error){console.warn("AI history token refresh:",error&&error.message);}
+  }
+  for(let attempt=0;attempt<5;attempt++){
+   try{
+    result=await request("ai-fast-history","");
+    if(!result||result.ok!==true||!result.messages||typeof result.messages!=="object"&&result.messages!==null)
+      throw new Error(result&&result.error||"AI history response was invalid.");
+    lastError=null;break;
+   }catch(error){
+    lastError=error;
+    if(attempt<4)await new Promise(resolve=>setTimeout(resolve,500*Math.pow(2,attempt)));
+   }
   }
   if(lastError)throw lastError;
   rows=result.messages&&typeof result.messages==="object"?result.messages:{};
   render();
   scrollLatest(false);
-  setTimeout(()=>scrollLatest(false),180);
+  requestAnimationFrame(()=>scrollLatest(false));
+  setTimeout(()=>scrollLatest(false),250);
  }
  function wantsImageGeneration(text){
   const value=String(text||"").toLowerCase();
