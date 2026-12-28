@@ -1096,13 +1096,6 @@ document.addEventListener("DOMContentLoaded",function(){
   let reminderVersion=0,dismissedVersion=null,progressRequestSeq=0;
   const byId=id=>document.getElementById(id);
   const bypassKey="him_community_admin_session";
-  // Reminder versions are unique per Admin send (server timestamp).
-  // Keep the local fallback independent of Firebase auth startup timing so
-  // WebView reloads cannot read a different key than the one written on confirm.
-  const dismissedStorageKey=version=>"him_community_dismissed_v"+version;
-  const wasDismissed=version=>{
-    try{return localStorage.getItem(dismissedStorageKey(version))==="1"||sessionStorage.getItem("him_community_dismissed_v"+version)==="1";}catch(_){return false;}
-  };
   let secretTapCount=0,secretTapTimer=null;
   const secretModal=byId("himCommunitySecret"),secretForm=byId("himCommunitySecretForm"),secretInput=byId("himCommunitySecretInput"),secretStatus=byId("himCommunitySecretStatus"),secretSubmit=byId("himCommunitySecretSubmit");
   function openSecret(){secretTapCount=0;if(secretTapTimer)clearTimeout(secretTapTimer);secretModal.style.display="flex";secretModal.setAttribute("aria-hidden","false");secretStatus.textContent="";secretInput.value="";secretInput.focus();}
@@ -1364,13 +1357,8 @@ document.addEventListener("DOMContentLoaded",function(){
       if(!r.ok||!j.ok)throw new Error(j.error||"dismiss_failed");
       reminderVersion=Math.max(0,Number(j.version)||0);
       dismissedVersion=reminderVersion;
-      // Keep a successful dismissal for this exact Admin reminder in this tab.
-      // The server has already validated every required step before this marker
-      // is written; a new Admin reminder version will still show normally.
-      try{
-        localStorage.setItem(dismissedStorageKey(reminderVersion),"1");
-        sessionStorage.setItem("him_community_dismissed_v"+reminderVersion,"1");
-      }catch(_){}
+      // The API has persisted dismissedVersion for this signed-in user.
+      // Server state is the sole source of truth across reloads and devices.
       showGate(false);
     }catch(e){
       status.textContent="Confirmation save nahi hua. Internet check karke dobara try karein.";
@@ -1417,14 +1405,10 @@ document.addEventListener("DOMContentLoaded",function(){
       const allRequiredDone=names.every(p=>done[p])&&(!telegramRequired||telegramVerified);
       // A completed user confirmation is remembered across WebView/app restarts.
       // Only a genuinely new Admin reminder version should reopen the gate.
-      const locallyDismissed=wasDismissed(reminderVersion);
-      // The API's dismissedVersion is the source of truth. Local storage is
-      // only a fallback for older sessions; it must never override server state.
+      // Only the signed-in user's server-side dismissal may suppress a round.
+      // A new Admin send increments version and clears dismissedVersion.
       const serverDismissed=reminderVersion>0&&dismissedVersion===reminderVersion;
-      if(serverDismissed||locallyDismissed){
-        try{localStorage.setItem(dismissedStorageKey(reminderVersion),"1");}catch(_){}
-      }
-      const shouldShow=reminderVersion>0&&!serverDismissed&&!locallyDismissed;
+      const shouldShow=reminderVersion>0&&!serverDismissed;
       showGate(shouldShow);
       if(shouldShow)update();
       releasePending();
