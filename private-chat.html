@@ -160,7 +160,7 @@ try {
   if($("send") && typeof icon === "function") $("send").innerHTML = icon("send", 17);
 
   const jumpBtn=$("jumpBottom");
-  if(jumpBtn)jumpBtn.addEventListener("click",()=>window.jumpToChatComposer("text"));
+  if(jumpBtn)jumpBtn.addEventListener("click",()=>window.jumpChatToBottom("messages"));
   const btnReply = document.querySelector('[data-a=reply]');
   const btnCopy = document.querySelector('[data-a=copy]');
   const btnDel = document.querySelector('[data-a=del]');
