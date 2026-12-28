@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v73-mobile-fast-v1";
+const CACHE = "him-app-v74-mobile-smooth-v1";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "maintenance.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "ai-fast-solution.html", "test-series.html", "test-play.html", "access-choice.html", "vip-access.html", "ts.js", "quiz-parser.js",
   "style.css", "silky-theme.css", "data.js", "him.js", "nav.js", "theme-picker.js", "manifest.json",
@@ -11,7 +11,12 @@ const CORE = [
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+  // Do not hold a mobile update open while every optional asset downloads.
+  // Missing entries still fall back to the network in the fetch handler.
+  e.waitUntil(Promise.race([
+    caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))),
+    new Promise(resolve => setTimeout(resolve, 2200))
+  ]).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -61,6 +66,19 @@ self.addEventListener("fetch", event => {
   // These pages contain live access/block state and must always come from the current deployment.
   if (url.pathname === "/access-choice.html") {
     event.respondWith(timeoutFetch(req, 7000).catch(() => offlinePage()));
+    return;
+  }
+
+  if (isHTML && /\/(?:chat|private-chat|group-discuss|profile|favourites)\.html$/.test(url.pathname)) {
+    // Always try the current conversation/profile HTML first so fixes are not
+    // trapped behind an old cached document; cap the wait for slow mobile links.
+    event.respondWith(timeoutFetch(req, 2500).then(r => {
+      if (r && r.status === 200) caches.open(CACHE).then(c => c.put(req, r.clone()));
+      return r;
+    }).catch(async () => {
+      const cache = await caches.open(CACHE);
+      return (await cache.match(req)) || offlinePage();
+    }));
     return;
   }
 
