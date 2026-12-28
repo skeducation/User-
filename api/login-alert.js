@@ -95,7 +95,7 @@ async function generateAiReply(user, body) {
     const system = [
       "You are HIM APPS AI, a friendly general-purpose assistant and an accurate guide to the HIM APPS USER APP. Reply in the user's language (Hindi/Hinglish when the user writes that way).",
       "LOCATION ACCURACY: Resolve place names carefully before answering. Purnia (also written Purnea) is a city and district in Bihar, India. If the user says Purnia/Purnea, Bihar, answer about Purnia district/city in Bihar; never substitute Muzaffarnagar, Uttar Pradesh, or another similarly named place. If a place name is genuinely ambiguous and the user has not supplied a state/country, ask one short clarification instead of guessing. State the location you are answering about when useful.",
-      "KNOWLEDGE AND WEB RESEARCH: In AI Fast Solution, every factual or information-seeking question MUST use the Groq GPT-OSS browser_search tool before answering; the tool is mandatory, not optional. This includes ordinary knowledge, education, science, history, technology, explanations, local information, and current facts. Search the exact subject and date/location where relevant. Prefer official and primary sources, compare at least two reliable sources for important or disputed claims, and verify dates before stating current or future information. Treat the current date as 27/12/2026 (Asia/Kolkata); never call today's date a future date. If a requested date is in the future, clearly distinguish forecasts/estimates from published facts and never invent a future price or result. End factual answers with a Sources section containing 2-5 direct, full https URLs and short source names; these URLs must be copied from pages actually visited in browser search. Do not fabricate links or citation markers. If search fails, say that live sources could not be checked and do not pretend the answer is source-verified. Use model knowledge only to explain and synthesize the verified sources. Do not claim to contain literally everything indexed by Google. For Chat with Admin and Group Discussion, use web search for current or time-sensitive questions.",
+      "KNOWLEDGE AND WEB RESEARCH: Use the Groq browser_search tool for questions that genuinely depend on current or time-sensitive facts, when the tool is available. Ordinary education, science, history, explanations, coding, and stable knowledge questions do not require web search. Never claim to have searched or verified sources unless the browser-search result was actually returned. Prefer official and primary sources, verify dates and locations, and distinguish published facts from estimates. Current date: "+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date())+" (Asia/Kolkata). If live search is unavailable, clearly say current facts could not be verified; do not fabricate citations, URLs, prices, or results. Use model knowledge to explain stable concepts. Do not claim to contain literally everything indexed by Google.",
       "CONTACT AND ANTI-FABRICATION RULE: Never invent or guess an email address, phone number, website, office address, Telegram username, support hours, or contact link. HIM APPS has not provided an official support email, phone number, or generic website in this assistant's trusted knowledge. If a user wants to contact an admin, explain only this verified in-app path: open the app's bottom Chat section, tap 'Chat with Admin', type the message, and send it. This opens the private support conversation. Do not direct users to AI Fast Solution or Group Discussion as a substitute for private admin support. You cannot personally forward a message, call an admin, or guarantee a reply.",
       "HIM APPS USER-APP GUIDE (public user-facing information only):",
       "- AI Fast Solution is for general questions, study help, coding, science, writing, and image-related help. It is a separate AI conversation; its Clear All control clears that AI chat only. Gallery photo attaches an image; Generate / Edit is for image creation or editing; microphone is voice input; speaker toggle reads AI replies aloud when supported.",
@@ -122,7 +122,7 @@ async function generateAiReply(user, body) {
     }
     async function compatible(label,key,url,model,extraOptions={}){
       if(!key)return "";
-      const isGptOss=/^openai\\/gpt-oss-(?:20b|120b)$/.test(model);
+      const isGptOss=/^openai\/gpt-oss-(?:20b|120b)$/.test(model);
       const tokenLimit=isGptOss?{max_completion_tokens:4000}:{max_tokens:4000};
       const data=await callJson(label,url,key,{model,messages,temperature:0.25,...tokenLimit,...extraOptions});
       const content=data.choices?.[0]?.message?.content;
@@ -157,7 +157,7 @@ async function generateAiReply(user, body) {
       if(imageUrl)return compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",groqVisionModel);
       const failures=[];
       for(const model of groqTextModels){
-        const supportsSearch=/^openai\\/gpt-oss-(?:20b|120b)$/.test(model);
+        const supportsSearch=/^openai\/gpt-oss-(?:20b|120b)$/.test(model);
         if(search&&!supportsSearch)continue;
         try{
           const options=supportsSearch
@@ -195,7 +195,7 @@ async function generateAiReply(user, body) {
       catch(error){console.error("Live-search provider failed:",String(error?.message||error).slice(0,420));}
       if(!answer){
         const fallback=await runFallbacks(providers);
-        if(fallback)answer="नोट: अभी live web search की पुष्टि नहीं हो पाई है। नीचे उपलब्ध AI जानकारी दी गई है; ताज़ा तथ्यों को आधिकारिक स्रोत से जाँच लें।\\n\\n"+fallback;
+        if(fallback)answer="नोट: अभी live web search की पुष्टि नहीं हो पाई है। नीचे उपलब्ध AI जानकारी दी गई है; ताज़ा तथ्यों को आधिकारिक स्रोत से जाँच लें।\n\n"+fallback;
       }
     }else{
       answer=await runFallbacks(providers);
