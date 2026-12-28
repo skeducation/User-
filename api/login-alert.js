@@ -392,7 +392,7 @@ export default async function handler(req, res) {
         }
         if(!b64)throw new Error("FLUX.2 Klein 9B aur 4B dono se image generate nahi hui. Aakhri error: "+(lastModelError||"unknown provider error").slice(0,180));
         if(b64.length>6500000)throw new Error("Generated image bahut badi hai. Dobara smaller prompt se try karein.");
-        const imageUrl=(!isEdit)?buildImageWithExactText(b64,mime,width,height,prompt,{isHindi:asksHindi,isAtmosphericBelt,isPhotosynthesis,isConstitutionSchedules}):("data:"+mime+";base64,"+b64);
+        const imageUrl=(!isEdit&&!is360)?buildImageWithExactText(b64,mime,width,height,prompt,{isHindi:asksHindi,isAtmosphericBelt,isPhotosynthesis,isConstitutionSchedules}):("data:"+mime+";base64,"+b64);
         const path="ai_fast_solution/"+user.uid+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
         const userMessage={sender:"user",text:(isEdit?"Edit image: ":"Generate image: ")+prompt,...(isEdit?{imageUrl:inputImage}:{}),timestamp};
         const visualNote=isPhotosynthesis
