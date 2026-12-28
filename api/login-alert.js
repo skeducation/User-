@@ -255,26 +255,26 @@ export default async function handler(req, res) {
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     const type = String(b.type || 'login');
     if (type === "ai-fast-conversations") {
-      const root="ai_fast_solution/"+user.uid,stored=await dbGet(root+"/conversations")||{},legacy=await dbGet(root+"/messages")||{};
+      const root="ai_fast_solution/"+user.uid,stored=await dbGet(root+"/conversationIndex")||{},legacy=await dbGet(root+"/messages",'orderBy="$key"&limitToLast=1')||{};
       const conversations=Object.entries(stored).map(([id,v])=>({id,title:String(v?.title||"New chat"),createdAt:v?.createdAt||"",updatedAt:v?.updatedAt||v?.createdAt||"",messageCount:Number(v?.messageCount||0)}));
       if(Object.keys(legacy).length)conversations.push({id:"legacy",title:"Previous chat",createdAt:"",updatedAt:"",messageCount:Object.keys(legacy).length});
       conversations.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
       let current=String(await dbGet(root+"/currentConversationId")||"");
-      if(!current||!conversations.some(x=>x.id===current))current=conversations[0]?.id||"";
-      if(!current){const id=Date.now()+"_"+randomBytes(4).toString("hex"),now=new Date().toISOString();await dbSet(root+"/conversations/"+id,{title:"New chat",createdAt:now,updatedAt:now,messageCount:0});await dbSet(root+"/currentConversationId",id);current=id;conversations.unshift({id,title:"New chat",createdAt:now,updatedAt:now,messageCount:0});}
+      if(!current||!conversations.some(x=>x.id===current))current="";
+      if(!current){const id=Date.now()+"_"+randomBytes(4).toString("hex"),now=new Date().toISOString();await dbSet(root+"/conversationIndex/"+id,{title:"New chat",createdAt:now,updatedAt:now,messageCount:0});await dbSet(root+"/currentConversationId",id);current=id;conversations.unshift({id,title:"New chat",createdAt:now,updatedAt:now,messageCount:0});}
       return res.status(200).json({ok:true,conversations,currentConversationId:current});
     }
     if (type === "ai-fast-set-current") {
       const id=String(b.conversationId||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100);
       if(!id)return res.status(400).json({ok:false,error:"bad_conversation_id"});
-      const exists=id==="legacy"?await dbGet("ai_fast_solution/"+user.uid+"/messages"):await dbGet("ai_fast_solution/"+user.uid+"/conversations/"+id);
+      const exists=id==="legacy"?await dbGet("ai_fast_solution/"+user.uid+"/messages"):await dbGet("ai_fast_solution/"+user.uid+"/conversationIndex/"+id);
       if(!exists)return res.status(404).json({ok:false,error:"conversation_not_found"});
       await dbSet("ai_fast_solution/"+user.uid+"/currentConversationId",id);
       return res.status(200).json({ok:true,conversationId:id});
     }
     if (type === "ai-fast-new-chat") {
       const root="ai_fast_solution/"+user.uid,id=Date.now()+"_"+randomBytes(4).toString("hex"),now=new Date().toISOString();
-      await dbSet(root+"/conversations/"+id,{title:"New chat",createdAt:now,updatedAt:now,messageCount:0});await dbSet(root+"/currentConversationId",id);
+      await dbSet(root+"/conversationIndex/"+id,{title:"New chat",createdAt:now,updatedAt:now,messageCount:0});await dbSet(root+"/currentConversationId",id);
       return res.status(200).json({ok:true,conversationId:id});
     }
     if (type === "ai-fast-delete") {
@@ -339,10 +339,10 @@ export default async function handler(req, res) {
         if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>850000)return res.status(413).json({ok:false,error:"image_too_large"});}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){return res.status(400).json({ok:false,error:"invalid_image_url"});}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))return res.status(400).json({ok:false,error:"invalid_image_url"});}}
         const userMessage = { sender: "user", text: message, ...(imageUrl?{imageUrl}:{}), timestamp: new Date().toISOString() };
         await dbSet(path + "/" + messageId, userMessage);
-        if(conversationId!=="legacy")await dbPatch("ai_fast_solution/"+user.uid+"/conversations/"+conversationId,{updatedAt:userMessage.timestamp,title:String(currentMessages.title||message).slice(0,70),messageCount:Object.keys(currentMessages).length+1});
+        if(conversationId!=="legacy")await dbPatch("ai_fast_solution/"+user.uid+"/conversationIndex/"+conversationId,{updatedAt:userMessage.timestamp,title:String(currentMessages.title||message).slice(0,70),messageCount:Object.keys(currentMessages).length+1});
         const ai = await generateAiReply(user, { room: "fast", messageId, conversationId });
         const aiMessage = ai.disabled ? null : await dbGet(path + "/ai_" + messageId);
-        if(conversationId!=="legacy")await dbPatch("ai_fast_solution/"+user.uid+"/conversations/"+conversationId,{updatedAt:new Date().toISOString(),title:String(message||currentMessages.title||"New chat").slice(0,70),messageCount:Object.keys(currentMessages).length+(aiMessage?2:1)});
+        if(conversationId!=="legacy")await dbPatch("ai_fast_solution/"+user.uid+"/conversationIndex/"+conversationId,{updatedAt:new Date().toISOString(),title:String(message||currentMessages.title||"New chat").slice(0,70),messageCount:Object.keys(currentMessages).length+(aiMessage?2:1)});
         return res.status(200).json({ ok: true, userMessage: { ...userMessage, id: messageId }, aiMessage: aiMessage ? { ...aiMessage, id: "ai_" + messageId } : null, disabled: !!ai.disabled });
       } catch (error) {
         // The user's message is already safely stored before provider generation.
@@ -474,7 +474,7 @@ export default async function handler(req, res) {
           ?"\n\n**भारतीय संविधान की 12 अनुसूचियाँ:** 1—राज्यों/केंद्रशासित प्रदेशों का विवरण; 2—संवैधानिक पदाधिकारियों के वेतन-भत्ते; 3—शपथ/प्रतिज्ञान के प्रारूप; 4—राज्यसभा में सीटों का आवंटन; 5—अनुसूचित क्षेत्रों व जनजातियों का प्रशासन; 6—पूर्वोत्तर के जनजातीय क्षेत्रों का प्रशासन; 7—संघ, राज्य व समवर्ती सूचियाँ; 8—मान्यता प्राप्त भाषाएँ; 9—कुछ अधिनियमों/विनियमों का संरक्षण; 10—दल-बदल विरोधी प्रावधान; 11—पंचायतों के कार्य; 12—नगरपालिकाओं के कार्य। चित्र में 1–12 के कार्ड हैं; अक्षरों की शुद्धता के लिए यह लिखित सूची देखें."
           :"";
         const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:(isEdit?"Your edited image is ready.":(is360?"Your interactive 360° panorama is ready.":"Your generated image is ready."))+visualNote,imageUrl,...(is360?{is360:true}:{}),timestamp};
-        try{await dbSet(path+"/"+messageId,userMessage);await dbSet(path+"/ai_"+messageId,aiMessage);if(conversationId!=="legacy")await dbPatch("ai_fast_solution/"+user.uid+"/conversations/"+conversationId,{updatedAt:timestamp,title:String((beforeImage&&Object.values(beforeImage).find(x=>x&&x.sender==="user")?.text)||prompt).slice(0,70),messageCount:Object.keys(beforeImage).length+2});}catch(saveError){console.error("Generated image Firebase save failed:",saveError&&saveError.message);throw new Error("Image ban gayi, lekin chat mein save nahi ho payi. Firebase database/storage limit ya write permission check karein.");}
+        try{await dbSet(path+"/"+messageId,userMessage);await dbSet(path+"/ai_"+messageId,aiMessage);if(conversationId!=="legacy")await dbPatch("ai_fast_solution/"+user.uid+"/conversationIndex/"+conversationId,{updatedAt:timestamp,title:String((beforeImage&&Object.values(beforeImage).find(x=>x&&x.sender==="user")?.text)||prompt).slice(0,70),messageCount:Object.keys(beforeImage).length+2});}catch(saveError){console.error("Generated image Firebase save failed:",saveError&&saveError.message);throw new Error("Image ban gayi, lekin chat mein save nahi ho payi. Firebase database/storage limit ya write permission check karein.");}
         await pushUserAlert(user.uid,"HIM APPS AI","Aapki image taiyar hai. Dekhne ke liye tap karein.","ai","/ai-fast-solution.html");
         return res.status(200).json({ok:true,userMessage:{...userMessage,id:messageId},aiMessage:{...aiMessage,id:"ai_"+messageId}});
       }catch(error){console.error("AI image generation/edit failed:",error&&error.message);return res.status(502).json({ok:false,error:String(error&&error.message||"image_generation_failed").slice(0,220)});}
