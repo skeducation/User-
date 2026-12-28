@@ -279,12 +279,20 @@ export default async function handler(req, res) {
       conversations.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
       let current=String(await dbGet(root+"/currentConversationId")||"");
       if(!current||!conversations.some(x=>x.id===current))current="";
+      // If an older deployment left the pointer on an empty placeholder chat,
+      // reopen the user's legacy messages instead of presenting an empty history.
+      // A chat explicitly created by the user is preserved via explicitNewChat.
+      if(current&&current!=="legacy"&&Object.keys(legacy).length){
+        const currentMeta=merged[current]||{};
+        const currentMessages=await dbGet(root+"/conversations/"+current+"/messages")||{};
+        if(!Object.keys(currentMessages).length&&Number(currentMeta.messageCount||0)===0&&currentMeta.explicitNewChat!==true)current="";
+      }
       // Preserve and reopen the pre-conversation-index chat before creating a blank chat.
       // Older users' messages are stored at /ai_fast_solution/{uid}/messages.
       if(!current&&Object.keys(legacy).length)current="legacy";
       // If the user has indexed chats but no current pointer, reopen the newest saved chat.
       if(!current&&conversations.length)current=conversations.slice().sort((a,b)=>String(b.updatedAt||b.createdAt).localeCompare(String(a.updatedAt||a.createdAt)))[0].id;
-      if(!current){const id=Date.now()+"_"+randomBytes(4).toString("hex"),now=new Date().toISOString();await dbSet(root+"/conversationIndex/"+id,{title:"New chat",createdAt:now,updatedAt:now,messageCount:0});await dbSet(root+"/currentConversationId",id);current=id;conversations.unshift({id,title:"New chat",createdAt:now,updatedAt:now,messageCount:0});}
+      if(!current){const id=Date.now()+"_"+randomBytes(4).toString("hex"),now=new Date().toISOString();await dbSet(root+"/conversationIndex/"+id,{title:"New chat",createdAt:now,updatedAt:now,messageCount:0,explicitNewChat:true});await dbSet(root+"/currentConversationId",id);current=id;conversations.unshift({id,title:"New chat",createdAt:now,updatedAt:now,messageCount:0});}
       if(current==="legacy")await dbSet(root+"/currentConversationId","legacy");
       return res.status(200).json({ok:true,conversations,currentConversationId:current});
     }
