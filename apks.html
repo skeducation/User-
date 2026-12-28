@@ -816,6 +816,10 @@ function render(){
   requestAnimationFrame(()=>{
     renderQueued=false;
     const seq=++renderSeq,q=search.value.trim().toLowerCase();
+    // Assign pinned colours from the full catalogue so search/filtering never
+    // changes a site's colour. Data is already in Admin's pinned display order.
+    window.__himPinColorMap=new Map();
+    (items||[]).forEach(x=>{if(x&&x.pin)window.__himPinColorMap.set(String(x.id),window.__himPinColorMap.size);});
     const r=items.filter(x=>(x.name+" "+(x.about||"")).toLowerCase().includes(q));
     // Include complete visible records in the key. Admin edits to an existing
     // site's name/icon/order must update the card, while identical refreshes
@@ -1822,4 +1826,36 @@ html body.free-batches-neon #list .a-ic img{
   box-shadow:none!important;
 }
 </style>
+
+<style id="him-header-and-pinned-colour-polish-v1">
+/* Softer header controls: remove the distracting blue outline around the icons. */
+body.free-batches-neon .header-actions .icon-btn{
+  border:0!important;
+  outline:0;
+  box-shadow:0 3px 12px rgba(30,50,80,.055)!important;
+}
+body.free-batches-neon .header-actions .icon-btn:focus-visible{
+  outline:2px solid #aeb9cb!important;
+  outline-offset:2px!important;
+}
+/* Every pinned site receives its own medium-strength colour across the full card. */
+body.free-batches-neon .acard.pinned,
+html[data-theme] body.free-batches-neon .acard.pinned{
+  background:linear-gradient(125deg,
+    hsl(var(--him-pin-hue,270) 58% 82%),
+    hsl(calc(var(--him-pin-hue,270) + 14) 55% 75%)) padding-box!important;
+  color:#17233a!important;
+  border-color:hsl(var(--him-pin-hue,270) 43% 59%)!important;
+  box-shadow:0 5px 16px rgba(35,48,75,.10)!important;
+}
+body.free-batches-neon .acard.pinned .a-info h3,
+body.free-batches-neon .acard.pinned .a-info{color:#17233a!important}
+body.free-batches-neon .acard.pinned .a-chip{
+  background:rgba(255,255,255,.58)!important;
+  color:#25344d!important;
+  border-color:rgba(45,57,82,.14)!important;
+  box-shadow:none!important;
+}
+</style>
+
 </body></html>
