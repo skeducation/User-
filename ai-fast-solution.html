@@ -82,6 +82,28 @@ body .app>.ai-compact-header{min-height:72px;max-height:78px;flex:0 0 auto;paddi
 .ai-fast-page .chat-compose input{height:48px;border-radius:24px;padding:0 15px;font-size:15px}
 .ai-fast-page .chat-compose .ai-voice-btn{width:42px;height:42px;border-radius:14px}
 .ai-fast-page .chat-compose .primary{height:48px;flex-basis:48px;border-radius:50%}
+/* Mobile header: keep the full HIM APPS AI brand visible. */
+@media(max-width:480px){
+ body .app>.ai-compact-header{display:flex;flex-wrap:nowrap;gap:5px;padding-left:7px;padding-right:7px;min-width:0}
+ .ai-compact-header .brand{flex:1 1 auto;min-width:0;gap:6px}
+ .ai-compact-header .ai-robot-icon{width:32px;height:32px;flex:0 0 32px;font-size:22px}
+ .ai-brand-title{display:block;flex:1 1 auto;min-width:0;overflow:visible;white-space:nowrap;font-size:clamp(14px,3.8vw,17px);letter-spacing:-.55px}
+ .ai-header-actions{flex:0 0 auto;gap:2px}
+ .ai-header-actions .icon-btn,.ai-header-actions .ai-tool-btn{width:32px;min-width:32px;height:36px;padding:3px;border-radius:10px;font-size:16px}
+ .ai-header-actions #aiClearAllBtn{width:32px;min-width:32px;max-width:32px;height:36px;font-size:16px;line-height:1}
+ .ai-header-actions #aiClearAllBtn span{display:none}
+ .ai-crown-btn{font-size:16px!important}
+}
+/* Use the full available width beside the microphone instead of leaving a blank strip. */
+.ai-fast-page .ai-tools{display:flex;align-items:stretch;gap:8px;padding:8px 12px 0;width:100%;box-sizing:border-box}
+.ai-fast-page .ai-tools #aiPhotoBtn,.ai-fast-page .ai-tools #aiGenerateBtn{flex:1 1 0;min-width:0;min-height:54px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.ai-fast-page .ai-tools .ai-tools-mic{width:54px;min-width:54px;height:54px;flex:0 0 54px}
+.ai-fast-page .ai-tools #aiPhotoStatus{display:none}
+@media(max-width:360px){
+ .ai-fast-page .ai-tools{gap:5px;padding-left:8px;padding-right:8px}
+ .ai-fast-page .ai-tools #aiPhotoBtn,.ai-fast-page .ai-tools #aiGenerateBtn{font-size:11px;padding-left:5px;padding-right:5px}
+ .ai-fast-page .ai-tools .ai-tools-mic{width:48px;min-width:48px;height:48px;flex-basis:48px}
+}
 @media(max-width:420px){body .app>.ai-compact-header{padding:7px 8px;min-height:66px}.ai-compact-header .ai-robot-icon{width:35px;height:35px;flex-basis:35px}.ai-header-actions{gap:3px}.ai-header-actions .icon-btn,.ai-header-actions .ai-tool-btn{min-width:34px;height:38px;padding:4px 6px}.ai-brand-title{font-size:16px}.ai-fast-page .ai-tools .ai-tool-btn{flex-basis:96px;font-size:11px}.ai-fast-page .ai-tools .ai-tools-mic{width:44px;min-width:44px;height:44px;flex-basis:44px}}
 
 /* Keep the AI chat panel slightly below the colour strip on small screens. */
