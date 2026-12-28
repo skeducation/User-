@@ -279,7 +279,13 @@ export default async function handler(req, res) {
       conversations.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
       let current=String(await dbGet(root+"/currentConversationId")||"");
       if(!current||!conversations.some(x=>x.id===current))current="";
+      // Preserve and reopen the pre-conversation-index chat before creating a blank chat.
+      // Older users' messages are stored at /ai_fast_solution/{uid}/messages.
+      if(!current&&Object.keys(legacy).length)current="legacy";
+      // If the user has indexed chats but no current pointer, reopen the newest saved chat.
+      if(!current&&conversations.length)current=conversations.slice().sort((a,b)=>String(b.updatedAt||b.createdAt).localeCompare(String(a.updatedAt||a.createdAt)))[0].id;
       if(!current){const id=Date.now()+"_"+randomBytes(4).toString("hex"),now=new Date().toISOString();await dbSet(root+"/conversationIndex/"+id,{title:"New chat",createdAt:now,updatedAt:now,messageCount:0});await dbSet(root+"/currentConversationId",id);current=id;conversations.unshift({id,title:"New chat",createdAt:now,updatedAt:now,messageCount:0});}
+      if(current==="legacy")await dbSet(root+"/currentConversationId","legacy");
       return res.status(200).json({ok:true,conversations,currentConversationId:current});
     }
     if (type === "ai-fast-set-current") {
