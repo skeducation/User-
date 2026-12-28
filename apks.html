@@ -1864,4 +1864,19 @@ html body.free-batches-neon #list .a-ic img,
 html body.free-batches-neon .a-ic img{
  border:0!important;outline:0!important;box-shadow:none!important;
 }
-</style></body></html>
+</style><style id="him-remove-pinned-rainbow-border-v2">
+/* Remove the old animated rainbow ring entirely from pinned cards. */
+@property --him-pin-angle { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+html body.free-batches-neon #list.alist > article.acard.pinned::after,
+html body.free-batches-neon .acard.pinned::after{
+  content:none!important;
+  display:none!important;
+  animation:none!important;
+  background:none!important;
+  border:0!important;
+  padding:0!important;
+  -webkit-mask:none!important;
+  mask:none!important;
+}
+</style>
+</body></html>
