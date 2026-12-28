@@ -4,7 +4,29 @@ import { clientIp, isVpnIp, pushAdminAlert, pushAllUserAlert, pushUserAlert, tg 
 import { verifyIdToken, dbGet, dbSet, dbPatch, dbDel } from '../lib/fb.js';
 
 
-function normalizeAiText(value) {
+
+function xmlEscape(value){
+  return String(value||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+}
+function buildImageWithExactText(imageBase64,mime,width,height,prompt,flags){
+  const source=String(prompt||"").trim(),lower=source.toLowerCase();
+  const romanHindi=/(samvidhan|anusuchi|bharatiya|banao|bana ke|likh|likho|me do|ke sabhi|ka chart|ki jankari|prakash|paudhe|jal|vayudab|daba|patti|peti|chahiye|dikhao|samjhao)/i.test(lower);
+  const hindi=flags.isHindi||romanHindi||/[\u0900-\u097F]/.test(source);
+  const atmospheric=flags.isAtmosphericBelt,photosynthesis=flags.isPhotosynthesis,constitution=flags.isConstitutionSchedules;
+  const title=atmospheric?(hindi?"पृथ्वी की वायुदाब पेटियाँ":"Earth's Atmospheric Pressure Belts"):photosynthesis?(hindi?"प्रकाश-संश्लेषण":"Photosynthesis"):constitution?(hindi?"भारतीय संविधान की 12 अनुसूचियाँ":"12 Schedules of the Constitution of India"):source.replace(/^generate image\s*:\s*/i,"").replace(/^create image\s*:\s*/i,"").slice(0,90);
+  let labels=[];
+  if(atmospheric) labels=hindi?[["90° उत्तर/दक्षिण","ध्रुवीय उच्च दाब"],["60° उत्तर/दक्षिण","उपध्रुवीय निम्न दाब"],["30° उत्तर/दक्षिण","उपोष्ण उच्च दाब"],["0° भूमध्य रेखा","भूमध्यरेखीय निम्न दाब"]]:[["90° N/S","Polar High Pressure"],["60° N/S","Subpolar Low Pressure"],["30° N/S","Subtropical High Pressure"],["0° Equator","Equatorial Low Pressure"]];
+  else if(photosynthesis) labels=hindi?[["सूर्य का प्रकाश","ऊर्जा का स्रोत"],["जल","जड़ों से पत्तियों तक"],["कार्बन डाइऑक्साइड","वायु से पत्तियों में"],["ऑक्सीजन","वायु में मुक्त होती है"],["ग्लूकोज़","पौधे का भोजन"]]:[["Sunlight","Energy source"],["Water","Roots to leaves"],["Carbon dioxide","Enters through leaves"],["Oxygen","Released into air"],["Glucose","Food made by the plant"]];
+  else if(constitution) labels=hindi?[["1","राज्य व केंद्रशासित प्रदेश"],["2","वेतन व भत्ते"],["3","शपथ के प्रारूप"],["4","राज्यसभा सीटें"],["5","अनुसूचित क्षेत्र"],["6","पूर्वोत्तर जनजातीय क्षेत्र"],["7","तीन सूचियाँ"],["8","मान्यता प्राप्त भाषाएँ"],["9","कुछ कानूनों का संरक्षण"],["10","दल-बदल विरोधी प्रावधान"],["11","पंचायतों के कार्य"],["12","नगरपालिकाओं के कार्य"]]:[["1","States and Union Territories"],["2","Salaries and allowances"],["3","Forms of oath"],["4","Rajya Sabha seats"],["5","Scheduled Areas"],["6","Tribal Areas in NE"],["7","Three legislative lists"],["8","Recognised languages"],["9","Certain laws"],["10","Anti-defection"],["11","Panchayat functions"],["12","Municipal functions"]];
+  const panelHeight=labels.length?(constitution?470:390):0,cols=2,cardGap=14,cardW=(width-100-cardGap)/cols,cardH=labels.length?(panelHeight-76)/Math.ceil(labels.length/cols):0;
+  const cards=labels.map((pair,i)=>{const x=50+(i%cols)*(cardW+cardGap),y=height-panelHeight+52+Math.floor(i/cols)*(cardH+10),main=xmlEscape(pair[1]),sub=xmlEscape(pair[0]),fs=constitution?24:(hindi?30:27);return '<rect x="'+x+'" y="'+y+'" width="'+cardW+'" height="'+cardH+'" rx="20" fill="#ffffff" fill-opacity=".96" stroke="#cbd5e1" stroke-width="2"/><text x="'+(x+20)+'" y="'+(y+cardH/2-3)+'" font-size="'+fs+'" font-weight="700" fill="#132b46" font-family="Noto Sans Devanagari, Noto Sans, sans-serif">'+main+'</text><text x="'+(x+20)+'" y="'+(y+cardH/2+30)+'" font-size="19" fill="#52677d" font-family="Noto Sans Devanagari, Noto Sans, sans-serif">'+sub+'</text>';}).join("");
+  const header=title?'<rect x="28" y="24" width="'+(width-56)+'" height="88" rx="22" fill="#ffffff" fill-opacity=".94"/><text x="'+(width/2)+'" y="82" text-anchor="middle" font-size="'+(title.length>45?30:40)+'" font-weight="700" fill="#142d4b" font-family="Noto Sans Devanagari, Noto Sans, sans-serif">'+xmlEscape(title)+'</text>':"";
+  const panel=labels.length?'<rect x="24" y="'+(height-panelHeight-14)+'" width="'+(width-48)+'" height="'+(panelHeight+4)+'" rx="28" fill="#f8fbff" fill-opacity=".97" stroke="#cbd5e1" stroke-width="2"/>'+cards:"";
+  const watermark='<text x="'+(width/2)+'" y="'+(height/2)+'" text-anchor="middle" font-size="66" font-weight="300" fill="#7b8da5" fill-opacity=".09" font-family="Arial,sans-serif">HIMAPPS AI</text>';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><image x="0" y="0" width="'+width+'" height="'+height+'" preserveAspectRatio="xMidYMid slice" xlink:href="data:'+mime+';base64,'+imageBase64+'"/>'+watermark+header+panel+'</svg>';
+  return "data:image/svg+xml;base64,"+Buffer.from(svg,"utf8").toString("base64");
+}
+\nfunction normalizeAiText(value) {
   return String(value || "").toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 }
 function keywordScore(keyword, input) {
@@ -324,8 +346,8 @@ export default async function handler(req, res) {
         const asksHindi=/(हिंदी|हिन्दी|देवनागरी|hindi|hindī|roman hindi|हिंदी में|hindi me|hindi mein)/i.test(prompt);
         const asksEnglish=/(english|अंग्रेज़ी|अंग्रेजी|in english)/i.test(prompt);
         const requestedLanguage=asksHindi?"Hindi in Devanagari":asksEnglish?"English":"the same language and writing script explicitly requested by the user; if unclear, use the language of the user's prompt";
-        const hindiTextBrief=(isStudyVisual||asksHindi||asksEnglish)?" TYPOGRAPHY REQUIREMENT: Any visible wording must use "+requestedLanguage+". Only render exact, meaningful, correctly spelled words; preserve proper nouns, numerals and the requested script. For Hindi use real Devanagari with correct मात्रा and natural spelling, never Romanized Hindi. Do not invent filler text, fake letters, pseudo-writing, scrambled words, or decorative glyphs. If exact spelling cannot be produced reliably, leave visual text areas blank and uncluttered instead of printing incorrect text. Use large, high-contrast, legible lettering and generous spacing. ":"";
-        const safePrompt="Create a high-quality, age-appropriate visual. No sexual content, nudity, graphic violence, or dangerous activity. "+designBrief+hindiTextBrief+watermarkBrief+(isEdit?" Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"User request: "+prompt;
+        const hindiTextBrief=" IMAGE BACKGROUND ONLY: absolutely no text, letters, numbers, words, labels, logos, signatures, pseudo-writing, typography or watermark anywhere. Leave clean visual space for accurate text to be typeset separately. ";
+        const safePrompt="Create a high-quality, age-appropriate visual. No sexual content, nudity, graphic violence, or dangerous activity. "+designBrief+hindiTextBrief+(isEdit?" Edit the provided reference photo according to this instruction. Preserve the main subject unless the prompt asks to change it. ":"")+"User request: "+prompt;
         let b64="",mime="image/png",lastModelError="";
         for(const model of imageModels){
           const form=new FormData();
@@ -370,7 +392,7 @@ export default async function handler(req, res) {
         }
         if(!b64)throw new Error("FLUX.2 Klein 9B aur 4B dono se image generate nahi hui. Aakhri error: "+(lastModelError||"unknown provider error").slice(0,180));
         if(b64.length>6500000)throw new Error("Generated image bahut badi hai. Dobara smaller prompt se try karein.");
-        const imageUrl="data:"+mime+";base64,"+b64;
+        const imageUrl=(!isEdit)?buildImageWithExactText(b64,mime,width,height,prompt,{isHindi:asksHindi,isAtmosphericBelt,isPhotosynthesis,isConstitutionSchedules}):("data:"+mime+";base64,"+b64);
         const path="ai_fast_solution/"+user.uid+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
         const userMessage={sender:"user",text:(isEdit?"Edit image: ":"Generate image: ")+prompt,...(isEdit?{imageUrl:inputImage}:{}),timestamp};
         const visualNote=isPhotosynthesis
