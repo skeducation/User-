@@ -414,9 +414,7 @@ export default async function handler(req, res) {
         if(!b64)throw new Error("FLUX.2 Klein 9B aur 4B dono se image generate nahi hui. Aakhri error: "+(lastModelError||"unknown provider error").slice(0,180));
         if(b64.length>6500000)throw new Error("Generated image bahut badi hai. Dobara smaller prompt se try karein.");
         const imageUrl=(!isEdit&&!is360)?buildImageWithExactText(b64,mime,width,height,prompt,{isHindi:asksHindi,isAtmosphericBelt,isPhotosynthesis,isConstitutionSchedules}):("data:"+mime+";base64,"+b64);
-        const conversationId=String(b.conversationId||"legacy").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100),path=conversationId==="legacy"?"ai_fast_solution/"+user.uid+"/messages":"ai_fast_solution/"+user.uid+"/conversations/"+conversationId+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
-        const beforeImage=await dbGet(path)||{};
-        if(Object.keys(beforeImage).length>=99)throw new Error("This chat page has reached 100 messages. Continue in a new chat.");
+        const path="ai_fast_solution/"+user.uid+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
         const userMessage={sender:"user",text:(isEdit?"Edit image: ":"Generate image: ")+prompt,...(isEdit?{imageUrl:inputImage}:{}),timestamp};
         const visualNote=isPhotosynthesis
           ?"\n\n**प्रकाश-संश्लेषण:** पौधा जड़ों से जल लेता है; पत्तियाँ वायु से CO₂ ग्रहण करती हैं। क्लोरोफिल सूर्य के प्रकाश की सहायता से जल और CO₂ से ग्लूकोज़ बनाता है तथा ऑक्सीजन बाहर छोड़ता है।"
@@ -426,7 +424,7 @@ export default async function handler(req, res) {
           ?"\n\n**भारतीय संविधान की 12 अनुसूचियाँ:** 1—राज्यों/केंद्रशासित प्रदेशों का विवरण; 2—संवैधानिक पदाधिकारियों के वेतन-भत्ते; 3—शपथ/प्रतिज्ञान के प्रारूप; 4—राज्यसभा में सीटों का आवंटन; 5—अनुसूचित क्षेत्रों व जनजातियों का प्रशासन; 6—पूर्वोत्तर के जनजातीय क्षेत्रों का प्रशासन; 7—संघ, राज्य व समवर्ती सूचियाँ; 8—मान्यता प्राप्त भाषाएँ; 9—कुछ अधिनियमों/विनियमों का संरक्षण; 10—दल-बदल विरोधी प्रावधान; 11—पंचायतों के कार्य; 12—नगरपालिकाओं के कार्य। चित्र में 1–12 के कार्ड हैं; अक्षरों की शुद्धता के लिए यह लिखित सूची देखें."
           :"";
         const aiMessage={sender:"ai",sender_name:"HIM APPS AI",is_ai:true,reply_to:messageId,text:(isEdit?"Your edited image is ready.":(is360?"Your interactive 360° panorama is ready.":"Your generated image is ready."))+visualNote,imageUrl,...(is360?{is360:true}:{}),timestamp};
-        try{await dbSet(path+"/"+messageId,userMessage);await dbSet(path+"/ai_"+messageId,aiMessage);if(conversationId!=="legacy")await dbPatch("ai_fast_solution/"+user.uid+"/conversationIndex/"+conversationId,{updatedAt:timestamp,title:String((beforeImage&&Object.values(beforeImage).find(x=>x&&x.sender==="user")?.text)||prompt).slice(0,70),messageCount:Object.keys(beforeImage).length+2});}catch(saveError){console.error("Generated image Firebase save failed:",saveError&&saveError.message);throw new Error("Image ban gayi, lekin chat mein save nahi ho payi. Firebase database/storage limit ya write permission check karein.");}
+        try{await dbSet(path+"/"+messageId,userMessage);await dbSet(path+"/ai_"+messageId,aiMessage);}catch(saveError){console.error("Generated image Firebase save failed:",saveError&&saveError.message);throw new Error("Image ban gayi, lekin chat mein save nahi ho payi. Firebase database/storage limit ya write permission check karein.");}
         await pushUserAlert(user.uid,"HIM APPS AI","Aapki image taiyar hai. Dekhne ke liye tap karein.","ai","/ai-fast-solution.html");
         return res.status(200).json({ok:true,userMessage:{...userMessage,id:messageId},aiMessage:{...aiMessage,id:"ai_"+messageId}});
       }catch(error){console.error("AI image generation/edit failed:",error&&error.message);return res.status(502).json({ok:false,error:String(error&&error.message||"image_generation_failed").slice(0,220)});}
