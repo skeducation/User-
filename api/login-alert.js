@@ -161,7 +161,7 @@ async function generateAiReply(user, body) {
       return String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
     }
     const groqVisionModel=String(process.env.AI_VISION_MODEL||"meta-llama/llama-4-scout-17b-16e-instruct");
-    const groqTextModels=[...new Set(["openai/gpt-oss-20b",String(process.env.GROQ_MODEL||"").trim(),"openai/gpt-oss-120b","llama-3.3-70b-versatile"].filter(Boolean))].slice(0,2);
+    const groqTextModels=[...new Set(["openai/gpt-oss-20b",String(process.env.GROQ_MODEL||"").trim(),"openai/gpt-oss-120b","llama-3.3-70b-versatile"].filter(Boolean))];
     async function groq({search=false}={}){
       if(!keys.groq)return "";
       if(imageUrl)return compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",groqVisionModel);
