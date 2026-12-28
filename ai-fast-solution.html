@@ -104,10 +104,11 @@ body .app>.ai-compact-header{min-height:72px;max-height:78px;flex:0 0 auto;paddi
 <div class="app">
 <header class="topbar ai-compact-header">
  <div class="brand"><span class="ai-robot-icon" role="img" aria-label="AI robot">🤖</span><div class="ai-brand-title">HIM APPS AI</div></div>
- <div class="ai-header-actions"><button type="button" class="icon-btn" id="aiTtsSettingsOpen" aria-label="Voice settings" title="Voice settings">⚙️</button><button type="button" class="ai-tool-btn" id="aiClearAllBtn" title="Clear all AI messages">🗑️<span>Clear All</span></button><button type="button" class="icon-btn" onclick="nav('apks.html')" aria-label="Back to Free Batches">←</button><button type="button" class="icon-btn ai-crown-btn" onclick="nav('profile.html')" aria-label="Profile / VIP" title="Profile / VIP">👑</button></div>
+ <div class="ai-header-actions"><button type="button" class="icon-btn" id="aiHistoryOpen" aria-label="Chat history" title="Previous chats">📚</button><button type="button" class="icon-btn" id="aiTtsSettingsOpen" aria-label="Voice settings" title="Voice settings">⚙️</button><button type="button" class="ai-tool-btn" id="aiClearAllBtn" title="Clear all AI messages">🗑️<span>Clear All</span></button><button type="button" class="icon-btn" onclick="nav('apks.html')" aria-label="Back to Free Batches">←</button><button type="button" class="icon-btn ai-crown-btn" onclick="nav('profile.html')" aria-label="Profile / VIP" title="Profile / VIP">👑</button></div>
 </header>
 <div class="ai-colour-flow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="ai-activity" id="aiActivity" role="status" aria-live="polite"><span class="ai-activity-dot"></span><span class="ai-activity-label" id="aiActivityText">AI तैयार है · आपका इंतज़ार कर रहा है</span><span class="ai-activity-track" aria-hidden="true"><i></i></span></div>
+<section id="aiHistoryModal" class="ai-tts-modal" hidden role="dialog" aria-modal="true"><div class="ai-tts-card"><button type="button" class="ai-tts-close" id="aiHistoryClose">×</button><h2>📚 Previous AI Chats</h2><button type="button" class="ai-tool-btn" id="aiNewChatBtn">＋ New Chat</button><div id="aiConversationList" style="display:grid;gap:8px;margin-top:12px;max-height:55vh;overflow:auto"></div></div></section>
 <main class="ai-fast-page">
  <div class="messages" id="aiMessages"><div class="skel-list" style="padding:12px"><div class="skel" style="height:46px;width:65%"></div><div class="skel" style="height:46px;width:52%;margin-left:auto"></div></div></div>
  <button type="button" class="jump-bottom" id="aiJumpBottom" aria-label="Jump to latest message" title="Latest message">⬇️</button>
@@ -321,10 +322,17 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
  voiceToggle.onclick=()=>{autoSpeak=!autoSpeak;voiceToggle.textContent=autoSpeak?"🔊":"🔇";voiceToggle.classList.toggle("active",autoSpeak);voiceToggle.title="Auto-speak AI replies: "+(autoSpeak?"on":"off");voiceToggle.setAttribute("aria-label","Auto-speak AI replies "+(autoSpeak?"on":"off"));if(!autoSpeak){if(window.speechSynthesis)window.speechSynthesis.cancel();if(window.HIMNative&&window.HIMNative.stopSpeaking)window.HIMNative.stopSpeaking();}};
  $("aiJumpBottom").onclick=e=>{e.preventDefault();e.stopPropagation();const go=()=>{box.scrollTo({top:box.scrollHeight,behavior:"smooth"});box.scrollTop=box.scrollHeight;};go();requestAnimationFrame(go);setTimeout(go,180);};
- $("aiClearAllBtn").addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();const button=$("aiClearAllBtn");if(button.disabled)return;if(!Object.keys(rows).length){if(typeof toast==="function")toast("Chat pehle se khaali hai.");return;}button.disabled=true;try{await request("ai-fast-clear","");rows={};render();box.scrollTop=0;if(typeof toast==="function")toast("AI chat clear ho gayi.");}catch(error){if(typeof toast==="function")toast(error.message||"Chat clear nahi hui","error");}finally{button.disabled=false;}});
+ $("aiClearAllBtn").addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();const button=$("aiClearAllBtn");if(button.disabled)return;if(!Object.keys(rows).length){if(typeof toast==="function")toast("Chat pehle se khaali hai.");return;}button.disabled=true;try{await request("ai-fast-clear","",{conversationId});rows={};render();box.scrollTop=0;if(typeof toast==="function")toast("AI chat clear ho gayi.");}catch(error){if(typeof toast==="function")toast(error.message||"Chat clear nahi hui","error");}finally{button.disabled=false;}});
  const escapeText=s=>typeof esc==="function"?esc(String(s||"")):String(s||"");
  const stamp=t=>{try{return new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
- let rows={},busy=false,pendingImageUrl="";
+ let rows={},busy=false,pendingImageUrl="",conversationId="",conversations=[];
+ const historyModal=$("aiHistoryModal"),historyList=$("aiConversationList");
+ function renderConversationList(){historyList.innerHTML=conversations.map(item=>'<button type="button" class="ai-tool-btn" data-conversation-id="'+escapeText(item.id)+'" style="text-align:left;min-height:44px;white-space:normal">'+escapeText(item.title||"New chat")+"</button>").join("")||"No previous chats yet";historyList.querySelectorAll("[data-conversation-id]").forEach(button=>button.onclick=async()=>{conversationId=button.dataset.conversationId;historyModal.hidden=true;rows={};await loadHistory();});}
+ async function refreshConversations(){const result=await request("ai-fast-conversations","");conversations=result.conversations||[];conversationId=result.currentConversationId||"";renderConversationList();}
+ $("aiHistoryOpen").onclick=async()=>{historyModal.hidden=false;try{await refreshConversations();}catch(error){if(typeof toast==="function")toast(error.message||"History unavailable","error");}};
+ $("aiHistoryClose").onclick=()=>historyModal.hidden=true;
+ historyModal.addEventListener("click",event=>{if(event.target===historyModal)historyModal.hidden=true;});
+ $("aiNewChatBtn").onclick=async()=>{try{const result=await request("ai-fast-new-chat","");conversationId=result.conversationId;rows={};render();historyModal.hidden=true;await refreshConversations();input.focus();}catch(error){if(typeof toast==="function")toast(error.message||"New chat failed","error");}};
  const photoFile=$("aiPhotoFile"),photoBtn=$("aiPhotoBtn"),photoStatus=$("aiPhotoStatus"),generateBtn=$("aiGenerateBtn");
  const photoRemoveBtn=$("aiPhotoRemoveBtn");
  function clearSelectedPhoto(){pendingImageUrl="";photoStatus.textContent="Photo choose karke command likhein, phir Send dabayein.";photoBtn.textContent="📎 Gallery photo";photoRemoveBtn.hidden=true;photoFile.value="";}
@@ -459,41 +467,16 @@ document.addEventListener("DOMContentLoaded",async function(){
   }
   box.querySelectorAll("[data-speak-id]").forEach(button=>{button.onclick=()=>{const item=rows[button.dataset.speakId];if(item)speakText(item.text,button.dataset.speakId);};});
   box.querySelectorAll("[data-copy-id]").forEach(button=>{button.onclick=async e=>{e.preventDefault();e.stopPropagation();const item=rows[button.dataset.copyId];if(!item)return;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(String(item.text||""));}else{const area=document.createElement("textarea");area.value=String(item.text||"");area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();document.execCommand("copy");area.remove();}button.textContent="✓ Copied";if(typeof toast==="function")toast("Message copied");}catch(error){if(typeof toast==="function")toast("Copy nahi ho paya","error");}};});
-  box.querySelectorAll("[data-delete-id]").forEach(button=>{button.onclick=async e=>{e.preventDefault();e.stopPropagation();const id=button.dataset.deleteId;if(!id||button.disabled)return;button.disabled=true;try{const item=rows[id];await request("ai-fast-delete","",{messageId:id});delete rows[id];if(item&&item.sender==="user")delete rows["ai_"+id];else if(item&&item.reply_to)delete rows[String(item.reply_to)];render();}catch(error){button.disabled=false;if(typeof toast==="function")toast(error.message||"Message delete nahi hua","error");}};});
+  box.querySelectorAll("[data-delete-id]").forEach(button=>{button.onclick=async e=>{e.preventDefault();e.stopPropagation();const id=button.dataset.deleteId;if(!id||button.disabled)return;button.disabled=true;try{const item=rows[id];await request("ai-fast-delete","",{messageId:id,conversationId});delete rows[id];if(item&&item.sender==="user")delete rows["ai_"+id];else if(item&&item.reply_to)delete rows[String(item.reply_to)];render();}catch(error){button.disabled=false;if(typeof toast==="function")toast(error.message||"Message delete nahi hua","error");}};});
   box.querySelectorAll("[data-download-id]").forEach(button=>{button.onclick=async()=>{if(button.disabled)return;button.disabled=true;button.textContent="Preparing download…";try{if(!himAuth||!himAuth.currentUser)throw new Error("Please sign in again.");const token=await himAuth.currentUser.getIdToken();const response=await fetch("/api/ai-image-download",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({messageId:button.dataset.downloadId,idToken:token})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok||!result.downloadUrl)throw new Error(result.error||"Download link could not be prepared.");window.location.assign(result.downloadUrl);button.textContent="✓ Download requested";}catch(error){button.textContent="⬇ Retry download";if(typeof toast==="function")toast(error.message||"Image download failed","error");}finally{button.disabled=false;}};});
   if(wasAtBottom)scrollLatest(false);
  }
- let historyBefore="",historyHasMore=false,historyLoading=false;
  async function loadHistory(){
-  const result=await request("ai-fast-history","");
-  if(!result||result.ok!==true||!result.messages||typeof result.messages!=="object")
-    throw new Error(result&&result.error||"AI history response was invalid.");
-  rows=result.messages||{};
-  historyBefore=Object.keys(rows).sort()[0]||"";
-  historyHasMore=!!result.hasMore;
-  render();
-  scrollLatest(false);
+  const result=await request("ai-fast-history","",{conversationId});
+  if(!result||result.ok!==true||!result.messages||typeof result.messages!=="object")throw new Error(result&&result.error||"AI history response was invalid.");
+  rows=result.messages||{};render();scrollLatest(false);
+  if(Object.keys(rows).length>=100)setAiActivity("100 messages पूरे · New Chat शुरू करें",false);
  }
- async function loadOlderHistory(){
-  if(historyLoading||!historyHasMore||!historyBefore)return;
-  historyLoading=true;
-  const oldHeight=box.scrollHeight,oldTop=box.scrollTop;
-  try{
-   const result=await request("ai-fast-history","",{before:historyBefore});
-   if(!result||result.ok!==true||!result.messages)throw new Error(result?.error||"Older history unavailable");
-   const older=result.messages||{};
-   const ids=Object.keys(older);
-   if(!ids.length){historyHasMore=false;return;}
-   rows={...older,...rows};
-   const first=ids.sort()[0]||"";
-   if(first)historyBefore=first;
-   historyHasMore=!!result.hasMore;
-   render();
-   requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight-oldHeight+oldTop;});
-  }catch(error){console.warn("AI older history:",error?.message||error);}
-  finally{historyLoading=false;}
- }
- box.addEventListener("scroll",()=>{if(box.scrollTop<70)loadOlderHistory();},{passive:true});
  function wantsImageGeneration(text){
   const value=String(text||"").toLowerCase();
   const imageWords=/(?:360\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख|thumbnail|poster|banner|logo|cover photo|wallpaper|illustration|image|picture|photo|3d|chart paper|study chart|syllabus notes|sticky notes?|flash ?cards?|revision cards?|diagram|flow ?chart|mind map|infographic|चित्र|थंबनेल|पोस्टर|बैनर|लोगो|तस्वीर|फोटो|इमेज|चार्ट पेपर|चार्ट|सिलेबस नोट्स|स्टिकी नोट्स|फ्लैश कार्ड|डायग्राम|आरेख|माइंड मैप)/i.test(value);
@@ -515,7 +498,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   rows[tempId]={sender:"user",text:prompt,...(pendingImageUrl?{imageUrl:pendingImageUrl}:{}),timestamp:new Date().toISOString()};
   render();
   try{
-   const result=await request("ai-fast",prompt,{imageUrl:pendingImageUrl||""});
+   const result=await request("ai-fast",prompt,{imageUrl:pendingImageUrl||"",conversationId});
    delete rows[tempId];
    if(result.userMessage)rows[result.userMessage.id]=result.userMessage;
    if(result.aiMessage)rows[result.aiMessage.id]=result.aiMessage;
@@ -551,7 +534,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   render();
   try{
    const editReference=pendingImageUrl?await prepareFluxReference(pendingImageUrl):"";
-    const result=await request(pendingImageUrl?"ai-fast-edit-image":"ai-fast-image",prompt,pendingImageUrl?{imageUrl:editReference}:{});
+    const result=await request(pendingImageUrl?"ai-fast-edit-image":"ai-fast-image",prompt,{...(pendingImageUrl?{imageUrl:editReference}:{}),conversationId});
    delete rows[tempId];
    if(result.userMessage)rows[result.userMessage.id]=result.userMessage;
    if(result.aiMessage)rows[result.aiMessage.id]=result.aiMessage;
@@ -570,7 +553,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  window.addEventListener("beforeunload",()=>{try{recognition&&recognition.stop();if(window.speechSynthesis)window.speechSynthesis.cancel();if(window.HIMNative&&window.HIMNative.stopSpeaking)window.HIMNative.stopSpeaking();}catch(e){}});
  sendBtn.onclick=send;
  input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send()}};
- try{await loadHistory();}catch(e){box.innerHTML='<div class="empty">AI chat could not load. Please try again.</div>';if(typeof toast==="function")toast(e.message||"AI chat could not load","error");}
+ try{await refreshConversations();await loadHistory();}catch(e){box.innerHTML='<div class="empty">AI chat could not load. Please try again.</div>';if(typeof toast==="function")toast(e.message||"AI chat could not load","error");}
 });
 </script>
 </body>
