@@ -167,7 +167,7 @@ async function generateAiReply(user, body) {
         if(search&&!supportsSearch)continue;
         try{
           const options=supportsSearch
-            ?{tools:search?[{type:"browser_search"}]:[],...(search?{tool_choice:"required",citation_options:"enabled"}:{}),reasoning_effort:"low"}
+            ?{tools:search?[{type:"browser_search"}]:[],...(search?{tool_choice:"required"}:{}),reasoning_effort:"low"}
             :{};
           const result=await compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",model,options);
           if(result){
@@ -196,12 +196,14 @@ async function generateAiReply(user, body) {
     const asksForFacts=/[?？]|\b(what|who|when|where|why|how|which|explain|tell me about|define|compare|difference|benefits|causes|history|information|details|current|latest|today|news|weather|price|result|schedule|admission|exam|scheme|population|distance|nearby|source|reference)\b|क्या|कौन|कब|कहाँ|कहां|क्यों|कैसे|कितना|कितनी|कौन सा|बताओ|समझाओ|जानकारी|इतिहास|अंतर|लाभ|कारण|मौसम|आज|अभी|ताजा|वर्तमान|लेटेस्ट|योजना|परीक्षा|रिजल्ट|प्रवेश/i.test(lowerQuestion);
     const factualNeedsSearch=!skipSearch&&(/\b(latest|today|current|right now|live|recent|news|weather|price|rate|mandi|market|stock|share price|exchange rate|result|schedule|admission|nearby|open now|this week|yesterday|last \d+ days|past \d+ days|source|citation|reference)\b|आज|अभी|ताजा|वर्तमान|लेटेस्ट|मौसम|भाव|दाम|कीमत|रेट|मंडी|पिछले\s*\d+\s*दिन|पिछले\s*कुछ\s*दिन|नतीजा|रिजल्ट|आसपास|खुला\s*है|स्रोत|प्रमाण|संदर्भ/i.test(lowerQuestion));
     const needsLiveSearch=searchEnabled&&factualNeedsSearch;
+    const isSearchUnavailableReply=value=>/(?:अभी\s*Live Web Search\s*उपलब्ध नहीं|Live Web Search.{0,80}(?:उपलब्ध नहीं|unavailable|not available)|ताज़ा वेब.?स्रोत.{0,100}verify नहीं हो पाए|वेब.?स्रोत.{0,100}verify नहीं हो पाए|इस सवाल के लिए.{0,100}verify नहीं हो पाए|live sources से verify नहीं हुआ)/i.test(String(value||""));
     const runFallbacks=async(list)=>{
       for(const [name,run] of list){
         try{
           const result=String(await run()||"").trim();
-          if(result)return result;
-          console.warn(name+" AI returned an empty response");
+          if(result&&!isSearchUnavailableReply(result))return result;
+          if(result)console.warn(name+" AI repeated a live-search-unavailable refusal; trying next provider");
+          else console.warn(name+" AI returned an empty response");
         }catch(error){
           console.error(name+" AI failed:",String(error?.message||error).slice(0,300));
         }
