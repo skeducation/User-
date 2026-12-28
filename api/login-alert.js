@@ -93,6 +93,7 @@ async function generateAiReply(user, body) {
   }
   const ranked=rules.map(rule=>({rule,score:keywordScore(rule.keyword,inputText)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score);
   let answer=ranked.length&&!imageUrl?String(ranked[0].rule.reply||"").trim():"";
+  let liveSearchFailed=false;
   if(!answer){
     const recent=Object.entries(history||{}).filter(([k,m])=>m&&k!==replyKey&&k!==messageId&&m.text).sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||""))).slice(-16);
     const knowledge=rules.map(x=>"Keyword: "+String(x.keyword)+"\nOfficial answer: "+String(x.reply)).join("\n\n").slice(0,9000);
@@ -188,7 +189,6 @@ async function generateAiReply(user, body) {
     const asksForFacts=/[?？]|\b(what|who|when|where|why|how|which|explain|tell me about|define|compare|difference|benefits|causes|history|information|details|current|latest|today|news|weather|price|result|schedule|admission|exam|scheme|population|distance|nearby|source|reference)\b|क्या|कौन|कब|कहाँ|कहां|क्यों|कैसे|कितना|कितनी|कौन सा|बताओ|समझाओ|जानकारी|इतिहास|अंतर|लाभ|कारण|मौसम|आज|अभी|ताजा|वर्तमान|लेटेस्ट|योजना|परीक्षा|रिजल्ट|प्रवेश/i.test(lowerQuestion);
     const factualNeedsSearch=!skipSearch&&(asksForFacts||lowerQuestion.split(/\s+/).length>=5);
     const needsLiveSearch=searchEnabled&&factualNeedsSearch;
-    let liveSearchFailed=false;
     const runFallbacks=async(list)=>{
       for(const [name,run] of list){
         try{
