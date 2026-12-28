@@ -187,7 +187,7 @@ async function generateAiReply(user, body) {
     const skipSearch=/^(hi|hello|hey|thanks|thank you|ok|okay|good morning|good night|नमस्ते|धन्यवाद|ठीक है)[.!?\s]*$/i.test(lowerQuestion)
       || /\b(translate|translation|rewrite|rephrase|correct grammar|proofread|write a poem|write a story|caption|make a slogan|generate code|write code|debug this|fix this code|calculate|solve this equation)\b|अनुवाद|भाषांतर|कविता लिखो|कहानी लिखो|कोड लिखो|गणना करो/i.test(lowerQuestion);
     const asksForFacts=/[?？]|\b(what|who|when|where|why|how|which|explain|tell me about|define|compare|difference|benefits|causes|history|information|details|current|latest|today|news|weather|price|result|schedule|admission|exam|scheme|population|distance|nearby|source|reference)\b|क्या|कौन|कब|कहाँ|कहां|क्यों|कैसे|कितना|कितनी|कौन सा|बताओ|समझाओ|जानकारी|इतिहास|अंतर|लाभ|कारण|मौसम|आज|अभी|ताजा|वर्तमान|लेटेस्ट|योजना|परीक्षा|रिजल्ट|प्रवेश/i.test(lowerQuestion);
-    const factualNeedsSearch=!skipSearch&&(asksForFacts||lowerQuestion.split(/\s+/).length>=5);
+    const factualNeedsSearch=!skipSearch&&(/\b(latest|today|current|right now|live|recent|news|weather|price|rate|mandi|market|stock|share price|exchange rate|result|schedule|admission|nearby|open now|this week|yesterday|last \d+ days|past \d+ days|source|citation|reference)\b|आज|अभी|ताजा|वर्तमान|लेटेस्ट|मौसम|भाव|दाम|कीमत|रेट|मंडी|पिछले\s*\d+\s*दिन|पिछले\s*कुछ\s*दिन|नतीजा|रिजल्ट|आसपास|खुला\s*है|स्रोत|प्रमाण|संदर्भ/i.test(lowerQuestion));
     const needsLiveSearch=searchEnabled&&factualNeedsSearch;
     const runFallbacks=async(list)=>{
       for(const [name,run] of list){
@@ -212,7 +212,10 @@ async function generateAiReply(user, body) {
       }
     }
     if(liveSearchFailed){
-      answer="⚠️ **अभी Live Web Search उपलब्ध नहीं है।**\n\nइस सवाल के लिए ताज़ा वेब-स्रोत verify नहीं हो पाए, इसलिए गलत या बिना-जाँची जानकारी देने के बजाय मैं कोई अनुमानित जवाब नहीं दूँगा। कृपया थोड़ी देर बाद दोबारा पूछें।";
+      // Search failure must not disable ordinary AI. Fall back to configured
+      // language models, clearly labeling only time-sensitive facts as unverified.
+      answer=await runFallbacks(providers);
+      if(answer) answer="⚠️ Live Web Search इस समय उपलब्ध नहीं है; नीचे का जवाब live sources से verify नहीं हुआ है.\n\n"+answer;
     }
   }
   if(!answer&&!liveSearchFailed){const fallback=stateRaw&&typeof stateRaw.defaultReply==="string"?stateRaw.defaultReply.trim():"";answer=fallback;}
