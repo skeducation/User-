@@ -10,17 +10,16 @@ html.him-community-pending #himCommunityChecking{visibility:visible!important;di
 #himCommunityChecking .checking-live{display:flex;align-items:center;gap:6px;margin-left:auto;padding:6px 9px;border:1px solid rgba(72,211,190,.22);border-radius:20px;background:rgba(16,185,150,.09);color:#8cebd7;font-size:9px;letter-spacing:.8px}
 #himCommunityChecking .checking-live i{width:6px;height:6px;border-radius:50%;background:#39d6b1;box-shadow:0 0 10px #39d6b1}
 #himCommunityChecking .checking-orbit{position:relative;display:grid;place-items:center;width:82px;height:82px;margin:28px auto 20px;border-radius:50%;background:radial-gradient(circle,rgba(48,157,239,.12) 0 48%,transparent 49%);box-shadow:0 0 35px rgba(38,145,236,.13)}
-#himCommunityChecking .checking-spinner{position:absolute;inset:0;width:82px;height:82px;border:4px solid rgba(177,207,239,.14);border-top-color:#40b9ff;border-right-color:#38dbc2;border-bottom-color:rgba(64,185,255,.5);border-radius:50%;transform:translateZ(0);transform-origin:50% 50%;backface-visibility:hidden;animation:himCommunitySpin .85s linear infinite}
+#himCommunityChecking .checking-spinner{position:absolute;inset:0;width:82px;height:82px;border:5px solid rgba(177,207,239,.14);border-top-color:#40b9ff;border-right-color:#38dbc2;border-bottom-color:rgba(64,185,255,.5);border-radius:50%;transform:none;animation:none}
 #himCommunityChecking .checking-core{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(100,190,255,.22);border-radius:50%;background:linear-gradient(145deg,#1b4267,#102b49);color:#80d9ff;font-size:20px;box-shadow:inset 0 0 16px rgba(64,185,255,.12)}
 #himCommunityChecking .checking-title{color:#f6f9ff;font-size:clamp(19px,5vw,23px);font-weight:850;letter-spacing:-.45px}
 #himCommunityChecking .checking-subtitle{margin-top:9px;color:#b8c9df;font-size:13px;font-weight:550;line-height:1.55}
 #himCommunityChecking .checking-progress{height:5px;margin:24px 4px 17px;overflow:hidden;border-radius:8px;background:rgba(183,208,237,.13)}
-#himCommunityChecking .checking-progress span{display:block;width:42%;height:100%;border-radius:8px;background:linear-gradient(90deg,#2688f5,#38ddc1);animation:himCommunitySweep 1.5s ease-in-out infinite alternate;transform:translateZ(0)}
+#himCommunityChecking .checking-progress span{display:block;width:68%;height:100%;border-radius:8px;background:linear-gradient(90deg,#2688f5,#38ddc1);transform:none}
 #himCommunityChecking .checking-foot{display:flex;align-items:center;justify-content:center;gap:7px;color:#9fb4ce;font-size:11px;font-weight:650;letter-spacing:.2px}
 #himCommunityChecking .checking-shield{color:#54d7c1;font-size:12px}
-@keyframes himCommunitySpin{to{transform:translateZ(0) rotate(360deg)}}
-@keyframes himCommunitySweep{from{transform:translate3d(-15%,0,0)}to{transform:translate3d(155%,0,0)}}
-@media(prefers-reduced-motion:reduce){#himCommunityChecking .checking-spinner{animation-duration:2.5s}#himCommunityChecking .checking-progress span{animation-duration:3s}}
+/* Static verification ring: avoids a frozen spinner on busy Android WebViews. */
+@media(prefers-reduced-motion:reduce){#himCommunityChecking *{scroll-behavior:auto!important}}
 </style><script id="him-community-first-paint-init">document.documentElement.classList.add("him-community-pending");</script><script id="him-community-first-paint-watchdog">
 /* Never leave the app behind a blank first-paint lock if a deferred CDN script stalls.
    This still shows the required community gate; it does not bypass membership checks. */
@@ -1419,8 +1418,13 @@ document.addEventListener("DOMContentLoaded",function(){
       // A completed user confirmation is remembered across WebView/app restarts.
       // Only a genuinely new Admin reminder version should reopen the gate.
       const locallyDismissed=wasDismissed(reminderVersion);
-      if(locallyDismissed)dismissedVersion=reminderVersion;
-      const shouldShow=reminderVersion>0&&!locallyDismissed&&dismissedVersion!==reminderVersion;
+      // The API's dismissedVersion is the source of truth. Local storage is
+      // only a fallback for older sessions; it must never override server state.
+      const serverDismissed=reminderVersion>0&&dismissedVersion===reminderVersion;
+      if(serverDismissed||locallyDismissed){
+        try{localStorage.setItem(dismissedStorageKey(reminderVersion),"1");}catch(_){}
+      }
+      const shouldShow=reminderVersion>0&&!serverDismissed&&!locallyDismissed;
       showGate(shouldShow);
       if(shouldShow)update();
       releasePending();
