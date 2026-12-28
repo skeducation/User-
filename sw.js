@@ -3,7 +3,7 @@
    - CSS/JS/icons: instant from cache, refreshed in the background (stale-while-revalidate)
    - Firebase SDK (gstatic, versioned): cache-first
    - Firebase REST data + /api: never touched here (data.js has its own cache) */
-const CACHE = "him-app-v78-community-gate-network-first-v1";
+const CACHE = "him-app-v75-instant-navigation-v1";
 const CORE = [
   "./", "index.html", "theme.html", "login.html", "signup.html", "apks.html", "maintenance.html", "favourites.html", "profile.html", "chat.html", "private-chat.html", "group-discuss.html", "ai-fast-solution.html", "test-series.html", "test-play.html", "access-choice.html", "vip-access.html", "ts.js", "quiz-parser.js",
   "style.css", "silky-theme.css", "data.js", "him.js", "nav.js", "theme-picker.js", "manifest.json",
@@ -46,7 +46,7 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin || url.pathname.indexOf("/api/") === 0) return;
 
   // HTML + JS + CSS are network-first, so a new deploy is never mixed with old cached scripts
-  const isHTML = req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/") || url.pathname.endsWith("/manifest.json");
+  const isHTML = req.mode === "navigate" || /\\.html?$/.test(url.pathname) || url.pathname.endsWith("/") || url.pathname.endsWith("/manifest.json");
 
   // Maintenance and access decisions must always be checked against the server.
   if (url.pathname === "/maintenance.html" || url.pathname === "/access-choice.html") {
@@ -54,28 +54,9 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // The community gate is security-sensitive and must use the newest deployed
-  // HTML on every online launch. Never show a stale cached gate before refresh.
-  if (url.pathname === "/apks.html") {
-    event.respondWith((async () => {
-      try {
-        const response = await timeoutFetch(req, 7000);
-        if (response && response.status === 200) {
-          const cache = await caches.open(CACHE);
-          event.waitUntil(cache.put(req, response.clone()));
-        }
-        return response;
-      } catch (e) {
-        const cache = await caches.open(CACHE);
-        return (await cache.match(req)) || offlinePage();
-      }
-    })());
-    return;
-  }
-
-  // Other common sections may open from cache immediately, then refresh.
-  // Live content is still loaded by Firebase / API.
-  if (["/chat.html","/private-chat.html","/group-discuss.html","/profile.html","/favourites.html","/test-series.html","/test-play.html","/theme.html"].includes(url.pathname)) {
+  // Main app and common sections navigate from cache immediately, then refresh
+  // the HTML in the background. Live content is still loaded by Firebase / API.
+  if (url.pathname === "/apks.html" || /\\/(?:chat|private-chat|group-discuss|profile|favourites|test-series|test-play|theme)\\.html$/.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match(req);
