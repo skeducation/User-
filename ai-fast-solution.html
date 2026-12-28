@@ -463,31 +463,38 @@ document.addEventListener("DOMContentLoaded",async function(){
   box.querySelectorAll("[data-download-id]").forEach(button=>{button.onclick=async()=>{if(button.disabled)return;button.disabled=true;button.textContent="Preparing download…";try{if(!himAuth||!himAuth.currentUser)throw new Error("Please sign in again.");const token=await himAuth.currentUser.getIdToken();const response=await fetch("/api/ai-image-download",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({messageId:button.dataset.downloadId,idToken:token})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok||!result.downloadUrl)throw new Error(result.error||"Download link could not be prepared.");window.location.assign(result.downloadUrl);button.textContent="✓ Download requested";}catch(error){button.textContent="⬇ Retry download";if(typeof toast==="function")toast(error.message||"Image download failed","error");}finally{button.disabled=false;}};});
   if(wasAtBottom)scrollLatest(false);
  }
+ let historyBefore="",historyHasMore=false,historyLoading=false;
  async function loadHistory(){
-  let lastError=null,result=null;
-  // Refresh the Firebase ID token before restoring history. A stale token can
-  // otherwise make the history endpoint fail even while the user appears signed in.
-  if(himAuth&&himAuth.currentUser){
-   try{await himAuth.currentUser.getIdToken(true);}catch(error){console.warn("AI history token refresh:",error&&error.message);}
-  }
-  for(let attempt=0;attempt<5;attempt++){
-   try{
-    result=await request("ai-fast-history","");
-    if(!result||result.ok!==true||!result.messages||typeof result.messages!=="object"&&result.messages!==null)
-      throw new Error(result&&result.error||"AI history response was invalid.");
-    lastError=null;break;
-   }catch(error){
-    lastError=error;
-    if(attempt<4)await new Promise(resolve=>setTimeout(resolve,500*Math.pow(2,attempt)));
-   }
-  }
-  if(lastError)throw lastError;
-  rows=result.messages&&typeof result.messages==="object"?result.messages:{};
+  const result=await request("ai-fast-history","");
+  if(!result||result.ok!==true||!result.messages||typeof result.messages!=="object")
+    throw new Error(result&&result.error||"AI history response was invalid.");
+  rows=result.messages||{};
+  const first=Object.values(rows).map(m=>String(m?.timestamp||"")).filter(Boolean).sort()[0]||"";
+  historyBefore=first;
+  historyHasMore=!!result.hasMore;
   render();
   scrollLatest(false);
-  requestAnimationFrame(()=>scrollLatest(false));
-  setTimeout(()=>scrollLatest(false),250);
  }
+ async function loadOlderHistory(){
+  if(historyLoading||!historyHasMore||!historyBefore)return;
+  historyLoading=true;
+  const oldHeight=box.scrollHeight,oldTop=box.scrollTop;
+  try{
+   const result=await request("ai-fast-history","",{before:historyBefore});
+   if(!result||result.ok!==true||!result.messages)throw new Error(result?.error||"Older history unavailable");
+   const older=result.messages||{};
+   const ids=Object.keys(older);
+   if(!ids.length){historyHasMore=false;return;}
+   rows={...older,...rows};
+   const first=Object.values(older).map(m=>String(m?.timestamp||"")).filter(Boolean).sort()[0]||"";
+   if(first)historyBefore=first;
+   historyHasMore=!!result.hasMore;
+   render();
+   requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight-oldHeight+oldTop;});
+  }catch(error){console.warn("AI older history:",error?.message||error);}
+  finally{historyLoading=false;}
+ }
+ box.addEventListener("scroll",()=>{if(box.scrollTop<70)loadOlderHistory();},{passive:true});
  function wantsImageGeneration(text){
   const value=String(text||"").toLowerCase();
   const imageWords=/(?:360\s*(?:degree|°)|360[- ]?(?:view|panorama|photo|image)|panorama|equirectangular|पूरा 360|360 डिग्री|चारों तरफ|चारो तरफ|घुमाकर देख|thumbnail|poster|banner|logo|cover photo|wallpaper|illustration|image|picture|photo|3d|chart paper|study chart|syllabus notes|sticky notes?|flash ?cards?|revision cards?|diagram|flow ?chart|mind map|infographic|चित्र|थंबनेल|पोस्टर|बैनर|लोगो|तस्वीर|फोटो|इमेज|चार्ट पेपर|चार्ट|सिलेबस नोट्स|स्टिकी नोट्स|फ्लैश कार्ड|डायग्राम|आरेख|माइंड मैप)/i.test(value);
