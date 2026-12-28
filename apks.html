@@ -1102,7 +1102,15 @@ document.addEventListener("DOMContentLoaded",function(){
     if(secretTapCount>=5){openSecret();return;}
     secretTapTimer=setTimeout(()=>{secretTapCount=0;},1800);
   });
-  function releasePending(){document.documentElement.classList.remove("him-community-pending");}
+  let communityStartupWatchdog=setTimeout(()=>{
+    status.textContent="Community verification slow hai. Retry karein; app loading par atka nahi rahega.";
+    showGate(true);
+    releasePending();
+  },10000);
+  function releasePending(){
+    document.documentElement.classList.remove("him-community-pending");
+    if(communityStartupWatchdog){clearTimeout(communityStartupWatchdog);communityStartupWatchdog=null;}
+  }
   function showGate(show){gate.classList.toggle("show",!!show);gate.setAttribute("aria-hidden",show?"false":"true");}
   function clearLocalRound(){
     names.forEach((p,index)=>{
@@ -1122,12 +1130,17 @@ document.addEventListener("DOMContentLoaded",function(){
   // Reuse the token fetched once during startup. Calling himToken() again
   // for every community request caused duplicate auth work and extra delay.
   let communityAuthToken="";
+  function fetchWithTimeout(url,options,ms){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),ms||8000);
+    return fetch(url,Object.assign({},options||{},{signal:controller.signal})).finally(()=>clearTimeout(timer));
+  }
   function authFetch(url,body){
     const tokenPromise=communityAuthToken?Promise.resolve(communityAuthToken):Promise.resolve(window.himToken?window.himToken():"");
     return tokenPromise.then(tok=>{
       if(!tok)throw new Error("login_required");
       communityAuthToken=tok;
-      return fetch(url,{method:body?"POST":"GET",headers:Object.assign({Authorization:"Bearer "+tok},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined,cache:"no-store"});
+      return fetchWithTimeout(url,{method:body?"POST":"GET",headers:Object.assign({Authorization:"Bearer "+tok},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined,cache:"no-store"},8000);
     });
   }
   function update(){
@@ -1334,7 +1347,7 @@ document.addEventListener("DOMContentLoaded",function(){
     if(!communityAuthToken)throw new Error("login_required");
     const authHeaders={Authorization:"Bearer "+communityAuthToken};
     const initialProgressPromise=authFetch("/api/data?p=joinReminder");
-    const communityLinksPromise=fetch("/api/data?p=socialLinks",{headers:authHeaders,cache:"no-store"})
+    const communityLinksPromise=fetchWithTimeout("/api/data?p=socialLinks",{headers:authHeaders,cache:"no-store"},8000)
       .then(r=>{if(!r.ok)throw new Error("social_links_http_"+r.status);return r.json();});
     const savedBypass=sessionStorage.getItem(bypassKey);
     if(savedBypass){
