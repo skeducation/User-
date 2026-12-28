@@ -3,10 +3,10 @@
    but show the real join gate immediately instead of a blocking loading page. */
 html.him-community-pending body>*{visibility:hidden!important}
 html.him-community-pending #himCommunityChecking{visibility:visible!important;display:flex!important}
-#himCommunityChecking{position:fixed;inset:0;z-index:2147483646;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(5,12,28,.94);color:#fff;font:800 17px system-ui,sans-serif;text-align:center}
-#himCommunityChecking .checking-card{width:min(100%,340px);padding:28px 20px;border:1px solid rgba(255,255,255,.16);border-radius:22px;background:linear-gradient(145deg,#17263d,#0b1525);box-shadow:0 20px 60px #0008}
-#himCommunityChecking .checking-spinner{width:34px;height:34px;margin:0 auto 16px;border:4px solid #ffffff30;border-top-color:#38a5ff;border-radius:50%;animation:himCommunitySpin .8s linear infinite}
-#himCommunityChecking small{display:block;margin-top:9px;color:#b8c7dc;font-size:12px;font-weight:600}
+#himCommunityChecking{position:fixed;inset:0;z-index:2147483646;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 42%,rgba(28,93,164,.24),transparent 55%),rgba(5,12,28,.94);color:#fff;font:800 17px system-ui,sans-serif;text-align:center;backdrop-filter:blur(8px)}
+#himCommunityChecking .checking-card{width:min(100%,360px);padding:30px 22px;border:1px solid rgba(180,211,255,.24);border-radius:26px;background:linear-gradient(145deg,#172a45 0%,#0b1729 100%);box-shadow:0 24px 70px #0008,0 0 0 1px rgba(255,255,255,.04) inset}
+#himCommunityChecking .checking-spinner{width:42px;height:42px;margin:0 auto 18px;border:5px solid rgba(185,211,244,.22);border-top-color:#35a7ff;border-right-color:#35d3c1;border-radius:50%;animation:himCommunitySpin .65s linear infinite;will-change:transform}
+#himCommunityChecking small{display:block;margin-top:10px;color:#c1d2e8;font-size:13px;font-weight:600;line-height:1.5}
 @keyframes himCommunitySpin{to{transform:rotate(360deg)}}
 </style><script id="him-community-first-paint-init">document.documentElement.classList.add("him-community-pending");</script><script id="him-community-first-paint-watchdog">
 /* Never leave the app behind a blank first-paint lock if a deferred CDN script stalls.
@@ -1075,6 +1075,13 @@ document.addEventListener("DOMContentLoaded",function(){
   let reminderVersion=0,dismissedVersion=null,progressRequestSeq=0;
   const byId=id=>document.getElementById(id);
   const bypassKey="him_community_admin_session";
+  const dismissedStorageKey=version=>{
+    const uid=(window.firebase&&firebase.auth&&firebase.auth().currentUser&&firebase.auth().currentUser.uid)||"guest";
+    return "him_community_dismissed_"+uid+"_v"+version;
+  };
+  const wasDismissed=version=>{
+    try{return localStorage.getItem(dismissedStorageKey(version))==="1"||sessionStorage.getItem("him_community_dismissed_v"+version)==="1";}catch(_){return false;}
+  };
   let secretTapCount=0,secretTapTimer=null;
   const secretModal=byId("himCommunitySecret"),secretForm=byId("himCommunitySecretForm"),secretInput=byId("himCommunitySecretInput"),secretStatus=byId("himCommunitySecretStatus"),secretSubmit=byId("himCommunitySecretSubmit");
   function openSecret(){secretTapCount=0;if(secretTapTimer)clearTimeout(secretTapTimer);secretModal.style.display="flex";secretModal.setAttribute("aria-hidden","false");secretStatus.textContent="";secretInput.value="";secretInput.focus();}
@@ -1339,7 +1346,10 @@ document.addEventListener("DOMContentLoaded",function(){
       // Keep a successful dismissal for this exact Admin reminder in this tab.
       // The server has already validated every required step before this marker
       // is written; a new Admin reminder version will still show normally.
-      try{sessionStorage.setItem("him_community_dismissed_v"+reminderVersion,"1");}catch(_){}
+      try{
+        localStorage.setItem(dismissedStorageKey(reminderVersion),"1");
+        sessionStorage.setItem("him_community_dismissed_v"+reminderVersion,"1");
+      }catch(_){}
       showGate(false);
     }catch(e){
       status.textContent="Confirmation save nahi hua. Internet check karke dobara try karein.";
@@ -1380,12 +1390,13 @@ document.addEventListener("DOMContentLoaded",function(){
     try{
       await refreshProgress(initialProgressPromise);
       const allRequiredDone=names.every(p=>done[p])&&(!telegramRequired||telegramVerified);
-      let locallyDismissed=false;
-      try{locallyDismissed=sessionStorage.getItem("him_community_dismissed_v"+reminderVersion)==="1";}catch(_){}
+      // A completed user confirmation is remembered across WebView/app restarts.
+      // Only a genuinely new Admin reminder version should reopen the gate.
+      const locallyDismissed=wasDismissed(reminderVersion);
       if(locallyDismissed)dismissedVersion=reminderVersion;
-      const shouldShow=reminderVersion>0&&(dismissedVersion!==reminderVersion||!allRequiredDone);
+      const shouldShow=reminderVersion>0&&!locallyDismissed&&dismissedVersion!==reminderVersion;
       showGate(shouldShow);
-      if(shouldShow&&allRequiredDone)update();
+      if(shouldShow)update();
       releasePending();
     }catch(e){
       status.textContent=e.message==="login_required"?"Pehle HIM APPS me login karein.":"Progress load nahi hua. Internet check karke dobara try karein.";
