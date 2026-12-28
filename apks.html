@@ -1849,13 +1849,54 @@ html body.free-batches-neon #list .a-ic img,
 html body.free-batches-neon .a-ic img{
  border:0!important;outline:0!important;box-shadow:none!important;
 }
+<style id="him-pinned-solid-colour-final-v3">
+/* Keep this stylesheet inside BODY so Android WebView parses it reliably. */
+html body #list.alist>article.acard{
+  width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  overflow:hidden!important;border-radius:22px!important;
+}
+html body #list.alist>article.acard.pinned{
+  background-color:var(--him-pin-color,#D8C8FA)!important;
+  background-image:none!important;color:#172033!important;
+  border:1px solid rgba(31,41,55,.20)!important;
+  box-shadow:0 5px 16px rgba(35,48,75,.12)!important;
+}
+html body #list.alist>article.acard.pinned::before,
+html body #list.alist>article.acard.pinned::after{
+  content:none!important;display:none!important;animation:none!important;
+  background:none!important;box-shadow:none!important;border:0!important;
+}
+html body #list.alist>article.acard>.a-top{
+  width:100%!important;min-width:0!important;
+  grid-template-columns:64px minmax(0,1fr) 68px!important;
+  gap:7px!important;box-sizing:border-box!important;
+}
+html body #list.alist>article.acard .a-actions{
+  grid-column:3!important;min-width:0!important;width:68px!important;max-width:68px!important;
+  padding:0 4px 0 0!important;margin:0!important;box-sizing:border-box!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  transform:none!important;overflow:hidden!important;
+}
+html body #list.alist>article.acard .a-dl{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  height:40px!important;min-height:40px!important;max-height:40px!important;
+  margin:0!important;padding:0 3px!important;box-sizing:border-box!important;
+  transform:none!important;white-space:nowrap!important;
+}
+html body #list.alist>article.acard.pinned .a-info,
+html body #list.alist>article.acard.pinned .a-info h3{color:#172033!important}
+html body #list.alist>article.acard.pinned .a-chip{
+  background:rgba(255,255,255,.72)!important;color:#172033!important;
+  border:1px solid rgba(31,41,55,.16)!important;box-shadow:none!important;
+}
+html body #list.alist>article.acard.pinned .a-dl{
+  background:rgba(255,255,255,.88)!important;color:#172033!important;
+  border:1px solid rgba(31,41,55,.20)!important;box-shadow:none!important;
+}
+@media(max-width:390px){
+  html body #list.alist>article.acard>.a-top{grid-template-columns:60px minmax(0,1fr) 64px!important;gap:6px!important}
+  html body #list.alist>article.acard .a-actions{width:64px!important;max-width:64px!important;padding-right:3px!important}
+}
 </style>
 </body></html>
-<style id="him-pinned-solid-colour-final-v2">
-/* Exact Admin colour fills the full pinned card; no theme or color-mix dependency. */
-html body #list .acard.pinned,html body .alist .acard.pinned,html body article.acard.pinned{background:var(--him-pin-color,#D8C8FA)!important;background-color:var(--him-pin-color,#D8C8FA)!important;background-image:none!important;border:1px solid rgba(31,41,55,.20)!important;box-shadow:0 5px 16px rgba(35,48,75,.12)!important;color:#172033!important}
-html body #list .acard.pinned::before,html body #list .acard.pinned::after,html body .alist .acard.pinned::before,html body .alist .acard.pinned::after,html body article.acard.pinned::before,html body article.acard.pinned::after{content:none!important;display:none!important;animation:none!important;background:none!important;box-shadow:none!important;border:0!important}
-html body .acard.pinned .a-info,html body .acard.pinned .a-info h3{color:#172033!important}
-html body .acard.pinned .a-chip{background:rgba(255,255,255,.72)!important;color:#172033!important;border:1px solid rgba(31,41,55,.16)!important;box-shadow:none!important}
-html body .acard.pinned .a-dl{background:rgba(255,255,255,.88)!important;color:#172033!important;border:1px solid rgba(31,41,55,.20)!important;box-shadow:none!important}
-</style>
