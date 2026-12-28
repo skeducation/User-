@@ -576,12 +576,13 @@ function loadApks(onUpdate){
 function apkCard(x,priority){
   const ic=safeUrl(x.icon)||APP_LOGO,vip=x.vipEnabled===true;
   // Use the exact colour selected by Admin; no automatic rotation.
-  const pinHex=x.pin&&/^#[0-9a-f]{6}$/i.test(String(x.pinColor||""))?String(x.pinColor):"#D8C8FA";
-  // Inline solid fill avoids unsupported CSS colour functions in older Android WebView builds.
-  const pinStyle=x.pin?'background:'+pinHex+'!important;background-color:'+pinHex+'!important;background-image:none!important;border-color:rgba(31,41,55,.20)!important;':'';
+  const hasCardColor=/^#[0-9a-f]{6}$/i.test(String(x.pinColor||""));
+  const pinHex=hasCardColor?String(x.pinColor):"";
+  // Card colour is independent from pin status; pin only changes sorting/featured state.
+  const pinStyle=hasCardColor?'background:'+pinHex+'!important;background-color:'+pinHex+'!important;background-image:none!important;border-color:rgba(31,41,55,.20)!important;color:#172033!important;':'';
   const chips='<div class="a-meta"><span class="a-chip">MOD</span>'+(x.hot?'<span class="a-chip hot-chip">HOT 💙</span>':'')+(x.premium?'<span class="a-chip premium-chip">PREMIUM</span>':'')+(x.size?'<span class="a-chip size-chip">'+esc(x.size)+'</span>':'')+(vip?'<span class="a-chip vip-chip">👑 VIP</span>':'')+'</div>';
   const action='<button class="a-dl'+(vip?' vip-link':'')+'" type="button" data-choose-server="'+esc(x.id)+'" style="width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important;position:relative!important;">OPEN</button>';
-  return '<article class="acard'+(x.pin?' pinned':'')+'" data-id="'+esc(x.id)+'" style="height:70px!important;min-height:70px!important;max-height:70px!important;flex:0 0 70px!important;box-sizing:border-box!important;padding:3px!important;overflow:hidden!important;'+pinStyle+'"><div class="a-top"><div class="a-ic"><img src="'+esc(ic)+'" loading="'+(priority===true?'eager':'lazy')+'" fetchpriority="'+(priority===true?'high':'low')+'" decoding="async" alt=""></div><div class="a-content"><div class="a-info"><h3>'+esc(x.name)+'</h3>'+chips+'</div></div><div class="a-actions">'+action+'</div></div></article>';
+  return '<article class="acard'+(x.pin?' pinned':'')+(hasCardColor?' coloured':'')+'" data-id="'+esc(x.id)+'" style="height:70px!important;min-height:70px!important;max-height:70px!important;flex:0 0 70px!important;box-sizing:border-box!important;padding:3px!important;overflow:hidden!important;'+pinStyle+'"><div class="a-top"><div class="a-ic"><img src="'+esc(ic)+'" loading="'+(priority===true?'eager':'lazy')+'" fetchpriority="'+(priority===true?'high':'low')+'" decoding="async" alt=""></div><div class="a-content"><div class="a-info"><h3>'+esc(x.name)+'</h3>'+chips+'</div></div><div class="a-actions">'+action+'</div></div></article>';
 }
 function openServerPicker(siteId){
   const sites=Array.isArray(window.__himApkRecords)?window.__himApkRecords:[];
