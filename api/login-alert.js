@@ -3,6 +3,9 @@ import { randomBytes } from 'node:crypto';
 import { clientIp, isVpnIp, pushAdminAlert, pushAllUserAlert, pushUserAlert, tg } from '../lib/core.js';
 import { verifyIdToken, dbGet, dbSet, dbPatch, dbDel } from '../lib/fb.js';
 
+// Keep multi-provider AI fallback inside Vercel's function execution window.
+export const config = { maxDuration: 60 };
+
 
 
 function xmlEscape(value){
@@ -158,7 +161,7 @@ async function generateAiReply(user, body) {
       return String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
     }
     const groqVisionModel=String(process.env.AI_VISION_MODEL||"meta-llama/llama-4-scout-17b-16e-instruct");
-    const groqTextModels=[...new Set(["openai/gpt-oss-20b",String(process.env.GROQ_MODEL||"").trim(),"openai/gpt-oss-120b","llama-3.3-70b-versatile"].filter(Boolean))];
+    const groqTextModels=[...new Set(["openai/gpt-oss-20b",String(process.env.GROQ_MODEL||"").trim(),"openai/gpt-oss-120b","llama-3.3-70b-versatile"].filter(Boolean))].slice(0,2);
     async function groq({search=false}={}){
       if(!keys.groq)return "";
       if(imageUrl)return compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",groqVisionModel);
@@ -244,10 +247,16 @@ async function generateAiReply(user, body) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
-  if (!guard(req, res, { name: 'login-alert', limit: 30 })) return;
-  if (await isVpnIp(clientIp(req))) return res.status(403).json({ ok: false, error: 'vpn_blocked' });
-  const user = await verifyIdToken(req);
-  if (!user) return res.status(401).json({ ok: false, error: 'login_required' });
+  let user;
+  try {
+    if (!guard(req, res, { name: 'login-alert', limit: 30 })) return;
+    if (await isVpnIp(clientIp(req))) return res.status(403).json({ ok: false, error: 'vpn_blocked' });
+    user = await verifyIdToken(req);
+    if (!user) return res.status(401).json({ ok: false, error: 'login_required' });
+  } catch (preflightError) {
+    console.error('login-alert preflight failed:', String(preflightError?.message || preflightError).slice(0, 300));
+    return res.status(503).json({ ok: false, error: 'request_preflight_unavailable' });
+  }
   try {
     const account = await dbGet('accounts/' + user.uid);
     if (!account || account.blocked === true) return res.status(403).json({ ok: false, error: 'account_not_allowed' });
@@ -525,6 +534,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, notificationQueued: !!sent, telegramQueued: !!telegramSent, userPushQueued: !!userPushSent });
   } catch (e) {
     console.error('login alert failed:', e && e.message);
-    return res.status(200).json({ ok: true, notificationQueued: false });
+    return res.status(500).json({ ok: false, error: 'server_request_failed' });
   }
 }
