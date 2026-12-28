@@ -3,11 +3,24 @@
    but show the real join gate immediately instead of a blocking loading page. */
 html.him-community-pending body>*{visibility:hidden!important}
 html.him-community-pending #himCommunityChecking{visibility:visible!important;display:flex!important}
-#himCommunityChecking{position:fixed;inset:0;z-index:2147483646;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 42%,rgba(28,93,164,.24),transparent 55%),rgba(5,12,28,.94);color:#fff;font:800 17px system-ui,sans-serif;text-align:center;backdrop-filter:blur(8px)}
-#himCommunityChecking .checking-card{width:min(100%,360px);padding:30px 22px;border:1px solid rgba(180,211,255,.24);border-radius:26px;background:linear-gradient(145deg,#172a45 0%,#0b1729 100%);box-shadow:0 24px 70px #0008,0 0 0 1px rgba(255,255,255,.04) inset}
-#himCommunityChecking .checking-spinner{width:42px;height:42px;margin:0 auto 18px;border:5px solid rgba(185,211,244,.22);border-top-color:#35a7ff;border-right-color:#35d3c1;border-radius:50%;animation:himCommunitySpin .65s linear infinite;will-change:transform}
-#himCommunityChecking small{display:block;margin-top:10px;color:#c1d2e8;font-size:13px;font-weight:600;line-height:1.5}
-@keyframes himCommunitySpin{to{transform:rotate(360deg)}}
+#himCommunityChecking{position:fixed;inset:0;z-index:2147483646;display:none;align-items:center;justify-content:center;padding:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,rgba(29,111,190,.25),transparent 52%),linear-gradient(145deg,#080f1d,#111d31 52%,#080f1d);color:#fff;font:700 16px system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+#himCommunityChecking .checking-card{position:relative;width:min(100%,380px);padding:26px 22px 22px;overflow:hidden;border:1px solid rgba(180,211,255,.22);border-radius:28px;background:linear-gradient(150deg,rgba(27,48,76,.98),rgba(10,22,39,.98));box-shadow:0 28px 80px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.08)}
+#himCommunityChecking .checking-brand{display:flex;align-items:center;gap:9px;justify-content:flex-start;color:#f4f8ff;font-size:13px;font-weight:900;letter-spacing:1.2px}
+#himCommunityChecking .checking-brand-mark{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:linear-gradient(135deg,#20b7d5,#2563eb);box-shadow:0 5px 18px #1688d866;font-size:17px}
+#himCommunityChecking .checking-live{display:flex;align-items:center;gap:6px;margin-left:auto;padding:6px 9px;border:1px solid rgba(72,211,190,.22);border-radius:20px;background:rgba(16,185,150,.09);color:#8cebd7;font-size:9px;letter-spacing:.8px}
+#himCommunityChecking .checking-live i{width:6px;height:6px;border-radius:50%;background:#39d6b1;box-shadow:0 0 10px #39d6b1}
+#himCommunityChecking .checking-orbit{position:relative;display:grid;place-items:center;width:82px;height:82px;margin:28px auto 20px;border-radius:50%;background:radial-gradient(circle,rgba(48,157,239,.12) 0 48%,transparent 49%);box-shadow:0 0 35px rgba(38,145,236,.13)}
+#himCommunityChecking .checking-spinner{position:absolute;inset:0;width:82px;height:82px;border:4px solid rgba(177,207,239,.14);border-top-color:#40b9ff;border-right-color:#38dbc2;border-bottom-color:rgba(64,185,255,.5);border-radius:50%;transform:translateZ(0);transform-origin:50% 50%;backface-visibility:hidden;animation:himCommunitySpin .85s linear infinite}
+#himCommunityChecking .checking-core{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(100,190,255,.22);border-radius:50%;background:linear-gradient(145deg,#1b4267,#102b49);color:#80d9ff;font-size:20px;box-shadow:inset 0 0 16px rgba(64,185,255,.12)}
+#himCommunityChecking .checking-title{color:#f6f9ff;font-size:clamp(19px,5vw,23px);font-weight:850;letter-spacing:-.45px}
+#himCommunityChecking .checking-subtitle{margin-top:9px;color:#b8c9df;font-size:13px;font-weight:550;line-height:1.55}
+#himCommunityChecking .checking-progress{height:5px;margin:24px 4px 17px;overflow:hidden;border-radius:8px;background:rgba(183,208,237,.13)}
+#himCommunityChecking .checking-progress span{display:block;width:42%;height:100%;border-radius:8px;background:linear-gradient(90deg,#2688f5,#38ddc1);animation:himCommunitySweep 1.5s ease-in-out infinite alternate;transform:translateZ(0)}
+#himCommunityChecking .checking-foot{display:flex;align-items:center;justify-content:center;gap:7px;color:#9fb4ce;font-size:11px;font-weight:650;letter-spacing:.2px}
+#himCommunityChecking .checking-shield{color:#54d7c1;font-size:12px}
+@keyframes himCommunitySpin{to{transform:translateZ(0) rotate(360deg)}}
+@keyframes himCommunitySweep{from{transform:translate3d(-15%,0,0)}to{transform:translate3d(155%,0,0)}}
+@media(prefers-reduced-motion:reduce){#himCommunityChecking .checking-spinner{animation-duration:2.5s}#himCommunityChecking .checking-progress span{animation-duration:3s}}
 </style><script id="him-community-first-paint-init">document.documentElement.classList.add("him-community-pending");</script><script id="him-community-first-paint-watchdog">
 /* Never leave the app behind a blank first-paint lock if a deferred CDN script stalls.
    This still shows the required community gate; it does not bypass membership checks. */
@@ -731,7 +744,16 @@ html[data-theme^="neon-"] .him-welcome-line i{background:linear-gradient(90deg,t
 .zone-shortcuts .test-skills .zone-art{background:linear-gradient(145deg,#087bea,#13a77a)!important}
 @media(max-width:380px){.zone-shortcuts{gap:5px!important}.zone-shortcuts .zone-tile{height:94px!important;min-height:94px!important;padding:6px 2px!important}.zone-shortcuts .zone-art{width:36px!important;height:36px!important;flex-basis:36px!important;font-size:21px!important}.zone-shortcuts .zone-tile b{font-size:7.5px!important}.ai-help-banner{min-height:80px;padding:10px 12px;gap:9px}.ai-help-robot{width:46px;height:46px;flex-basis:46px;font-size:28px}.him-powered{margin-bottom:12px;padding:5px 10px}.him-powered b{font-size:9px}.him-powered strong{font-size:10px}}
 </style></head>
-<body class="free-batches-neon"><div id="himCommunityChecking" role="status" aria-live="polite"><div class="checking-card"><div class="checking-spinner" aria-hidden="true"></div>Checking community access...<small>Please wait while we verify your membership.</small></div></div><div id="himWelcome" class="him-welcome" aria-label="Welcome to HIM APP">
+<body class="free-batches-neon"><div id="himCommunityChecking" role="status" aria-live="polite">
+  <div class="checking-card">
+    <div class="checking-brand"><span class="checking-brand-mark">H</span><span>HIM APPS</span><span class="checking-live"><i></i> SECURE CHECK</span></div>
+    <div class="checking-orbit" aria-hidden="true"><div class="checking-spinner"></div><span class="checking-core">✓</span></div>
+    <div class="checking-title">Checking community access</div>
+    <div class="checking-subtitle">Your membership is being verified securely.</div>
+    <div class="checking-progress" aria-hidden="true"><span></span></div>
+    <div class="checking-foot"><span class="checking-shield">◆</span> Please wait a moment</div>
+  </div>
+</div><div id="himWelcome" class="him-welcome" aria-label="Welcome to HIM APP">
   <div class="him-petals" id="himPetals" aria-hidden="true"></div>
   <div class="him-welcome-card">
     <div class="him-welcome-logo"><img src="icons/him-app-icon.webp?v=20261208-icon-fix" width="174" height="174" alt="HIM APP"></div>
