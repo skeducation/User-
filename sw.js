@@ -56,7 +56,7 @@ self.addEventListener("fetch", event => {
 
   // Main app and common sections navigate from cache immediately, then refresh
   // the HTML in the background. Live content is still loaded by Firebase / API.
-  if (url.pathname === "/apks.html" || /\\/(?:chat|private-chat|group-discuss|profile|favourites|test-series|test-play|theme)\\.html$/.test(url.pathname)) {
+  if (url.pathname === "/apks.html" || /\/(?:chat|private-chat|group-discuss|profile|favourites|test-series|test-play|theme)\.html$/.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match(req);
