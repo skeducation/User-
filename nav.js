@@ -78,7 +78,11 @@ const ICONS={
 };
 function icon(n,s){s=s||20;return `<svg class="svg-ico" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||""}</svg>`}
 
-function nav(page){location.href=page}
+function nav(page){
+  const target=String(page||"");
+  // index.html is only a redirect to apks.html; skip the extra full navigation.
+  location.href=/^(?:\.\/)?index\.html(?:[?#].*)?$/i.test(target)?target.replace(/index\.html/i,"apks.html"):target;
+}
 function openDrawer(){document.getElementById("drawerBack")?.classList.add("open")}
 function closeDrawer(){document.getElementById("drawerBack")?.classList.remove("open")}
 function doLogout(){
