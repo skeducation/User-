@@ -832,34 +832,26 @@ function render(){
     if(key===lastRenderKey)return;
     lastRenderKey=key;
     if(!r.length){list.innerHTML=stateHtml(items.length?"Nothing found":"No Batches yet",items.length?"Try a different search.":"New Mod Batches are coming soon.");return;}
-    // Keep DOM work split across frames. If Admin changes data while the user
-    // is reading lower in the list, preserve the visible card and its offset.
+    // Build the complete list in one DOM commit. Frame-by-frame insertion
+    // created temporary blank gaps when users flung-scroll faster than cards
+    // could be appended. Off-screen cards are skipped by CSS content-visibility.
     const oldCards=Array.from(list.querySelectorAll(".acard[data-id]"));
     const viewportAnchor=oldCards.find(el=>el.getBoundingClientRect().bottom>0);
     const anchorId=viewportAnchor&&viewportAnchor.dataset.id;
     const anchorOffset=viewportAnchor?viewportAnchor.getBoundingClientRect().top:0;
-    list.innerHTML="";
-    let i=0;
-    const paint=()=>{
-      if(seq!==renderSeq)return;
-      const end=Math.min(i+8,r.length);
-      let html="";
-      for(;i<end;i++)html+=apkCard(r[i],i<4);
-      const template=document.createElement("template");
-      template.innerHTML=html;
-      list.appendChild(template.content);
-      if(i<r.length)requestAnimationFrame(paint);
-      else if(anchorId){
-        requestAnimationFrame(()=>{
-          const anchor=Array.from(list.querySelectorAll(".acard[data-id]")).find(el=>el.dataset.id===anchorId);
-          if(anchor){
-            const delta=anchor.getBoundingClientRect().top-anchorOffset;
-            if(Math.abs(delta)>1)window.scrollBy(0,delta);
-          }
-        });
-      }
-    };
-    paint();
+    const html=r.map((item,index)=>apkCard(item,index<4)).join("");
+    const template=document.createElement("template");
+    template.innerHTML=html;
+    list.replaceChildren(template.content);
+    if(anchorId){
+      requestAnimationFrame(()=>{
+        const anchor=list.querySelector('.acard[data-id="'+CSS.escape(String(anchorId))+'"]');
+        if(anchor){
+          const delta=anchor.getBoundingClientRect().top-anchorOffset;
+          if(Math.abs(delta)>1)window.scrollBy(0,delta);
+        }
+      });
+    }
   });
 }
 bindApkList(list);
