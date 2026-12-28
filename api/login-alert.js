@@ -292,16 +292,17 @@ export default async function handler(req, res) {
     }
     if (type === "ai-fast-history") {
       try {
-        const before = String(b.before || "").slice(0, 40);
-        const query = 'orderBy="timestamp"&limitToLast=51' +
+        // Push-style message IDs begin with a millisecond timestamp. Query by
+        // Firebase's built-in key ordering so history does not depend on a
+        // separately deployed .indexOn rule.
+        const before = String(b.before || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 160);
+        const query = 'orderBy="$key"&limitToLast=51' +
           (before ? "&endAt=" + encodeURIComponent(JSON.stringify(before)) : "");
         const fetched = await dbGet("ai_fast_solution/" + user.uid + "/messages", query) || {};
-        const entries = Object.entries(fetched).sort((x, y) =>
-          String(x[1]?.timestamp || "").localeCompare(String(y[1]?.timestamp || ""))
-        );
+        const entries = Object.entries(fetched).sort((x, y) => x[0].localeCompare(y[0]));
         const hasMore = entries.length > 50;
         let page = entries.slice(-50);
-        if (before) page = page.filter(([, item]) => String(item?.timestamp || "") < before);
+        if (before) page = page.filter(([id]) => id < before);
         const messages = Object.fromEntries(page);
         return res.status(200).json({
           ok: true,
