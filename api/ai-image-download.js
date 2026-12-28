@@ -30,7 +30,7 @@ async function prepareImage(uid, messageId) {
 
   let type = '';
   let bytes;
-  const inline = imageUrl.match(/^data:image\\/(png|jpeg|webp|svg\\+xml);base64,([A-Za-z0-9+/=]+)$/i);
+  const inline = imageUrl.match(/^data:image\\/(png|jpeg|webp|svg\+xml);base64,([A-Za-z0-9+/=]+)$/i);
   if (inline) {
     type = 'image/' + inline[1].toLowerCase();
     bytes = Buffer.from(inline[2], 'base64');
