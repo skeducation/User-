@@ -163,7 +163,8 @@ async function generateAiReply(user, body) {
     const groqVisionModel=String(process.env.AI_VISION_MODEL||"qwen/qwen3.8-27b");
     // Prefer the current Groq Qwen 3.8 model for ordinary text and vision requests.
     // GPT-OSS remains available for built-in browser search; keep the optional admin override
-    // after known-good defaults so a stale GROQ_MODEL cannot disable every fallback.\n    const groqTextModels=[...new Set(["qwen/qwen3.8-27b","openai/gpt-oss-120b","openai/gpt-oss-20b",String(process.env.GROQ_MODEL||"").trim()].filter(Boolean))];
+    // after known-good defaults so a stale GROQ_MODEL cannot disable every fallback.
+    const groqTextModels=[...new Set(["qwen/qwen3.8-27b","openai/gpt-oss-120b","openai/gpt-oss-20b",String(process.env.GROQ_MODEL||"").trim()].filter(Boolean))];
     async function groq({search=false}={}){
       if(!keys.groq)return "";
       if(imageUrl)return compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",groqVisionModel);
@@ -356,7 +357,7 @@ export default async function handler(req, res) {
         const path=conversationId==="legacy"?"ai_fast_solution/"+user.uid+"/messages":"ai_fast_solution/"+user.uid+"/conversations/"+conversationId+"/messages";
         const fetched=await dbGet(path)||{};
         const entries=Object.entries(fetched).filter(([,m])=>m&&typeof m==="object").sort((a,b)=>String(a[1].timestamp||"").localeCompare(String(b[1].timestamp||"")));
-        return res.status(200).json({ok:true,messages:Object.fromEntries(entries.slice(-100)),hasMore:entries.length>100,conversationId});
+        return res.status(200).json({ok:true,messages:Object.fromEntries(entries),hasMore:false,conversationId});
       } catch(error) {console.error("AI Fast Solution history failed:",error&&error.message);return res.status(502).json({ok:false,error:"history_unavailable"});}
     }
     if (type === "ai-fast") {
@@ -367,8 +368,7 @@ export default async function handler(req, res) {
       let currentMessages={},messageId = "";
       try {
         currentMessages=await dbGet(path)||{};
-        if(Object.keys(currentMessages).length>=100)return res.status(409).json({ok:false,error:"page_full",continueInNewChat:true});
-        messageId = Date.now() + "_" + randomBytes(5).toString("hex");
+                messageId = Date.now() + "_" + randomBytes(5).toString("hex");
         const imageUrl=String(b.imageUrl||"").trim();
         if(imageUrl){if(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(imageUrl)){if(imageUrl.length>850000)return res.status(413).json({ok:false,error:"image_too_large"});}else{let parsed;try{parsed=new URL(imageUrl);}catch(e){return res.status(400).json({ok:false,error:"invalid_image_url"});}if(parsed.protocol!=="https:"||!(parsed.hostname==="ibb.co"||parsed.hostname.endsWith(".ibb.co")||parsed.hostname==="imgbb.com"||parsed.hostname.endsWith(".imgbb.com")))return res.status(400).json({ok:false,error:"invalid_image_url"});}}
         const userMessage = { sender: "user", text: message, ...(imageUrl?{imageUrl}:{}), timestamp: new Date().toISOString() };
@@ -498,8 +498,7 @@ export default async function handler(req, res) {
         const imageUrl=(!isEdit&&!is360)?buildImageWithExactText(b64,mime,width,height,prompt,{isHindi:asksHindi,isAtmosphericBelt,isPhotosynthesis,isConstitutionSchedules}):("data:"+mime+";base64,"+b64);
         const conversationId=String(b.conversationId||"legacy").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,100),path=conversationId==="legacy"?"ai_fast_solution/"+user.uid+"/messages":"ai_fast_solution/"+user.uid+"/conversations/"+conversationId+"/messages",messageId=Date.now()+"_"+randomBytes(5).toString("hex"),timestamp=new Date().toISOString();
         const beforeImage=await dbGet(path)||{};
-        if(Object.keys(beforeImage).length>=100)throw new Error("This chat page has reached 100 messages. Continue in a new chat.");
-        const userMessage={sender:"user",text:(isEdit?"Edit image: ":"Generate image: ")+prompt,...(isEdit?{imageUrl:inputImage}:{}),timestamp};
+                const userMessage={sender:"user",text:(isEdit?"Edit image: ":"Generate image: ")+prompt,...(isEdit?{imageUrl:inputImage}:{}),timestamp};
         const visualNote=isPhotosynthesis
           ?"\n\n**प्रकाश-संश्लेषण:** पौधा जड़ों से जल लेता है; पत्तियाँ वायु से CO₂ ग्रहण करती हैं। क्लोरोफिल सूर्य के प्रकाश की सहायता से जल और CO₂ से ग्लूकोज़ बनाता है तथा ऑक्सीजन बाहर छोड़ता है।"
           :isAtmosphericBelt
