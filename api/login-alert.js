@@ -166,7 +166,7 @@ async function generateAiReply(user, body) {
         const chunks=data.candidates?.[0]?.groundingMetadata?.groundingChunks||data.candidates?.[0]?.grounding_metadata?.grounding_chunks||[];
         const sources=[...new Map(chunks.map(item=>item.web||item).filter(item=>item&&/^https?:\/\//i.test(String(item.uri||item.url||""))).map(item=>[String(item.uri||item.url),{title:String(item.title||item.uri||item.url),url:String(item.uri||item.url)}])).values()];
         if(!sources.length)throw new Error("Gemini Google Search returned no verifiable source links");
-        return answer+"\\n\\n**स्रोत:**\\n"+sources.slice(0,6).map((item,i)=>"["+(i+1)+"] "+item.title+" — "+item.url).join("\\n");
+        return answer+"\n\n**स्रोत:**\n"+sources.slice(0,6).map((item,i)=>"["+(i+1)+"] "+item.title+" — "+item.url).join("\n");
       }
       return answer;
     }
