@@ -180,7 +180,7 @@ window.openExternal = function (url) {
     const clean = safeUrl(url);
     if (!clean) return;
     const parsed = new URL(clean);
-    const host = parsed.hostname.toLowerCase().replace(/^www\\./, "");
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
     const android = /Android/i.test(navigator.userAgent || "");
     const appPackage = host === "wa.me" || host === "whatsapp.com" || host.endsWith(".whatsapp.com")
       ? "com.whatsapp"
@@ -195,7 +195,7 @@ window.openExternal = function (url) {
         return;
       }
       // Chrome/Android browser: prefer the installed app; keep a browser fallback.
-      const intentUrl = "intent://" + clean.replace(/^https?:\\/\\//i, "") +
+      const intentUrl = "intent://" + clean.replace(/^https?:\/\//i, "") +
         "#Intent;scheme=https;package=" + appPackage +
         ";S.browser_fallback_url=" + encodeURIComponent(clean) + ";end";
       location.href = intentUrl;
