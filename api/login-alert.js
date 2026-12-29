@@ -160,8 +160,8 @@ async function generateAiReply(user, body) {
       const data=await callJson("Gemini","https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(keys.gemini),keys.gemini,{contents,generationConfig:{temperature:0.25,maxOutputTokens:6000},systemInstruction:{parts:[{text:String(sys.content||"")}] }});
       return String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
     }
-    const groqVisionModel=String(process.env.AI_VISION_MODEL||"meta-llama/llama-4-scout-17b-16e-instruct");
-    const groqTextModels=[...new Set(["openai/gpt-oss-20b",String(process.env.GROQ_MODEL||"").trim(),"openai/gpt-oss-120b","llama-3.3-70b-versatile"].filter(Boolean))];
+    const groqVisionModel=String(process.env.AI_VISION_MODEL||"qwen/qwen3.8-27b");
+    // Prefer the current production Qwen 3.8 model for ordinary text and vision requests.\n    // GPT-OSS remains available for built-in browser search; keep the optional admin override\n    // after known-good defaults so a stale GROQ_MODEL cannot disable every fallback.\n    const groqTextModels=[...new Set(["qwen/qwen3.8-27b","openai/gpt-oss-120b","openai/gpt-oss-20b",String(process.env.GROQ_MODEL||"").trim()].filter(Boolean))];
     async function groq({search=false}={}){
       if(!keys.groq)return "";
       if(imageUrl)return compatible("Groq",keys.groq,"https://api.groq.com/openai/v1/chat/completions",groqVisionModel);
