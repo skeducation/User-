@@ -481,7 +481,7 @@ document.addEventListener("DOMContentLoaded",async function(){
    const copy=!mine?'<button type="button" class="ai-copy-message" data-copy-id="'+escapeText(String(id))+'" aria-label="Copy AI message" title="Copy message">📋 Copy</button>':"";
    return '<div class="bubble '+(mine?"me":"")+'"><b style="font-size:11px;opacity:.75">'+name+'</b><div>'+linkifyAiText(m.text||"")+imageUrl+'</div>'+speaker+copy+remove+'<small>'+stamp(m.timestamp)+'</small></div>';
   }).join("")||'<div class="empty">👋 Welcome! Send your first study doubt.</div>';
-  if(list.length>=99){const next=document.createElement("button");next.type="button";next.className="ai-tool-btn";next.style.cssText="display:block;width:100%;min-height:48px;margin:12px 0;font-weight:800";next.textContent="＋ Continue in New Chat";next.onclick=async()=>{try{const result=await request("ai-fast-new-chat","");conversationId=result.conversationId;rows={};render();await refreshConversations();setAiActivity("✨ नई चैट शुरू हो गई",false);input.focus();}catch(error){if(typeof toast==="function")toast(error.message||"New chat failed","error");}};box.appendChild(next);}
+  if(list.length>=100){const next=document.createElement("button");next.type="button";next.className="ai-tool-btn";next.style.cssText="display:block;width:100%;min-height:48px;margin:12px 0;font-weight:800";next.textContent="＋ Continue in New Chat";next.onclick=async()=>{try{const result=await request("ai-fast-new-chat","");conversationId=result.conversationId;rows={};render();await refreshConversations();setAiActivity("✨ नई चैट शुरू हो गई",false);input.focus();}catch(error){if(typeof toast==="function")toast(error.message||"New chat failed","error");}};box.appendChild(next);}
   const panoramaNodes=box.querySelectorAll("[data-panorama-src]");
   if(panoramaNodes.length){
    const initPanoramas=()=>{if(!window.pannellum)return;panoramaNodes.forEach(node=>{if(node.dataset.viewerReady==="1")return;node.dataset.viewerReady="1";try{window.pannellum.viewer(node,{type:"equirectangular",panorama:node.dataset.panoramaSrc,autoLoad:true,showControls:true,showFullscreenCtrl:true,showZoomCtrl:true,mouseZoom:true,draggable:true,keyboardZoom:true,hfov:100,minHfov:45,maxHfov:120});}catch(error){node.textContent="360° viewer unavailable. Download the panorama to view it.";}});};
@@ -498,7 +498,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   const result=await request("ai-fast-history","",{conversationId});
   if(!result||result.ok!==true||!result.messages||typeof result.messages!=="object")throw new Error(result&&result.error||"AI history response was invalid.");
   rows=result.messages||{};render();scrollLatest(false);
-  if(Object.keys(rows).length>=99)setAiActivity("यह चैट पेज पूरा हो गया · New Chat शुरू करें",false);
+  if(Object.keys(rows).length>=100)setAiActivity("यह चैट पेज पूरा हो गया · New Chat शुरू करें",false);
  }
  function wantsImageGeneration(text){
   const value=String(text||"").toLowerCase();
