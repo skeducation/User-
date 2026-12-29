@@ -189,12 +189,9 @@ window.openExternal = function (url) {
         : host === "t.me" || host === "telegram.me" || host.endsWith(".telegram.org") || host === "telegram.org"
           ? "org.telegram.messenger" : "";
     if (android && appPackage) {
-      // Native WebView bridge opens the installed app directly and falls back to browser.
-      if (window.HIMNative && typeof window.HIMNative.openExternalUrl === "function") {
-        window.HIMNative.openExternalUrl(clean);
-        return;
-      }
-      // Chrome/Android browser: prefer the installed app; keep a browser fallback.
+      // Use an Android package intent from the website itself. This works for
+      // existing WebView installations too, without requiring a replacement APK.
+      // Do not hand social URLs to older native bridges that may force Chrome.
       const intentUrl = "intent://" + clean.replace(/^https?:\/\//i, "") +
         "#Intent;scheme=https;package=" + appPackage +
         ";S.browser_fallback_url=" + encodeURIComponent(clean) + ";end";
@@ -665,9 +662,9 @@ function bindApkList(list){
     let siteHost="";
     try{siteHost=new URL(site&&site.href||"",location.href).hostname.toLowerCase()}catch(err){}
     const isSocialLink=isHimChromeHost(siteHost);
-    if(site&&isSocialLink&&window.HIMNative&&typeof window.HIMNative.openExternalUrl==="function"){
+    if(site&&isSocialLink){
       e.preventDefault();
-      try{window.HIMNative.openExternalUrl(new URL(site.href,location.href).toString())}
+      try{window.openExternal(new URL(site.href,location.href).toString())}
       catch(err){console.warn("Could not open external site link:",err)}
       return;
     }
@@ -678,15 +675,15 @@ function bindApkList(list){
 
 
 
-/* Only social/community destinations leave the Android WebView.
-   Google Drive and every other Admin-provided website stay inside HIM APP. */
+/* Only social/community destinations leave HIM APP.
+   Route them through website-level Android intents so existing app installs
+   receive this fix without an APK update. Other destinations remain in-app. */
 function isHimChromeHost(host){
   host=String(host||"").toLowerCase().replace(/\.$/,"");
   return ["t.me","telegram.me","telegram.org","youtube.com","youtu.be","youtube-nocookie.com","whatsapp.com","wa.me"]
     .some(domain=>host===domain||host.endsWith("."+domain));
 }
 (function bindAdminExternalLinks(){
-  if(!window.HIMNative||typeof window.HIMNative.openExternalUrl!=="function")return;
   document.addEventListener("click",function(e){
     const a=e.target&&e.target.closest?e.target.closest("a[href]"):null;
     if(!a||a.hasAttribute("data-vip"))return;
@@ -694,7 +691,7 @@ function isHimChromeHost(host){
     try{url=new URL(a.href,location.href)}catch(_){return}
     if(!isHimChromeHost(url.hostname)||!/^https?:$/.test(url.protocol))return;
     e.preventDefault();
-    try{window.HIMNative.openExternalUrl(url.toString())}
+    try{window.openExternal(url.toString())}
     catch(err){console.warn("Could not open approved external link:",err)}
   },true);
 })();
