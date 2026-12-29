@@ -179,6 +179,28 @@ window.openExternal = function (url) {
   try {
     const clean = safeUrl(url);
     if (!clean) return;
+    const parsed = new URL(clean);
+    const host = parsed.hostname.toLowerCase().replace(/^www\\./, "");
+    const android = /Android/i.test(navigator.userAgent || "");
+    const appPackage = host === "wa.me" || host === "whatsapp.com" || host.endsWith(".whatsapp.com")
+      ? "com.whatsapp"
+      : host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be" || host.endsWith(".youtu.be") || host === "youtube-nocookie.com" || host.endsWith(".youtube-nocookie.com")
+        ? "com.google.android.youtube"
+        : host === "t.me" || host === "telegram.me" || host.endsWith(".telegram.org") || host === "telegram.org"
+          ? "org.telegram.messenger" : "";
+    if (android && appPackage) {
+      // Native WebView bridge opens the installed app directly and falls back to browser.
+      if (window.HIMNative && typeof window.HIMNative.openExternalUrl === "function") {
+        window.HIMNative.openExternalUrl(clean);
+        return;
+      }
+      // Chrome/Android browser: prefer the installed app; keep a browser fallback.
+      const intentUrl = "intent://" + clean.replace(/^https?:\\/\\//i, "") +
+        "#Intent;scheme=https;package=" + appPackage +
+        ";S.browser_fallback_url=" + encodeURIComponent(clean) + ";end";
+      location.href = intentUrl;
+      return;
+    }
     location.href = clean;
   } catch (e) {
     try { location.href = url; } catch (_) {}
