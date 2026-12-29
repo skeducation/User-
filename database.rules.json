@@ -134,6 +134,13 @@
       "$uid": {
         "messages": {
           ".indexOn": ["timestamp"]
+        },
+        "conversations": {
+          "$conversationId": {
+            "messages": {
+              ".indexOn": ["timestamp"]
+            }
+          }
         }
       }
     },
