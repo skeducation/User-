@@ -312,21 +312,32 @@ public class MainActivity extends Activity {
     private void openExternalUrl(Uri uri) {
         String scheme = uri.getScheme();
         if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT).replaceFirst("^www\\.", "");
+            String[] packages = (host.equals("wa.me") || host.equals("whatsapp.com") || host.endsWith(".whatsapp.com"))
+                    ? new String[]{"com.whatsapp", "com.whatsapp.w4b"}
+                    : (host.equals("youtube.com") || host.endsWith(".youtube.com") || host.equals("youtu.be") || host.endsWith(".youtu.be")
+                        || host.equals("youtube-nocookie.com") || host.endsWith(".youtube-nocookie.com"))
+                        ? new String[]{"com.google.android.youtube"}
+                        : (host.equals("t.me") || host.equals("telegram.me") || host.equals("telegram.org") || host.endsWith(".telegram.org"))
+                            ? new String[]{"org.telegram.messenger", "org.thunderdog.challegram"} : new String[0];
+            for (String packageName : packages) {
+                try {
+                    Intent app = new Intent(Intent.ACTION_VIEW, uri);
+                    app.setPackage(packageName);
+                    app.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(app);
+                    return;
+                } catch (Exception ignored) {}
+            }
+            // No matching app installed: use the system browser for the original link.
             try {
-                CustomTabsIntent tabs = new CustomTabsIntent.Builder()
-                        .setShowTitle(true)
-                        .build();
+                CustomTabsIntent tabs = new CustomTabsIntent.Builder().setShowTitle(true).build();
                 tabs.launchUrl(this, uri);
                 return;
-            } catch (Exception ignored) {
-                // Fall through to the system browser.
-            }
+            } catch (Exception ignored) {}
         }
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, uri));
-        } catch (Exception ignored) {
-            // Unsupported external scheme.
-        }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+        catch (Exception ignored) { /* Unsupported external scheme. */ }
     }
 
     private void exitFullscreen() {
