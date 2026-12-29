@@ -182,20 +182,16 @@ window.openExternal = function (url) {
     const parsed = new URL(clean);
     const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
     const android = /Android/i.test(navigator.userAgent || "");
-    const appPackage = host === "wa.me" || host === "whatsapp.com" || host.endsWith(".whatsapp.com")
-      ? "com.whatsapp"
-      : host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be" || host.endsWith(".youtu.be") || host === "youtube-nocookie.com" || host.endsWith(".youtube-nocookie.com")
-        ? "com.google.android.youtube"
-        : host === "t.me" || host === "telegram.me" || host.endsWith(".telegram.org") || host === "telegram.org"
-          ? "org.telegram.messenger" : "";
-    if (android && appPackage) {
-      // Use an Android package intent from the website itself. This works for
-      // existing WebView installations too, without requiring a replacement APK.
-      // Do not hand social URLs to older native bridges that may force Chrome.
-      const intentUrl = "intent://" + clean.replace(/^https?:\/\//i, "") +
-        "#Intent;scheme=https;package=" + appPackage +
-        ";S.browser_fallback_url=" + encodeURIComponent(clean) + ";end";
-      location.href = intentUrl;
+    const social = host === "wa.me" || host === "whatsapp.com" || host.endsWith(".whatsapp.com")
+      || host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be"
+      || host.endsWith(".youtu.be") || host === "youtube-nocookie.com" || host.endsWith(".youtube-nocookie.com")
+      || host === "t.me" || host === "telegram.me" || host === "telegram.org" || host.endsWith(".telegram.org");
+    // The installed HIM WebView already exposes this native bridge. It resolves
+    // the matching installed social app and falls back to Chrome/browser.
+    // Calling it avoids unsupported intent:// navigation inside WebView and
+    // requires no APK replacement.
+    if (android && social && window.HIMNative && typeof window.HIMNative.openExternalUrl === "function") {
+      window.HIMNative.openExternalUrl(clean);
       return;
     }
     location.href = clean;
