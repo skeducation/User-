@@ -122,7 +122,7 @@ async function generateAiReply(user, body) {
     ].join("\n") + (extra ? "\nAdditional trusted Admin instructions:\n" + extra + "\n" : "") + "\nHIM APPS KEYWORD KNOWLEDGE:\n" + (knowledge || "(no saved keywords)");
     const messages=[{role:"system",content:system},...recent.map(([k,m])=>({role:((room==="private"||room==="fast")?m.sender==="user":m.uid!=="him_ai"&&m.uid!=="admin")?"user":"assistant",content:String(m.text||"").slice(0,1600)})),{role:"user",content:imageUrl?[{type:"text",text:inputText},{type:"image_url",image_url:{url:imageUrl}}]:inputText}];
     async function callJson(label,url,key,payload){
-      const ctl=new AbortController(),timeoutMs=label==="Gemini"?22000:18000,timer=setTimeout(()=>ctl.abort(),timeoutMs);
+      const ctl=new AbortController(),timeoutMs=label==="Gemini"?35000:18000,timer=setTimeout(()=>ctl.abort(),timeoutMs);
       try{
         const r=await fetch(url,{method:"POST",signal:ctl.signal,headers:{...(label==="Gemini"?{"x-goog-api-key":key}:{Authorization:"Bearer "+key}),"Content-Type":"application/json"},body:JSON.stringify(payload)});
         const data=await r.json().catch(()=>({}));
@@ -138,10 +138,10 @@ async function generateAiReply(user, body) {
       const content=data.choices?.[0]?.message?.content;
       return String(typeof content==="string"?content:Array.isArray(content)?content.map(x=>x.text||"").join(""):"").trim();
     }
-    async function gemini(){
+    async function gemini({search=false}={}){
       if(!keys.gemini)return "";
       const sys=messages[0],items=messages.slice(1);
-      const contents=items.map((m,index)=>{
+      const contents=items.map(m=>{
         const parts=[];
         if(Array.isArray(m.content)){
           for(const item of m.content){
@@ -157,8 +157,18 @@ async function generateAiReply(user, body) {
       });
       const configuredModel=String(process.env.GEMINI_MODEL||"").trim();
       const model=(!configuredModel||configuredModel==="gemini-2.5-flash")?"gemini-3.5-flash-lite":configuredModel;
-      const data=await callJson("Gemini","https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(keys.gemini),keys.gemini,{contents,generationConfig:{temperature:0.25,maxOutputTokens:6000},systemInstruction:{parts:[{text:String(sys.content||"")}] }});
-      return String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
+      const payload={contents,generationConfig:{temperature:0.25,maxOutputTokens:6000},systemInstruction:{parts:[{text:String(sys.content||"")}] }};
+      if(search)payload.tools=[{google_search:{}}];
+      const data=await callJson("Gemini","https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(keys.gemini),keys.gemini,payload);
+      const answer=String(data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
+      if(!answer)return "";
+      if(search){
+        const chunks=data.candidates?.[0]?.groundingMetadata?.groundingChunks||data.candidates?.[0]?.grounding_metadata?.grounding_chunks||[];
+        const sources=[...new Map(chunks.map(item=>item.web||item).filter(item=>item&&/^https?:\/\//i.test(String(item.uri||item.url||""))).map(item=>[String(item.uri||item.url),{title:String(item.title||item.uri||item.url),url:String(item.uri||item.url)}])).values()];
+        if(!sources.length)throw new Error("Gemini Google Search returned no verifiable source links");
+        return answer+"\\n\\n**स्रोत:**\\n"+sources.slice(0,6).map((item,i)=>"["+(i+1)+"] "+item.title+" — "+item.url).join("\\n");
+      }
+      return answer;
     }
     const groqVisionModel=String(process.env.AI_VISION_MODEL||"qwen/qwen3.8-27b");
     // Prefer the current Groq Qwen 3.8 model for ordinary text and vision requests.
@@ -218,9 +228,9 @@ async function generateAiReply(user, body) {
       return "";
     };
     if(needsLiveSearch){
-      try{answer=String(await groq({search:true})||"").trim();}
-      catch(error){liveSearchFailed=true;console.error("Live-search provider failed:",String(error?.message||error).slice(0,420));}
-      if(!answer)liveSearchFailed=true;
+            const searchProviders=[["Gemini Google Search",()=>gemini({search:true})],["Groq Browser Search",()=>groq({search:true})]];
+      answer=await runFallbacks(searchProviders);
+      if(!answer){liveSearchFailed=true;console.error("Live search unavailable: all grounded search providers failed");}
     }else{
       answer=await runFallbacks(providers);
       if(factualNeedsSearch&&!searchEnabled&&answer){
